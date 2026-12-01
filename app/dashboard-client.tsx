@@ -72,7 +72,7 @@ function exportDashboardReport(
       return `"${safeField.replaceAll('"', '""')}"`;
     }).join(","))
     .join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = "bsnpg-one-dashboard-summary.csv";
