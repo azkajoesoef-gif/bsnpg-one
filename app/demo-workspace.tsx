@@ -150,7 +150,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       ...filteredReports.map((report) => [report.title, report.category, report.date, report.status, report.summary]),
     ];
     const csv = rows.map((row) => row.map((field) => {
-      const safeField = /^[=+\\-@\\t\\r]/.test(field) ? `'${field}` : field;
+      const safeField = /^[=+@]/.test(field) || field.startsWith('-') || field.startsWith('\t') || field.startsWith('\r') ? `'${field}` : field;
       return `"${safeField.replaceAll('"', '""')}"`;
     }).join(",")).join("\r\n");
     downloadText("DEMO-laporan-bsnpg-one.csv", csv, "text/csv;charset=utf-8");
