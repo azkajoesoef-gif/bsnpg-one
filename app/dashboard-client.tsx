@@ -145,7 +145,7 @@ export function DashboardClient({ email }: { email: string }) {
             </div>
             <div>
               <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
-              <p className="text-xs text-slate-400">Management Sistem</p>
+              <p className="text-xs text-slate-400">Sistem Manajemen</p>
             </div>
           </div>
         </div>
@@ -212,16 +212,16 @@ export function DashboardClient({ email }: { email: string }) {
               onClick={() => setSearchOpen(true)}
               className="hidden sm:block border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-500 hover:bg-slate-50"
             >
-              ◉ Search
+              ◉ Cari
             </button>
             <details className="relative">
-              <summary aria-label="Notifications" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200">
+              <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200">
                 ♧
               </summary>
               <div className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-lg">
-                <p className="font-semibold text-slate-800">Notifications</p>
-                <p className="mt-2 text-xs leading-5 text-slate-500">Demo notification center. Live notifications are not configured.</p>
-                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">No new notifications.</p>
+                <p className="font-semibold text-slate-800">Notifikasi</p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">Pusat notifikasi demo. Notifikasi langsung belum dikonfigurasi.</p>
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Tidak ada notifikasi baru.</p>
               </div>
             </details>
             <div className="flex items-center gap-3">
@@ -229,7 +229,7 @@ export function DashboardClient({ email }: { email: string }) {
                 {email ? email[0].toUpperCase() : "U"}
               </div>
               <div className="hidden sm:block">
-                <p className="text-sm font-semibold">Signed in</p>
+                <p className="text-sm font-semibold">Masuk</p>
                 <p className="text-xs text-slate-400">
                   {email || "BSNPG DKI Jakarta"}
                 </p>
@@ -240,7 +240,7 @@ export function DashboardClient({ email }: { email: string }) {
                 type="submit"
                 className="border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
               >
-                Sign out
+                Keluar
               </button>
             </form>
           </div>
@@ -254,10 +254,10 @@ export function DashboardClient({ email }: { email: string }) {
                 Overview &amp; Management
               </p>
               <h1 className="text-3xl font-bold tracking-tight">
-                Welcome to BSNPG ONE
+                Selamat datang di BSNPG ONE
               </h1>
               <p className="text-slate-500 mt-2 text-sm">
-                Integrated organizational management platform.
+                Platform manajemen organisasi terintegrasi.
               </p>
             </div>
 
@@ -267,13 +267,13 @@ export function DashboardClient({ email }: { email: string }) {
                 onClick={() => exportDashboardReport(statisticCards, statistics)}
                 className="bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm font-medium hover:bg-slate-50"
               >
-                ↓ Export Report
+                ↓ Ekspor Laporan
               </button>
               <Link
                 href="/kegiatan"
                 className="bg-[#101c35] text-white px-5 py-3 rounded-xl text-sm font-medium hover:bg-[#1b2d50]"
               >
-                + New Activity
+                + Kegiatan Baru
               </Link>
             </div>
           </div>
@@ -305,9 +305,9 @@ export function DashboardClient({ email }: { email: string }) {
                   </div>
                   <p className="text-xs text-slate-400 mt-4">
                     {statisticsLoading
-                      ? "Loading…"
+                      ? "Memuat…"
                       : statistic.error
-                        ? "Unable to load data"
+                        ? "Data tidak dapat dimuat"
                         : item.detail}
                   </p>
                 </div>
