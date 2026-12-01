@@ -16,7 +16,7 @@ export function OperationalWorkspace({module}:{module:Module}){
  const [activities,setActivities]=useState<Activity[]>([]); const [reports,setReports]=useState<Report[]>([]); const [docs,setDocs]=useState<DocumentRecord[]>([]);
  const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
  const [search,setSearch]=useState(""); const [editing,setEditing]=useState<string|null>(null); const [formOpen,setFormOpen]=useState(false);
- useEffect(()=>{let alive=true;setError("");
+ useEffect(()=>{let alive=true;
  const load=async()=>{try{
  if(module==="kegiatan"){const r=await supabase.from("activities").select("id,title,category,activity_date,location,status,summary").order("activity_date",{ascending:false});if(r.error)throw r.error;if(alive)setActivities(r.data??[]);}
  if(module==="laporan"){const r=await supabase.from("reports").select("id,title,category,report_date,status,summary,content,activity_id").order("report_date",{ascending:false});if(r.error)throw r.error;if(alive)setReports(r.data??[]);}
