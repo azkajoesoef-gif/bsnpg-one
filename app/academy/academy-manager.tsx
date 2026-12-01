@@ -807,17 +807,15 @@ export function AcademyManager({ email }: { email: string }) {
           : { rows: [], count: 0, error: "No recognized program fields are exposed by the training schema." };
         if (!active) return;
         if (programResult.error) {
-          setDemoMode(true);
-          setSchemaError("");
-          setDemoReason(programResult.error);
+          // Keep the detected live schema and never disguise a failed live query as demo data.
+          setPrograms([]);
+          setProgramTotal(0);
+          setProgramError(programResult.error);
           setSchemaWarnings([]);
-          setProgramTable(demoTrainingTable);
-          setPrograms(demoTrainings as unknown as Row[]);
-          setProgramTotal(demoTrainings.length);
-          setProgramError("");
         } else {
           setPrograms(programResult.rows);
           setProgramTotal(programResult.count);
+          setProgramError("");
         }
 
         if (enrollment) {
