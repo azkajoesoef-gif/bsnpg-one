@@ -272,23 +272,15 @@ export function OrganizationManager({ email }: { email: string }) {
           }))
         );
         setMembers(memberResult.data ?? []);
-      } catch {
+      } catch (error) {
         if (!active) return;
-        setDemoMode(true);
-        setDepartments(demoDepartments);
-        setMembers(demoPersonnelRecords.map((record) => ({
-          id: record.id,
-          full_name: record.full_name,
-          position: record.position,
-          department_id: record.department_id,
-        })));
-        setDepartmentTotal(demoDepartments.length);
-        setMemberTotal(demoPersonnelRecords.length);
-        setAvailableColumns(new Set(["description", "parent_id", "head_member_id"]));
-        setMissingColumns(new Set());
-        setDepartmentsUnavailable(false);
-        setMembersUnavailable(false);
-        setLoadError("");
+        setDepartments([]);
+        setMembers([]);
+        setDepartmentTotal(null);
+        setMemberTotal(null);
+        setLoadError(
+          error instanceof Error ? error.message : "Unexpected error loading organization."
+        );
       } finally {
         if (active) setLoading(false);
       }
