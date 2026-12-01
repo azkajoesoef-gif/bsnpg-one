@@ -76,8 +76,10 @@ function exportDashboardReport(
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = "bsnpg-one-dashboard-summary.csv";
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function DashboardClient({ email }: { email: string }) {
