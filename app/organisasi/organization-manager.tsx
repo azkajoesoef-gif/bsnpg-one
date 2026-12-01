@@ -203,21 +203,15 @@ export function OrganizationManager({ email }: { email: string }) {
         if (!active) return;
 
         if (departmentResult.error || memberResult.error) {
-          setDemoMode(true);
-          setDepartments(demoDepartments);
-          setMembers(demoPersonnelRecords.map((record) => ({
-            id: record.id,
-            full_name: record.full_name,
-            position: record.position,
-            department_id: record.department_id,
-          })));
-          setDepartmentTotal(demoDepartments.length);
-          setMemberTotal(demoPersonnelRecords.length);
-          setAvailableColumns(new Set(["description", "parent_id", "head_member_id"]));
-          setMissingColumns(new Set());
-          setDepartmentsUnavailable(false);
-          setMembersUnavailable(false);
-          setLoadError("");
+          setDepartments([]);
+          setMembers([]);
+          setDepartmentTotal(null);
+          setMemberTotal(null);
+          setLoadError(
+            departmentResult.error
+              ? `Failed to load departments: ${departmentResult.error.message}`
+              : `Failed to load members: ${memberResult.error?.message ?? "Unknown error"}`
+          );
           return;
         }
 
