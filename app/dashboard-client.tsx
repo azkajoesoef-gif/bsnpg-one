@@ -9,26 +9,26 @@ import { signOut } from "@/app/actions/auth";
 const statisticCards = [
   {
     key: "members",
-    title: "Total Personnel",
-    detail: "Personnel database",
+    title: "Total Personel",
+    detail: "Basis data personel",
     icon: "♙",
   },
   {
     key: "departments",
-    title: "Organizational Units",
-    detail: "Structure & administration",
+    title: "Unit Organisasi",
+    detail: "Struktur & administrasi",
     icon: "♧",
   },
   {
     key: "activities",
-    title: "Programs & Activities",
-    detail: "Activity management",
+    title: "Program & Kegiatan",
+    detail: "Pengelolaan kegiatan",
     icon: "◷",
   },
   {
     key: "trainings",
-    title: "Academy Progress",
-    detail: "Training & development",
+    title: "Progres Akademi",
+    detail: "Pelatihan & pengembangan",
     icon: "▣",
   },
 ] as const;
@@ -145,13 +145,13 @@ export function DashboardClient({ email }: { email: string }) {
             </div>
             <div>
               <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
-              <p className="text-xs text-slate-400">Management System</p>
+              <p className="text-xs text-slate-400">Management Sistem</p>
             </div>
           </div>
         </div>
 
         <div className="px-6 pt-7 pb-3 text-[10px] uppercase tracking-[2px] text-slate-500 font-bold">
-          Main Menu
+          Menu Utama
         </div>
 
         <nav className="px-3 space-y-1">
@@ -173,7 +173,7 @@ export function DashboardClient({ email }: { email: string }) {
         </nav>
 
         <div className="px-6 pt-8 pb-3 text-[10px] uppercase tracking-[2px] text-slate-500 font-bold">
-          System
+          Sistem
         </div>
 
         <nav className="px-3">
@@ -189,9 +189,9 @@ export function DashboardClient({ email }: { email: string }) {
         <div className="mt-auto p-5">
           <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
             <div className="text-xs text-slate-400 mb-2">BSNPG ONE</div>
-            <div className="text-sm font-semibold">Organizational Platform</div>
+            <div className="text-sm font-semibold">Platform Organisasi</div>
             <div className="text-xs text-slate-500 mt-2">
-              Integrated Management
+              Manajemen Terintegrasi
             </div>
           </div>
         </div>
