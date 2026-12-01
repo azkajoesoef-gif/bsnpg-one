@@ -6,7 +6,8 @@ import { supabase } from "@/lib/supabase";
 type Activity = { id:string; title:string; category:string; activity_date:string|null; location:string|null; status:string; summary:string|null; };
 type Report = { id:string; title:string; category:string; report_date:string; status:string; summary:string|null; content:string|null; activity_id:string|null; };
 type DocumentRecord = { id:string; title:string; category:string; description:string|null; file_name:string; storage_path:string; mime_type:string|null; file_size:number|null; created_at:string; };
-type Module = "kegiatan"|"laporan"|"dokumen";\ntype WorkspaceItem = Activity | Report | DocumentRecord;
+type Module = "kegiatan"|"laporan"|"dokumen";
+type WorkspaceItem = Activity | Report | DocumentRecord;
 const styles = { input:"w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm", button:"rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white", secondary:"rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" };
 const csvSafe=(v:string)=> /^[=+@-\t\r]/.test(v) ? "'"+v : v;
 function csv(rows:string[][]){ return "\uFEFF"+rows.map(r=>r.map(v=>'"'+csvSafe(v).replaceAll('"','""')+'"').join(",")).join("\r\n"); }
