@@ -37,8 +37,10 @@ function downloadText(filename: string, text: string, type = "text/plain;charset
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function DemoBanner() {
@@ -114,7 +116,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       id: `demo-document-${crypto.randomUUID()}`,
       title,
       category: String(data.get("category") ?? "Dokumen").trim() || "Dokumen",
-      date: "2026-12-01",
+      date: new Date().toISOString().slice(0, 10),
       description: String(data.get("description") ?? "").trim() || "Dokumen demo lokal.",
       fileName: selectedFile?.name ?? `${title.replace(/\s+/g, "-")}-DEMO.txt`,
       file: selectedFile,
@@ -130,8 +132,10 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = demoDocument.file.name;
+      document.body.appendChild(anchor);
       anchor.click();
-      URL.revokeObjectURL(url);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
     downloadText(
@@ -145,7 +149,10 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       ["Judul", "Kategori", "Tanggal", "Status", "Ringkasan"],
       ...filteredReports.map((report) => [report.title, report.category, report.date, report.status, report.summary]),
     ];
-    const csv = rows.map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(",")).join("\r\n");
+    const csv = rows.map((row) => row.map((field) => {
+      const safeField = /^[=+\\-@\\t\\r]/.test(field) ? `'${field}` : field;
+      return `"${safeField.replaceAll('"', '""')}"`;
+    }).join(",")).join("\r\n");
     downloadText("DEMO-laporan-bsnpg-one.csv", csv, "text/csv;charset=utf-8");
   }
 
