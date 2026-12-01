@@ -114,15 +114,20 @@ export function PersonnelManager({ email }: { email: string }) {
 
         if (!active) return;
 
-        if (
-          departmentResult.error ||
-          (joinedResult.error && joinedResult.error.code !== "PGRST200")
-        ) {
-          setDemoMode(true);
-          setDepartments(demoDepartments);
-          setPersonnel(demoPersonnelRecords);
-          setLoadError("");
-          setDepartmentError("");
+        if (departmentResult.error) {
+          setDepartments([]);
+          setPersonnel([]);
+          setDepartmentError(
+            `Failed to load departments: ${departmentResult.error.message}`
+          );
+          setLoadError("Personnel data could not be loaded from Supabase.");
+          return;
+        }
+
+        if (joinedResult.error && joinedResult.error.code !== "PGRST200") {
+          setDepartments((departmentResult.data ?? []) as Department[]);
+          setPersonnel([]);
+          setLoadError(`Failed to load personnel: ${joinedResult.error.message}`);
           return;
         }
 
@@ -137,11 +142,9 @@ export function PersonnelManager({ email }: { email: string }) {
 
           if (!active) return;
           if (fallbackResult.error) {
-            setDemoMode(true);
-            setDepartments(demoDepartments);
-            setPersonnel(demoPersonnelRecords);
-            setLoadError("");
-            setDepartmentError("");
+            setDepartments(loadedDepartments);
+            setPersonnel([]);
+            setLoadError(`Failed to load personnel: ${fallbackResult.error.message}`);
           } else {
             setPersonnel(
               normalizePersonnel(
@@ -158,13 +161,13 @@ export function PersonnelManager({ email }: { email: string }) {
             )
           );
         }
-      } catch {
+      } catch (error) {
         if (!active) return;
-        setDemoMode(true);
-        setDepartments(demoDepartments);
-        setPersonnel(demoPersonnelRecords);
-        setLoadError("");
-        setDepartmentError("");
+        setDepartments([]);
+        setPersonnel([]);
+        setLoadError(
+          error instanceof Error ? error.message : "Unexpected error loading personnel."
+        );
       } finally {
         if (active) setLoading(false);
       }
