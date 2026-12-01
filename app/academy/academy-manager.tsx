@@ -910,6 +910,19 @@ export function AcademyManager({ email }: { email: string }) {
         if (!active) return;
         logSchemaProbeError("Academy schema discovery", error);
         setSchemaError(safeSchemaErrorMessage("Academy schema discovery", error));
+        setPrograms([]);
+        setProgramTotal(0);
+        setEnrollments([]);
+        setEnrollmentCount(null);
+        setMembers([]);
+        setEvaluationRows([]);
+        setCertificateRows([]);
+        setActivityRows([]);
+        setProgramError("Academy data could not be loaded.");
+        setEnrollmentError("Enrollment data could not be loaded.");
+        setEvaluationError("Evaluation data could not be loaded.");
+        setCertificateError("Certificate data could not be loaded.");
+        setActivityError("Activity data could not be loaded.");
       } finally {
         if (active) setLoading(false);
       }
