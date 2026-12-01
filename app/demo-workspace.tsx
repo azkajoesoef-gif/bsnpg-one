@@ -153,7 +153,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       const safeField = /^[=+@]/.test(field) || field.startsWith('-') || field.startsWith('\t') || field.startsWith('\r') ? `'${field}` : field;
       return `"${safeField.replaceAll('"', '""')}"`;
     }).join(",")).join("\r\n");
-    downloadText("DEMO-laporan-bsnpg-one.csv", csv, "text/csv;charset=utf-8");
+    downloadText("DEMO-laporan-bsnpg-one.csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
   }
 
   function replyToAssistant(event: FormEvent<HTMLFormElement>) {
