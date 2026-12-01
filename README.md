@@ -49,3 +49,8 @@ GitHub Actions runs lint and build validation for pull-request changes. Verify t
 ## Deployment
 
 Deploy through the project's configured Vercel integration. Configure the same public Supabase environment variables in the relevant Vercel environment before deployment. Keep production changes behind reviewed pull requests.
+
+
+## Operational module database setup (Kegiatan, Laporan, Dokumen)
+
+A reviewed SQL migration is available at `supabase/migrations/202612020001_operational_modules.sql`. It creates the operational tables and a private document bucket, with row-level security restricting records/files to the authenticated creator. **It has not been executed against the live Supabase project.** Review and apply it in the Supabase SQL Editor before enabling the operational modules. The document bucket enforces a 20 MiB upload limit.
