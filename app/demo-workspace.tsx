@@ -173,10 +173,10 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f4c542] text-xl font-black text-[#101c35]">B</div>
-            <div><h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1><p className="text-xs text-slate-400">Management System</p></div>
+            <div><h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1><p className="text-xs text-slate-400">Sistem Manajemen</p></div>
           </div>
         </div>
-        <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">Main Menu</div>
+        <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">Menu Utama</div>
         <nav className="space-y-1 px-3">
           {navigation.map((item) => (
             <Link key={item.href} href={item.href} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${item.href === routeFor(module) ? "bg-[#f4c542] font-semibold text-[#101c35]" : "text-slate-300 hover:bg-white/5"}`}>
@@ -184,7 +184,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
             </Link>
           ))}
         </nav>
-        <div className="mt-auto p-5"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><div className="mb-2 text-xs text-slate-400">BSNPG ONE</div><div className="text-sm font-semibold">Organizational Platform</div><div className="mt-2 text-xs text-slate-500">Integrated Management</div></div></div>
+        <div className="mt-auto p-5"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><div className="mb-2 text-xs text-slate-400">BSNPG ONE</div><div className="text-sm font-semibold">Platform Organisasi</div><div className="mt-2 text-xs text-slate-500">Integrated Management</div></div></div>
       </aside>
 
       <main className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
           <div><p className="mb-1 text-xs text-slate-400">BSNPG DKI Jakarta</p><h2 className="text-xl font-bold">{title}</h2></div>
           <div className="flex items-center gap-3">
             <div className="hidden max-w-48 truncate text-sm text-slate-600 sm:block">{email}</div>
-            <form action={signOut}><button type="submit" className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Sign out</button></form>
+            <form action={signOut}><button type="submit" className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Keluar</button></form>
           </div>
         </header>
 
