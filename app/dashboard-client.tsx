@@ -67,8 +67,11 @@ function exportDashboardReport(
     }),
   ];
   const csv = rows
-    .map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(","))
-    .join("\r\n");
+    .map((row) => row.map((field) => {
+      const safeField = /^[=+@]/.test(field) || field.startsWith("-") || field.startsWith("\\t") || field.startsWith("\\r") ? `'${field}` : field;
+      return `"${safeField.replaceAll('"', '""')}"`;
+    }).join(","))
+    .join("\\r\\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
