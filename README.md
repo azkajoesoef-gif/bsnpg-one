@@ -53,4 +53,14 @@ Deploy through the project's configured Vercel integration. Configure the same p
 
 ## Operational module database setup (Kegiatan, Laporan, Dokumen)
 
-A reviewed SQL migration is available at `supabase/migrations/202612020001_operational_modules.sql`. It creates the operational tables and a private document bucket, with row-level security restricting records/files to the authenticated creator. **It has not been executed against the live Supabase project.** Review and apply it in the Supabase SQL Editor before enabling the operational modules. The document bucket enforces a 20 MiB upload limit.
+A reviewed SQL migration is available at `supabase/migrations/202612020001_operational_modules.sql`. It creates the operational tables and a private document bucket, with row-level security restricting records/files to the authenticated creator. Report-to-activity links are constrained at database level so a report cannot reference another user’s activity. **The migration has not been executed against the live Supabase project.**
+
+Activation checklist:
+1. Open the Supabase project configured for this deployment and verify it is the intended environment.
+2. Review the SQL migration in `supabase/migrations/202612020001_operational_modules.sql`.
+3. Run the migration in Supabase SQL Editor using an authorized project administrator.
+4. Verify that `activities`, `reports`, and `documents` exist, RLS is enabled, and the private `bsnpg-documents` bucket has a 20 MiB limit.
+5. Sign in with a test account and verify create, read, update, delete, report/activity association, upload, signed download, and CSV export. Also verify that a second account cannot read or mutate the first account’s records/files.
+6. Only after these checks pass should the change be considered ready for production rollout.
+
+The migration is not run by GitHub Actions and this repository connection does not apply it to Supabase automatically.
