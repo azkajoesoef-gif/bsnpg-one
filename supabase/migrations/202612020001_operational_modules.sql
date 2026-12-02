@@ -11,10 +11,9 @@ create table if not exists public.activities (
   status text not null default 'Direncanakan' check (status in ('Direncanakan','Berlangsung','Selesai')),
   summary text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint activities_id_created_by_unique unique (id, created_by)
 );
-
-alter table public.activities add constraint activities_id_created_by_unique unique (id, created_by);
 
 create table if not exists public.reports (
   id uuid primary key default gen_random_uuid(),
