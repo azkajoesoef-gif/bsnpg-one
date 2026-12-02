@@ -19,7 +19,7 @@ export function OperationalWorkspace({module}:{module:Module}){
  useEffect(()=>{let alive=true;
  const load=async()=>{try{
  if(module==="kegiatan"){const r=await supabase.from("activities").select("id,title,category,activity_date,location,status,summary").order("activity_date",{ascending:false});if(r.error)throw r.error;if(alive)setActivities(r.data??[]);}
- if(module==="laporan"){const r=await supabase.from("reports").select("id,title,category,report_date,status,summary,content,activity_id").order("report_date",{ascending:false});if(r.error)throw r.error;if(alive)setReports(r.data??[]);}
+ if(module==="laporan"){const a=await supabase.from("activities").select("id,title,category,activity_date,location,status,summary").order("activity_date",{ascending:false});if(a.error)throw a.error;if(alive)setActivities(a.data??[]);const r=await supabase.from("reports").select("id,title,category,report_date,status,summary,content,activity_id").order("report_date",{ascending:false});if(r.error)throw r.error;if(alive)setReports(r.data??[]);}
  if(module==="dokumen"){const r=await supabase.from("documents").select("id,title,category,description,file_name,storage_path,mime_type,file_size,created_at").order("created_at",{ascending:false});if(r.error)throw r.error;if(alive)setDocs(r.data??[]);}
  }catch(e){if(alive)setError(e instanceof Error?e.message:"Gagal memuat data.");}finally{if(alive)setLoading(false);}};void load();return()=>{alive=false};},[module]);
  const title=module==="kegiatan"?"Manajemen Kegiatan":module==="laporan"?"Pusat Laporan":"Repositori Dokumen";
