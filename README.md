@@ -35,12 +35,12 @@ Do not commit secrets or local environment files. Use the Supabase publishable k
 | Personel | Supabase member records with department relationship handling |
 | Organisasi | Organization structure backed by departments, subject to the configured schema |
 | BSNPG Academy | Schema-aware training management; schema/query errors are surfaced instead of silently substituting demo data when a live schema is detected |
-| Kegiatan | Prototype/demo workspace; edits are local and are not persisted to Supabase |
-| Laporan | Prototype/demo workspace; displayed report records are simulated |
-| Dokumen | Prototype/demo workspace; document actions are local simulations |
+| Kegiatan | Supabase-backed create, list, search, edit, delete, and CSV export; requires the operational migration |
+| Laporan | Supabase-backed create, list, search, edit, delete, and CSV export; requires the operational migration |
+| Dokumen | Private Supabase Storage upload, signed download, metadata listing, delete, search, and CSV export; requires the operational migration |
 | AI Assistant | Prototype responses; not connected to a live AI provider |
 
-Prototype modules display a demo-mode notice. Do not treat their simulated records or operations as organizational records.
+AI Assistant remains a prototype and is not connected to a live AI provider. Kegiatan, Laporan, and Dokumen use Supabase-backed operations; they are not usable until the operational migration has been applied to the configured Supabase project.
 
 ## Validation
 
