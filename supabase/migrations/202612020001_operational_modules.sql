@@ -14,10 +14,12 @@ create table if not exists public.activities (
   updated_at timestamptz not null default now()
 );
 
+alter table public.activities add constraint activities_id_created_by_unique unique (id, created_by);
+
 create table if not exists public.reports (
   id uuid primary key default gen_random_uuid(),
   created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  activity_id uuid references public.activities(id) on delete set null,
+  activity_id uuid,
   title text not null,
   category text not null default 'Umum',
   report_date date not null default current_date,
@@ -25,7 +27,8 @@ create table if not exists public.reports (
   summary text,
   content text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint reports_activity_owner_fk foreign key (activity_id, created_by) references public.activities(id, created_by) on delete set null (activity_id)
 );
 
 create table if not exists public.documents (
