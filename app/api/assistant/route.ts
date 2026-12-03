@@ -8,10 +8,10 @@ type AssistantContext = {
   source: string;
   metrics: Record<string, MetricValue>;
   departments: { name: string; personnelCount: number }[];
-  personnel: { name: string | null; position: string | null; status: string | null; department: string | null }[];
-  activities: { title: string; category: string; activity_date: string | null; location: string | null; status: string | null; summary: string | null }[];
-  reports: { title: string; category: string; report_date: string; status: string | null; summary: string | null }[];
-  documents: { title: string; category: string; description: string | null }[];
+  personnel: { status: string | null; department: string | null }[];
+  activities: { title: string; category: string; activity_date: string | null; status: string | null }[];
+  reports: { title: string; category: string; report_date: string; status: string | null }[];
+  documents: { title: string; category: string }[];
   issues: string[];
   witnessPortal: string;
 };
@@ -34,11 +34,11 @@ async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promis
     db.from("reports").select("id", { count: "exact", head: true }),
     db.from("documents").select("id", { count: "exact", head: true }),
     db.from("trainings").select("id", { count: "exact", head: true }),
-    db.from("members").select("id,full_name,position,status,department_id").order("full_name").limit(50),
+    db.from("members").select("id,status,department_id").limit(500),
     db.from("departments").select("id,name").order("name").limit(80),
-    db.from("activities").select("title,category,activity_date,location,status,summary").order("activity_date", { ascending: false }).limit(20),
-    db.from("reports").select("title,category,report_date,status,summary").order("report_date", { ascending: false }).limit(20),
-    db.from("documents").select("title,category,description").order("created_at", { ascending: false }).limit(20),
+    db.from("activities").select("title,category,activity_date,status").order("activity_date", { ascending: false }).limit(20),
+    db.from("reports").select("title,category,report_date,status").order("report_date", { ascending: false }).limit(20),
+    db.from("documents").select("title,category").order("created_at", { ascending: false }).limit(20),
   ]);
 
   const metric = (result: { count: number | null; error: { code?: string } | null }) => ({
@@ -65,7 +65,7 @@ async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promis
       name: u.name, personnelCount: personnelByUnit.get(u.name) ?? 0,
     })),
     personnel: members.error ? [] : (members.data ?? []).map((p) => ({
-      name: p.full_name, position: p.position, status: p.status,
+      status: p.status,
       department: p.department_id ? unitName.get(p.department_id) ?? null : null,
     })),
     activities: activities.error ? [] : activities.data ?? [],
@@ -101,23 +101,24 @@ function dataAnswer(question: string, c: AssistantContext) {
   }
   if (/personel|pengurus|anggota|pegawai/.test(q)) {
     if (!c.metrics.personnel.available) return "Data personel belum bisa dibaca: " + c.metrics.personnel.note;
-    const list = c.personnel.slice(0, 12).map((p) => "- " + p.name + " — " + (p.position || "Posisi belum diisi") + "; " + (p.department || "Unit belum ditentukan") + "; " + (p.status || "Status belum diisi")).join("\n");
-    return metricText(c, "personnel", "Total personel") + "\n\nPersonel yang dapat dibaca (maksimal 12):\n" + (list || "Belum ada catatan personel.") + "\n\nSaya tidak menampilkan nomor telepon atau email.";
+    const byStatus = distribution(c.personnel);
+    const byDepartment = c.departments.map((unit) => "- " + unit.name + ": " + unit.personnelCount + " personel").join("\n");
+    return metricText(c, "personnel", "Total personel") + "\nDistribusi status: " + byStatus + "\n\nDistribusi per unit:\n" + (byDepartment || "Belum ada rincian unit.") + "\n\nIdentitas, nama, posisi individual, nomor telepon, dan email tidak dikirim ke model AI.";
   }
   if (/organisasi|struktur|unit|biro|departemen/.test(q)) {
     const list = c.departments.map((u) => "- " + u.name + ": " + u.personnelCount + " personel terhubung").join("\n");
     return metricText(c, "departments", "Unit organisasi") + "\n" + metricText(c, "personnel", "Total personel") + "\n\n" + (list || "Belum ada rincian unit yang dapat dibaca.") + "\n\nJumlah penempatan dihitung berdasarkan department_id yang cocok dengan daftar unit.";
   }
   if (/kegiatan|aktivitas|agenda/.test(q)) {
-    const list = c.activities.slice(0, 10).map((a) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi") + "; " + (a.location || "lokasi belum diisi")).join("\n");
+    const list = c.activities.slice(0, 10).map((a) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi")).join("\n");
     return metricText(c, "activities", "Total kegiatan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.activities) + "\n\nKegiatan terbaru:\n" + (list || "Belum ada catatan kegiatan.");
   }
   if (/laporan|report|temuan|kendala/.test(q)) {
-    const list = c.reports.slice(0, 10).map((r) => "- " + r.title + " — " + r.status + "; " + r.category + "; " + r.report_date + (r.summary ? "\n  " + r.summary : "")).join("\n");
+    const list = c.reports.slice(0, 10).map((r) => "- " + r.title + " — " + r.status + "; " + r.category + "; " + r.report_date).join("\n");
     return metricText(c, "reports", "Total laporan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.reports) + "\n\nLaporan terbaru:\n" + (list || "Belum ada catatan laporan.");
   }
   if (/dokumen|berkas|arsip|file/.test(q)) {
-    const list = c.documents.slice(0, 12).map((d) => "- " + d.title + " — " + d.category + (d.description ? ": " + d.description : "")).join("\n");
+    const list = c.documents.slice(0, 12).map((d) => "- " + d.title + " — " + d.category).join("\n");
     return metricText(c, "documents", "Total dokumen") + "\n\nMetadata dokumen terbaru:\n" + (list || "Belum ada metadata dokumen.") + "\n\nIsi file belum diekstrak untuk pencarian.";
   }
   if (/academy|pelatihan|training|pendidikan/.test(q)) {
@@ -134,19 +135,25 @@ function dataAnswer(question: string, c: AssistantContext) {
       "", "Portal Saksi masih berupa data simulasi lokal.",
     ].join("\n");
   }
-  return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, pasang OPENAI_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
+  return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, tambahkan QWEN_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
 }
 
 function outputText(payload: unknown) {
   if (!payload || typeof payload !== "object") return "";
   const response = payload as {
-    output_text?: unknown;
-    output?: { content?: { type?: string; text?: unknown }[] }[];
+    choices?: { message?: { content?: unknown } }[];
   };
-  if (typeof response.output_text === "string") return response.output_text.trim();
-  return (response.output ?? []).flatMap((item) => item.content ?? [])
-    .filter((part) => part.type === "output_text" && typeof part.text === "string")
-    .map((part) => part.text as string).join("\n").trim();
+  const content = response.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((part): part is { type?: string; text: string } =>
+        Boolean(part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"))
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+  }
+  return "";
 }
 
 export async function GET() {
@@ -154,12 +161,13 @@ export async function GET() {
     const db = await createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
-    const active = Boolean(process.env.OPENAI_API_KEY);
+    const active = Boolean(process.env.QWEN_API_KEY);
     return NextResponse.json({
       authenticated: true,
       engine: active ? "generative" : "data",
-      model: active ? (process.env.OPENAI_MODEL || "gpt-5.4-mini") : null,
-      message: active ? "Model AI generatif tersedia." : "Asisten Data aktif; model generatif belum dikonfigurasi.",
+      provider: active ? "qwen" : "data",
+      model: active ? (process.env.QWEN_MODEL || "qwen3.5-flash") : null,
+      message: active ? "Qwen AI tersedia." : "Asisten Data aktif; Qwen belum dikonfigurasi.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Status AI Assistant tidak dapat diperiksa." }, { status: 500 });
@@ -191,7 +199,7 @@ export async function POST(request: Request) {
     if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
 
     const context = await loadContext(db);
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.QWEN_API_KEY;
     if (!apiKey) {
       return NextResponse.json({
         reply: dataAnswer(latest.content, context),
@@ -201,7 +209,8 @@ export async function POST(request: Request) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    const model = process.env.OPENAI_MODEL || "gpt-5.4-mini";
+    const model = process.env.QWEN_MODEL || "qwen3.5-flash";
+    const baseUrl = (process.env.QWEN_BASE_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1").replace(/\\/+$/, "");
     const instructions = [
       "Anda adalah BSNPG AI Assistant, asisten operasional internal BSNPG ONE DKI Jakarta.",
       "Jawab dalam Bahasa Indonesia yang profesional, jelas, dan praktis.",
@@ -212,15 +221,18 @@ export async function POST(request: Request) {
       "Anda hanya membaca dan menganalisis. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
       "Pisahkan fakta dari saran operasional. Jangan mengklaim sebagai juru bicara resmi partai.",
     ].join("\n");
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        instructions: instructions + "\n\nSNAPSHOT DATA TERKINI:\n" + JSON.stringify(context),
-        input: messages,
-        max_output_tokens: 900,
-        store: false,
+        messages: [
+          { role: "system", content: instructions + "\n\nSNAPSHOT DATA TERKINI (metadata terbatas, tanpa identitas personel):\n" + JSON.stringify(context) },
+          ...messages,
+        ],
+        temperature: 0.4,
+        max_tokens: 900,
+        stream: false,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(45000),
@@ -233,10 +245,16 @@ export async function POST(request: Request) {
         : null;
       const code = failure?.error?.code || failure?.error?.type;
       if (response.status === 401 || code === "invalid_api_key") {
-        return NextResponse.json({ error: "OPENAI_API_KEY tidak valid. Periksa secret di Railway." }, { status: 503 });
+        return NextResponse.json({ error: "QWEN_API_KEY tidak valid. Pastikan key berasal dari region Singapore." }, { status: 503 });
+      }
+      if (response.status === 403 && code === "AllocationQuota.FreeTierOnly") {
+        return NextResponse.json({ error: "Kuota gratis Qwen untuk model ini habis atau kedaluwarsa. Periksa Free Quota di Model Studio." }, { status: 503 });
+      }
+      if (response.status === 403) {
+        return NextResponse.json({ error: "Akses Qwen ditolak. Pastikan API key dan endpoint berasal dari region Singapore yang sama." }, { status: 503 });
       }
       if (response.status === 429) {
-        return NextResponse.json({ error: "Kuota atau rate limit AI tercapai. Periksa billing dan penggunaan API." }, { status: 503 });
+        return NextResponse.json({ error: "Batas penggunaan atau rate limit Qwen tercapai. Coba lagi nanti." }, { status: 503 });
       }
       return NextResponse.json({ error: "Layanan model AI gagal merespons. Coba lagi." }, { status: 502 });
     }
@@ -246,7 +264,7 @@ export async function POST(request: Request) {
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
       reply, engine: "generative", model,
-      sourceNote: "AI menggunakan snapshot data Supabase yang bisa dibaca akun ini.",
+      sourceNote: "Qwen menggunakan metadata Supabase terbatas yang dapat dibaca akun ini; identitas personal tidak dikirim.",
       contextUpdatedAt: context.capturedAt,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
