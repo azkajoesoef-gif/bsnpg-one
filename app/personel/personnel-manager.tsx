@@ -1,10 +1,6 @@
 "use client";
 
-import { BSNPGLogo } from "@/components/bsnpg-logo";
-
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { signOut } from "@/app/actions/auth";
 import { supabase } from "@/lib/supabase";
 import { demoDepartments, demoPersonnelRecords } from "@/lib/prototype-data";
 
@@ -79,7 +75,7 @@ function formatDate(value: string) {
     : date.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" });
 }
 
-export function PersonnelManager({ email }: { email: string }) {
+export function PersonnelManager() {
   const [personnel, setPersonnel] = useState<PersonnelRecord[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
@@ -302,101 +298,8 @@ export function PersonnelManager({ email }: { email: string }) {
   }
 
   return (
-    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
-      <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
-        <div className="border-b border-white/10 px-7 py-8">
-          <div className="flex items-center gap-3">
-            <BSNPGLogo size={48} priority />
-            <div>
-              <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
-              <p className="text-xs text-slate-400">Management System</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">
-          Main Menu
-        </div>
-        <nav className="space-y-1 px-3">
-          {[
-            { name: "Command Center", icon: "◈", href: "/" },
-            { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
-            { name: "Personel", icon: "♙", href: "/personel" },
-            { name: "Organisasi", icon: "♧", href: "/organisasi" },
-            { name: "BSNPG Academy", icon: "▣", href: "/academy" },
-            { name: "Kegiatan", icon: "◷", href: "/kegiatan" },
-            { name: "Laporan", icon: "▤", href: "/laporan" },
-            { name: "Dokumen", icon: "▱", href: "/dokumen" },
-          ].map((item) => {
-            const className = `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-              item.name === "Personel"
-                ? "bg-[#f4c542] font-semibold text-[#101c35]"
-                : "text-slate-300 hover:bg-white/5"
-            }`;
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={className}
-              >
-                <span className="w-6 text-lg">{item.icon}</span>
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="px-6 pb-3 pt-8 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">
-          System
-        </div>
-        <nav className="px-3">
-          <Link
-            href="/ai-assistant"
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:bg-white/5"
-          >
-            <span className="w-6 text-lg">✦</span>
-            AI Assistant
-          </Link>
-        </nav>
-
-        <div className="mt-auto p-5">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <div className="mb-2 text-xs text-slate-400">BSNPG ONE</div>
-            <div className="text-sm font-semibold">Organizational Platform</div>
-            <div className="mt-2 text-xs text-slate-500">Integrated Management</div>
-          </div>
-        </div>
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-5 md:px-10">
-          <div>
-            <p className="mb-1 text-xs text-slate-400">BSNPG DKI Jakarta</p>
-            <h2 className="text-xl font-bold">Personel</h2>
-          </div>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="hidden items-center gap-3 sm:flex">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#101c35] font-bold text-white">
-                {email ? email[0].toUpperCase() : "U"}
-              </div>
-              <div className="hidden lg:block">
-                <p className="text-sm font-semibold">Signed in</p>
-                <p className="text-xs text-slate-400">{email}</p>
-              </div>
-            </div>
-            <form action={signOut}>
-              <button
-                type="submit"
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-              >
-                Sign out
-              </button>
-            </form>
-          </div>
-        </header>
-
-        <div className="mx-auto max-w-[1600px] p-5 md:p-10">
+    <div className="space-y-5">
+      <div className="space-y-5">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="mb-2 text-sm text-slate-500">People &amp; Organization</p>
@@ -626,7 +529,6 @@ export function PersonnelManager({ email }: { email: string }) {
             )}
           </section>
         </div>
-      </main>
 
       {showForm && (
         <PersonnelForm
