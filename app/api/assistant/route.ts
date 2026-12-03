@@ -164,7 +164,7 @@ function needsLiveDatabaseData(question: string) {
 }
 
 function needsPublicWebSearch(question: string) {
-  return /\b(siapa|profil|biografi|riwayat|tokoh|figur|politisi|jabatan|ketua umum|ketua bsnpg|apa itu|jelaskan tentang|sejarah|asal usul|latar belakang|dasar hukum|tugas dan fungsi|ad\s*\/?\s*art|peraturan|regulasi|undang.?undang|putusan|pasal|berita|terbaru|terkini|hari ini|sekarang|saat ini|kapan|dimana|di mana|hasil pemilu|hasil pilkada)\b/i.test(question);
+  return /\b(siapa|profil|biografi|riwayat|tokoh|figur|politisi|jabatan|ketua umum|ketua bsnpg|struktur|kepengurusan|tugas|fungsi|peran|mandat|apa itu|jelaskan tentang|sejarah|asal usul|latar belakang|dasar hukum|tugas dan fungsi|ad\s*\/?\s*art|peraturan|regulasi|undang.?undang|putusan|pasal|berita|terbaru|terkini|hari ini|sekarang|saat ini|kapan|dimana|di mana|hasil pemilu|hasil pilkada)\b/i.test(question);
 }
 
 function buildOrganizationKnowledge() {
