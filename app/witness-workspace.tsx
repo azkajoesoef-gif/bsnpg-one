@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, type DemoFieldReport } from "@/lib/demo-dataset";
+import { reportStatusStyles, priorityStyles } from "@/lib/master-data";
 
 type ViewMode = "pengelola" | "saksi";
 type WitnessStatus = "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
@@ -50,6 +51,8 @@ function initials(value: string) {
 
 export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: string; initialMode?: ViewMode }) {
   const [mode, setMode] = useState<ViewMode>(initialMode);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [witnesses, setWitnesses] = useState<Witness[]>(seedWitnesses);
   const [reports, setReports] = useState<FieldReport[]>(seedReports);
   const [hydrated, setHydrated] = useState(false);
@@ -187,56 +190,59 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
 
   return (
     <div className="min-h-screen bg-[#f4f6fb] text-slate-800">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 md:px-7">
-          <Link href="/" className="flex min-w-0 items-center gap-3">
-            <BSNPGLogo size={44} priority />
-            <div className="min-w-0"><div className="truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></div><div className="text-[10px] font-medium tracking-wide text-slate-400">WITNESS OPERATIONS PLATFORM</div></div>
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-3 py-3 sm:px-4 md:px-7">
+          <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Buka navigasi" aria-expanded={drawerOpen} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-lg text-[#10213d] hover:bg-slate-50 md:hidden">☰</button>
+          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <BSNPGLogo size={42} priority />
+            <div className="min-w-0"><div className="truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></div><div className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">WITNESS OPERATIONS PLATFORM</div></div>
           </Link>
-          <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>MODE DEMO</div>
-          <div className="flex items-center gap-2">
+          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>MODE DEMO</div>
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span>
-            <Link href="/ai-assistant" className="hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#10213d] hover:bg-slate-50 sm:inline-flex">✦ AI Assistant</Link>
-            <button type="button" onClick={() => { setMode(mode === "pengelola" ? "saksi" : "pengelola"); setNotice(""); setError(""); }} className="rounded-lg bg-[#10213d] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1b355d]">{mode === "pengelola" ? "Lihat Portal Saksi →" : "← Command Center"}</button>
             <form action={signOut}><button type="submit" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Keluar</button></form>
           </div>
         </div>
       </header>
-      <nav aria-label="Navigasi utama" className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto px-4 pt-3 md:hidden">
-        {[
-          { label: "Command Center", href: "/", active: mode === "pengelola" },
-          { label: "Portal Saksi", href: "/portal-saksi", active: mode === "saksi" },
-          { label: "Personel", href: "/personel" }, { label: "Organisasi", href: "/organisasi" },
-          { label: "Academy", href: "/academy" }, { label: "Kegiatan", href: "/kegiatan" },
-          { label: "Laporan", href: "/laporan" }, { label: "Dokumen", href: "/dokumen" },
-          { label: "AI Assistant", href: "/ai-assistant" },
-        ].map(item => <Link key={item.label} href={item.href} className={"shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold " + (item.active ? "border-[#10213d] bg-[#10213d] text-white" : "border-slate-200 bg-white text-slate-600")}>{item.label}</Link>)}
-      </nav>
-      <div className="mx-auto grid max-w-[1600px] gap-5 px-4 py-5 md:grid-cols-[236px_minmax(0,1fr)] md:px-7 md:py-7">
-        <aside className="hidden md:block">
-          <div className="sticky top-[92px] space-y-5">
-            <div className="rounded-2xl bg-[#10213d] p-4 text-white shadow-xl shadow-slate-900/10">
-              <div className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat komando</div>
-              <div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div>
-              <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"></span>Prototype interaktif</div>
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/45 backdrop-blur-[2px]" />
+          <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto bg-[#f4f6fb] p-4 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5"><BSNPGLogo size={38}/><div><p className="text-sm font-extrabold text-[#10213d]">BSNPG ONE</p><p className="text-[9px] text-slate-400">NAVIGASI UTAMA</p></div></div>
+              <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg">×</button>
             </div>
-            <nav className="space-y-1">
-              <button type="button" onClick={() => setMode("pengelola")} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold " + (mode === "pengelola" ? "bg-[#10213d] text-white shadow-md" : "text-slate-500 hover:bg-white hover:text-slate-800")}><span>◈</span>Command Center</button>
-              <button type="button" onClick={() => setMode("saksi")} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold " + (mode === "saksi" ? "bg-[#10213d] text-white shadow-md" : "text-slate-500 hover:bg-white hover:text-slate-800")}><span>⌖</span>Portal Saksi Lapangan</button>
-              <div className="my-3 border-t border-slate-200"></div>
-              <Link href="/personel" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>♙</span>Personel</Link>
-              <Link href="/organisasi" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>⌘</span>Organisasi</Link>
-              <Link href="/academy" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▣</span>BSNPG Academy</Link>
-              <Link href="/kegiatan" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>◷</span>Kegiatan</Link>
-              <Link href="/laporan" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▤</span>Laporan</Link>
-              <Link href="/dokumen" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▱</span>Dokumen</Link>
-               <div className="my-3 border-t border-slate-200"></div>
-               <Link href="/ai-assistant" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#10213d] hover:bg-white"><span>✦</span>AI Assistant <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span></Link>
+            <nav aria-label="Navigasi utama mobile" className="space-y-1">
+              <button type="button" onClick={() => { setMode("pengelola"); setDrawerOpen(false); setNotice(""); setError(""); }} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold "+(mode==="pengelola"?"bg-[#10213d] text-white":"text-slate-600 hover:bg-white")}><span className="w-6 text-center">◈</span>Command Center</button>
+              <button type="button" onClick={() => { setMode("saksi"); setDrawerOpen(false); setNotice(""); setError(""); }} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold "+(mode==="saksi"?"bg-[#10213d] text-white":"text-slate-600 hover:bg-white")}><span className="w-6 text-center">⌖</span>Portal Saksi Lapangan</button>
+              <div className="my-3 border-t border-slate-200"/>
+              {[{label:"Personel",href:"/personel",icon:"♙"},{label:"Organisasi",href:"/organisasi",icon:"⌘"},{label:"BSNPG Academy",href:"/academy",icon:"▣"},{label:"Kegiatan",href:"/kegiatan",icon:"◷"},{label:"Laporan",href:"/laporan",icon:"▤"},{label:"Dokumen",href:"/dokumen",icon:"▱"}].map(item=><Link key={item.href} href={item.href} onClick={()=>setDrawerOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-white"><span className="w-6 text-center">{item.icon}</span>{item.label}</Link>)}
+              <div className="my-3 border-t border-slate-200"/>
+              <Link href="/ai-assistant" onClick={()=>setDrawerOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#10213d] hover:bg-white"><span className="w-6 text-center">✦</span>AI Assistant <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span></Link>
             </nav>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div>
-              <p className="mt-2 text-xs leading-5 text-slate-500">Seluruh nama, penugasan TPS, check-in, dan laporan pada halaman ini adalah data simulasi untuk demonstrasi.</p>
+            <div className="mt-auto pt-6"><div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-500">Data saksi dan laporan pada akun demo adalah data simulasi lokal.</div></div>
+          </aside>
+        </div>
+      )}
+      <div className={"mx-auto grid max-w-[1600px] gap-4 px-3 py-4 sm:px-4 md:gap-5 md:px-7 md:py-7 " + (sidebarCollapsed ? "md:grid-cols-[76px_minmax(0,1fr)]" : "md:grid-cols-[236px_minmax(0,1fr)]")}>
+        <aside className="hidden min-w-0 md:block">
+          <div className="sticky top-[88px] space-y-4">
+            <div className={"rounded-2xl bg-[#10213d] text-white shadow-xl shadow-slate-900/10 "+(sidebarCollapsed?"p-2.5":"p-4")}>
+              <div className={"flex items-center "+(sidebarCollapsed?"justify-center":"justify-between gap-2")}>
+                {!sidebarCollapsed&&<span className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat komando</span>}
+                <button type="button" onClick={()=>setSidebarCollapsed(value=>!value)} aria-label={sidebarCollapsed?"Perluas sidebar":"Lipat sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Perluas sidebar":"Lipat sidebar"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-white/80 transition hover:bg-white/10 hover:text-white">{sidebarCollapsed?"›":"‹"}</button>
+              </div>
+              {!sidebarCollapsed&&<><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Prototype interaktif</div></>}
             </div>
+            <nav aria-label="Menu modul desktop" className="space-y-1">
+              <button type="button" title={sidebarCollapsed?"Command Center":undefined} onClick={()=>{setMode("pengelola");setNotice("");setError("");}} className={"flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")+(mode==="pengelola"?" bg-[#10213d] text-white shadow-md":" text-slate-500 hover:bg-white hover:text-slate-800")}><span className="w-6 shrink-0 text-center">◈</span>{!sidebarCollapsed&&"Command Center"}</button>
+              <button type="button" title={sidebarCollapsed?"Portal Saksi Lapangan":undefined} onClick={()=>{setMode("saksi");setNotice("");setError("");}} className={"flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")+(mode==="saksi"?" bg-[#10213d] text-white shadow-md":" text-slate-500 hover:bg-white hover:text-slate-800")}><span className="w-6 shrink-0 text-center">⌖</span>{!sidebarCollapsed&&"Portal Saksi Lapangan"}</button>
+              <div className="my-3 border-t border-slate-200"/>
+              {[{label:"Personel",href:"/personel",icon:"♙"},{label:"Organisasi",href:"/organisasi",icon:"⌘"},{label:"BSNPG Academy",href:"/academy",icon:"▣"},{label:"Kegiatan",href:"/kegiatan",icon:"◷"},{label:"Laporan",href:"/laporan",icon:"▤"},{label:"Dokumen",href:"/dokumen",icon:"▱"}].map(item=><Link key={item.href} href={item.href} title={sidebarCollapsed?item.label:undefined} className={"flex items-center rounded-xl py-3 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-slate-800 "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")}><span className="w-6 shrink-0 text-center">{item.icon}</span>{!sidebarCollapsed&&item.label}</Link>)}
+              <div className="my-3 border-t border-slate-200"/>
+              <Link href="/ai-assistant" title={sidebarCollapsed?"AI Assistant":undefined} className={"flex items-center rounded-xl py-3 text-sm font-semibold text-[#10213d] transition hover:bg-white "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")}><span className="w-6 shrink-0 text-center">✦</span>{!sidebarCollapsed&&<>AI Assistant <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span></>}</Link>
+            </nav>
+            {!sidebarCollapsed&&<div className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div><p className="mt-2 text-xs leading-5 text-slate-500">Seluruh nama, penugasan TPS, check-in, dan laporan pada halaman ini adalah data simulasi untuk demonstrasi.</p></div>}
           </div>
         </aside>
 
@@ -248,6 +254,19 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
 
           {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
           {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
+
+          {mode === "pengelola" && (
+            <details className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                <span><span className="block text-[9px] font-extrabold uppercase tracking-[.18em] text-[#a17c19]">Panduan operasional</span><span className="mt-1 block text-sm font-bold text-[#10213d]">Alur kerja & prinsip pemantauan</span><span className="mt-0.5 block text-[10px] text-slate-500">Buka ringkasan proses dan batasan penggunaan portal.</span></span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-600 transition group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="grid gap-4 border-t border-slate-100 p-4 md:grid-cols-2 sm:p-5">
+                <div><Eyebrow>Alur kerja pengelola</Eyebrow><div className="mt-3 grid grid-cols-2 gap-2">{[["01","Pendaftaran","Catat data pendaftar"],["02","Verifikasi","Periksa kelengkapan"],["03","Penugasan","Tetapkan wilayah dan TPS"],["04","Monitoring","Pantau check-in dan laporan"]].map(step=><div key={step[0]} className="rounded-xl bg-slate-50 p-3"><div className="text-[10px] font-black text-[#b48b1f]">{step[0]}</div><div className="mt-1 text-xs font-bold text-[#10213d]">{step[1]}</div><div className="mt-1 text-[10px] leading-4 text-slate-500">{step[2]}</div></div>)}</div></div>
+                <div><Eyebrow>Kontrol operasional</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Prinsip pemantauan</h3><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li>• Check-in hanya mencatat tindakan pengguna; GPS belum diaktifkan.</li><li>• Laporan ditujukan untuk kendala dan kepatuhan prosedur, bukan mengubah proses pemungutan atau penghitungan suara.</li><li>• Setiap data demo diberi label simulasi dan tidak mewakili penugasan resmi.</li></ul></div>
+              </div>
+            </details>
+          )}
 
           {mode === "pengelola" ? (
             <>
@@ -262,57 +281,51 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
                 </div>
               </section>
 
-              <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
                 <Metric icon="◎" label="Terverifikasi" value={verifiedCount} detail="Lolos verifikasi demo" tone="blue"/>
                 <Metric icon="⌖" label="Ditugaskan" value={assignedCount} detail="Memiliki lokasi penugasan" tone="violet"/>
                 <Metric icon="◉" label="Sedang bertugas" value={activeCount} detail="Check-in demo tercatat" tone="green"/>
                 <Metric icon="▤" label="Total laporan" value={reports.length} detail="Seluruh laporan simulasi" tone="gold"/>
               </section>
 
-              <section className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
-                <Panel>
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5"><div><Eyebrow>Coverage wilayah</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Distribusi penugasan</h2><p className="mt-1 text-xs text-slate-500">Ringkasan berdasarkan wilayah pada data simulasi, bukan peta TPS riil.</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">SIMULASI</span></div>
-                  <div className="space-y-4 p-5">{citySummary.length ? citySummary.map((item) => <div key={item.city}><div className="mb-1.5 flex justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">{item.city}</span><span className="text-slate-500">{item.active} aktif / {item.total} saksi</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#17365f] to-[#d4aa36]" style={{ width: (item.total / Math.max(1, witnesses.length) * 100) + "%" }}/></div></div>) : <Empty text="Belum ada penugasan wilayah."/>}</div>
-                  <div className="border-t border-slate-100 bg-slate-50/80 px-5 py-3 text-[10px] text-slate-400">Hierarki operasional: Provinsi → Kota/Kabupaten Administrasi → Kecamatan → Kelurahan → TPS.</div>
-                </Panel>
-                <section className="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
-                 <Panel>
-                   <div className="border-b border-slate-100 p-5"><Eyebrow>Operational readiness</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Kesiapan operasional</h2><p className="mt-1 text-xs text-slate-500">Indikator berdasarkan data simulasi yang tersedia.</p></div>
-                   <div className="space-y-5 p-5">
-                     {[
-                       { label: "Verifikasi saksi", value: verifiedCount, total: witnesses.length, tone: "bg-sky-600" },
-                       { label: "Penugasan wilayah", value: assignedCount, total: witnesses.length, tone: "bg-violet-600" },
-                       { label: "Check-in tercatat", value: activeCount, total: witnesses.length, tone: "bg-emerald-600" },
-                     ].map(item => {
-                       const percent = item.total ? Math.round(item.value / item.total * 100) : 0;
-                       return <div key={item.label}><div className="mb-2 flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">{item.label}</span><span className="font-bold tabular-nums text-[#10213d]">{percent}% · {item.value}/{item.total}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={"h-full rounded-full "+item.tone} style={{ width: percent + "%" }}/></div></div>;
-                     })}
-                     <div className="rounded-xl bg-slate-50 p-3 text-[10px] leading-5 text-slate-500">Angka pada panel ini adalah sampel demonstrasi, bukan laporan kesiapan pemilu aktual.</div>
-                   </div>
-                 </Panel>
-                 <Panel>
-                   <div className="border-b border-slate-100 p-5"><Eyebrow>Workspace launcher</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Akses cepat modul</h2><p className="mt-1 text-xs text-slate-500">Pintasan menuju ruang kerja utama BSNPG ONE.</p></div>
-                   <div className="grid gap-2 p-4 sm:grid-cols-2">
-                     {[
-                       { label: "AI Assistant", detail: "Analisis dan tanya jawab", href: "/ai-assistant", icon: "✦", tone: "bg-amber-50 text-amber-800" },
-                       { label: "Personel", detail: "Direktori dan status", href: "/personel", icon: "♙", tone: "bg-sky-50 text-sky-800" },
-                       { label: "Organisasi", detail: "Unit dan struktur", href: "/organisasi", icon: "⌘", tone: "bg-violet-50 text-violet-800" },
-                       { label: "BSNPG Academy", detail: "Pelatihan dan pembelajaran", href: "/academy", icon: "▣", tone: "bg-emerald-50 text-emerald-800" },
-                       { label: "Kegiatan", detail: "Agenda program", href: "/kegiatan", icon: "◷", tone: "bg-blue-50 text-blue-800" },
-                       { label: "Laporan", detail: "Pemantauan tindak lanjut", href: "/laporan", icon: "▤", tone: "bg-rose-50 text-rose-800" },
-                     ].map(item => <Link key={item.label} href={item.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"><span className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg "+item.tone}>{item.icon}</span><span className="min-w-0"><span className="block text-xs font-bold text-[#10213d]">{item.label}</span><span className="mt-0.5 block text-[10px] text-slate-500">{item.detail}</span></span><span className="ml-auto text-slate-300 transition group-hover:text-slate-600">↗</span></Link>)}
-                   </div>
-                 </Panel>
-               </section>
-              </section>
+              <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
+  <Panel>
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5"><div><Eyebrow>Coverage wilayah</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Distribusi penugasan</h2><p className="mt-1 text-xs text-slate-500">Ringkasan berdasarkan wilayah pada data simulasi, bukan peta TPS riil.</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">SIMULASI</span></div>
+    <div className="space-y-4 p-4 sm:p-5">{citySummary.length ? citySummary.map((item) => <div key={item.city}><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-xs"><span className="font-semibold text-slate-700">{item.city}</span><span className="text-slate-500">{item.active} aktif / {item.total} saksi</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#17365f] to-[#d4aa36]" style={{width:(item.total/Math.max(1,witnesses.length)*100)+"%"}}/></div></div>) : <Empty text="Belum ada penugasan wilayah."/>}</div>
+    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] text-slate-400 sm:px-5">Hierarki operasional: Provinsi → Kota/Kabupaten Administrasi → Kecamatan → Kelurahan → TPS.</div>
+  </Panel>
+  <Panel>
+    <div className="border-b border-slate-100 p-4 sm:p-5"><Eyebrow>Operational readiness</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Kesiapan operasional</h2><p className="mt-1 text-xs text-slate-500">Indikator yang dihitung dari data saksi demo.</p></div>
+    <div className="space-y-4 p-4 sm:p-5">
+      {[
+        {label:"Verifikasi saksi",value:verifiedCount,total:witnesses.length,tone:"bg-sky-600"},
+        {label:"Penugasan wilayah",value:assignedCount,total:witnesses.length,tone:"bg-violet-600"},
+        {label:"Check-in tercatat",value:activeCount,total:witnesses.length,tone:"bg-emerald-600"},
+      ].map(item=>{const percent=item.total?Math.round(item.value/item.total*100):0;return <div key={item.label}><div className="mb-2 flex items-center justify-between gap-2 text-xs"><span className="font-semibold text-slate-700">{item.label}</span><span className="font-bold tabular-nums text-[#10213d]">{percent}% · {item.value}/{item.total}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={"h-full rounded-full "+item.tone} style={{width:percent+"%"}}/></div></div>;})}
+      <p className="rounded-xl bg-slate-50 p-3 text-[10px] leading-5 text-slate-500">Seluruh angka pada panel ini merupakan sampel demonstrasi, bukan laporan kesiapan pemilu aktual.</p>
+    </div>
+  </Panel>
+</section>
 
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                 <Panel className="p-4"><Eyebrow>Control center</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Audit trail</h3><p className="mt-1 text-xs leading-5 text-slate-500">Perubahan status saksi dan laporan demo dapat diuji dalam sesi browser ini.</p><span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Local activity state</span></Panel>
-                 <Panel className="p-4"><Eyebrow>Data integrity</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Validasi tindak lanjut</h3><p className="mt-1 text-xs leading-5 text-slate-500">Pastikan setiap status dan laporan memiliki konteks serta waktu yang jelas.</p><span className="mt-3 inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">Workflow guidance</span></Panel>
-                 <Panel className="p-4"><Eyebrow>System health</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Mode simulasi aktif</h3><p className="mt-1 text-xs leading-5 text-slate-500">Perubahan saksi dan laporan disimpan pada localStorage browser, bukan Supabase.</p><span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">DEMO · NOT LIVE DATA</span></Panel>
-               </section>
+<Panel>
+  <div className="border-b border-slate-100 p-4 sm:p-5"><Eyebrow>Workspace launcher</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Akses cepat modul</h2><p className="mt-1 text-xs text-slate-500">Pintasan menuju ruang kerja utama BSNPG ONE.</p></div>
+  <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-4 xl:grid-cols-3">
+    {[
+      {label:"AI Assistant",detail:"Analisis dan tanya jawab",href:"/ai-assistant",icon:"✦",tone:"bg-amber-50 text-amber-800"},
+      {label:"Personel",detail:"Direktori dan status",href:"/personel",icon:"♙",tone:"bg-sky-50 text-sky-800"},
+      {label:"Organisasi",detail:"Unit dan struktur",href:"/organisasi",icon:"⌘",tone:"bg-violet-50 text-violet-800"},
+      {label:"BSNPG Academy",detail:"Pelatihan dan pembelajaran",href:"/academy",icon:"▣",tone:"bg-emerald-50 text-emerald-800"},
+      {label:"Kegiatan",detail:"Agenda dan program",href:"/kegiatan",icon:"◷",tone:"bg-blue-50 text-blue-800"},
+      {label:"Laporan",detail:"Pemantauan tindak lanjut",href:"/laporan",icon:"▤",tone:"bg-rose-50 text-rose-800"},
+    ].map(item=><Link key={item.label} href={item.href} className="group relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 pr-9 transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md sm:min-h-[84px] sm:px-4">
+      <span className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg sm:h-11 sm:w-11 "+item.tone}>{item.icon}</span>
+      <span className="min-w-0 flex-1"><span className="block break-words text-sm font-bold leading-tight text-[#10213d]">{item.label}</span><span className="mt-1 block text-xs leading-snug text-slate-500">{item.detail}</span></span>
+      <span className="absolute right-3 top-3 text-sm text-slate-300 transition group-hover:text-slate-600" aria-hidden="true">↗</span>
+    </Link>)}
+  </div>
+</Panel>
 
-               <Panel>
+<Panel>
                   <div className="border-b border-slate-100 p-5"><Eyebrow>Response monitor</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Laporan lapangan terbaru</h2><p className="mt-1 text-xs text-slate-500">Periksa isu dan perbarui status tindak lanjut.</p></div>
                   <div className="divide-y divide-slate-100">{reports.slice(0, 4).map((report) => <ReportItem key={report.id} report={report} witness={witnesses.find((w) => w.id === report.witnessId)} onStatus={(status) => setReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item))}/>)}</div>
                   <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3"><span className="text-[10px] text-slate-400">{openReports} laporan belum selesai</span><button type="button" onClick={downloadDemoReport} className="text-xs font-bold text-[#9b7714] hover:underline">Ekspor CSV ↗</button></div>
@@ -325,10 +338,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
                 <div className="border-t border-slate-100 px-5 py-3 text-[10px] text-slate-400">Nomor kontak dimasking pada daftar. Data ini hanya untuk simulasi tampilan dan alur.</div>
               </Panel>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <Panel className="p-5"><Eyebrow>Alur kerja pengelola</Eyebrow><div className="mt-3 grid grid-cols-2 gap-3">{[["01","Pendaftaran","Catat data pendaftar"],["02","Verifikasi","Periksa kelengkapan"],["03","Penugasan","Tetapkan wilayah dan TPS"],["04","Monitoring","Pantau check-in dan laporan"]].map((step) => <div key={step[0]} className="rounded-xl bg-slate-50 p-3"><div className="text-[10px] font-black text-[#b48b1f]">{step[0]}</div><div className="mt-1 text-xs font-bold text-[#10213d]">{step[1]}</div><div className="mt-1 text-[10px] leading-4 text-slate-500">{step[2]}</div></div>)}</div></Panel>
-                <Panel className="p-5"><Eyebrow>Kontrol operasional</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Prinsip pemantauan</h3><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li>• Check-in hanya mencatat tindakan pengguna; GPS belum diaktifkan.</li><li>• Laporan ditujukan untuk kendala dan kepatuhan prosedur, bukan mengubah proses pemungutan atau penghitungan suara.</li><li>• Setiap data demo diberi label simulasi dan tidak mewakili penugasan resmi.</li></ul></Panel>
-              </div>
+              
             </>
           ) : (
             <section className="mx-auto max-w-4xl space-y-5">
@@ -344,7 +354,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
 
               <Panel>
                 <div className="border-b border-slate-100 p-5"><Eyebrow>Riwayat pengiriman</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Laporan Saya</h2><p className="mt-1 text-xs text-slate-500">Riwayat laporan yang dibuat melalui profil demo terpilih.</p></div>
-                <div className="divide-y divide-slate-100">{reports.filter((report) => report.witnessId === selectedWitness?.id).map((report) => <div key={report.id} className="p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div className="text-xs font-bold text-[#10213d]">{report.category} <span className="font-normal text-slate-400">· {formatDate(report.createdAt)}</span></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold " + reportStyles[report.status]}>{report.status}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{report.description}</p>{report.attachmentName && <div className="mt-2 text-[10px] text-slate-500">Lampiran demo: {report.attachmentName}</div>}</div>)}{reports.filter((report) => report.witnessId === selectedWitness?.id).length === 0 && <div className="p-8"><Empty text="Belum ada laporan untuk profil ini." /></div>}</div>
+                <div className="divide-y divide-slate-100">{reports.filter((report) => report.witnessId === selectedWitness?.id).map((report) => <div key={report.id} className="p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div className="text-xs font-bold text-[#10213d]">{report.category} <span className="font-normal text-slate-400">· {formatDate(report.createdAt)}</span></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold " + reportStatusStyles[report.status]}>{report.status}</span></div><p className="mt-2 text-sm leading-6 text-slate-600">{report.description}</p>{report.attachmentName && <div className="mt-2 text-[10px] text-slate-500">Lampiran demo: {report.attachmentName}</div>}</div>)}{reports.filter((report) => report.witnessId === selectedWitness?.id).length === 0 && <div className="p-8"><Empty text="Belum ada laporan untuk profil ini." /></div>}</div>
               </Panel>
             </section>
           )}
@@ -360,7 +370,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
 
 function Metric({ icon, label, value, detail, tone }: { icon: string; label: string; value: number; detail: string; tone: string }) {
   const tones: Record<string, string> = { blue: "bg-sky-50 text-sky-800", violet: "bg-violet-50 text-violet-800", green: "bg-emerald-50 text-emerald-800", gold: "bg-amber-50 text-amber-800" };
-  return <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"><div className="flex items-start justify-between"><div><div className="text-xs font-medium text-slate-500">{label}</div><div className="mt-2 text-3xl font-extrabold tracking-tight text-[#10213d]">{value.toLocaleString("id-ID")}</div><div className="mt-1 text-[10px] text-slate-400">{detail}</div></div><div className={"flex h-10 w-10 items-center justify-center rounded-xl text-lg " + (tones[tone] || tones.blue)}>{icon}</div></div></div>;
+  return <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[10px] font-medium leading-snug text-slate-500 sm:text-xs">{label}</div><div className="mt-1.5 text-2xl font-extrabold tabular-nums tracking-tight text-[#10213d] sm:text-3xl">{value.toLocaleString("id-ID")}</div><div className="mt-1 text-[9px] leading-snug text-slate-400 sm:text-[10px]">{detail}</div></div><div className={"hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base sm:flex " + (tones[tone] || tones.blue)}>{icon}</div></div></div>;
 }
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <div className="text-[9px] font-extrabold uppercase tracking-[.19em] text-[#a17c19]">{children}</div>;
@@ -378,7 +388,7 @@ function InfoBox({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-slate-50 p-3"><div className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{label}</div><div className="mt-1 text-sm font-bold text-[#10213d]">{value}</div></div>;
 }
 function ReportItem({ report, witness, onStatus }: { report: FieldReport; witness?: Witness; onStatus: (status: ReportStatus) => void }) {
-  return <div className="p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs font-bold text-[#10213d]">{report.category}</div><div className="mt-1 text-[10px] text-slate-400">{witness?.name || "Saksi tidak ditemukan"} · {witness?.tps || "—"} · {formatDate(report.createdAt)}</div></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold " + reportStyles[report.status]}>{report.status}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{report.description}</p><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className={"rounded-full px-2 py-1 text-[9px] font-bold " + (report.priority === "Mendesak" || report.priority === "Tinggi" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600")}>Prioritas {report.priority}</span><select aria-label="Ubah status laporan" value={report.status} onChange={(event) => onStatus(event.target.value as ReportStatus)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px]"><option>Diterima</option><option>Ditinjau</option><option>Perlu informasi</option><option>Ditindaklanjuti</option><option>Selesai</option></select></div></div>;
+  return <div className="p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs font-bold text-[#10213d]">{report.category}</div><div className="mt-1 text-[10px] text-slate-400">{witness?.name || "Saksi tidak ditemukan"} · {witness?.tps || "—"} · {formatDate(report.createdAt)}</div></div><span className={"rounded-full px-2.5 py-1 text-[9px] font-bold " + reportStyles[report.status]}>{report.status}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{report.description}</p><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className={"rounded-full px-2 py-1 text-[9px] font-bold " + (priorityStyles[report.priority] || "bg-slate-100 text-slate-600")}>Prioritas {report.priority}</span><select aria-label="Ubah status laporan" value={report.status} onChange={(event) => onStatus(event.target.value as ReportStatus)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px]"><option>Diterima</option><option>Ditinjau</option><option>Perlu informasi</option><option>Ditindaklanjuti</option><option>Selesai</option></select></div></div>;
 }
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={title} className="my-auto w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl md:p-6"><div className="mb-5 flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold text-[#10213d]">{title}</h2><button type="button" onClick={onClose} aria-label="Tutup" className="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">×</button></div>{children}</section></div>;
