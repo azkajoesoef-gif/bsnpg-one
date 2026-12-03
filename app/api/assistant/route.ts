@@ -251,7 +251,7 @@ function geminiOutputText(payload: unknown) {
   return parts
     .filter((part) => typeof part.text === "string")
     .map((part) => part.text as string)
-    .join("\\n")
+    .join("\n")
     .trim();
 }
 
@@ -264,7 +264,7 @@ function buildGeminiFreeTierInstructions() {
     "Konteks publik minimal: BSNPG adalah Badan Saksi Nasional Partai Golkar. Hasil Munas XI Partai Golkar 2024 Pasal 38 mengatur BSN pada tingkat DPP dan fungsi perekrutan, pelatihan, pengembangan kapasitas serta penempatan saksi; pengamanan hasil perolehan suara; dan sistem kontrol digital hasil perolehan suara.",
     "Jangan meminta atau menampilkan data rahasia, nomor identitas, nomor telepon, email, kata sandi, atau data internal organisasi.",
     "Jawaban sederhana cukup 1 sampai 4 paragraf atau daftar singkat bila membantu.",
-  ].join("\\n");
+  ].join("\n");
 }
 
 async function callGeminiFreeTier(apiKey: string, model: string, question: string) {
@@ -448,7 +448,7 @@ export async function POST(request: Request) {
         if (openRouterApiKey) {
           const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
           const openRouterPrompt = buildAssistantInstructions(null, false) +
-            "\\n\\nMODE CADANGAN: tidak ada pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa data belum diverifikasi secara live.";
+            "\n\nMODE CADANGAN: tidak ada pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa data belum diverifikasi secara live.";
           const openRouter = await callOpenRouterFree(openRouterApiKey, openRouterModel, openRouterPrompt, [latest]);
           if (openRouter.response.ok && openRouter.reply) {
             return NextResponse.json({
@@ -509,7 +509,7 @@ export async function POST(request: Request) {
       })),
     } : null;
     const prompt = compactContext
-      ? instructions + "\\n\\nSNAPSHOT OPERASIONAL (dibatasi untuk menjaga privasi dan kuota model):\\n" + JSON.stringify(compactContext)
+      ? instructions + "\n\nSNAPSHOT OPERASIONAL (dibatasi untuk menjaga privasi dan kuota model):\n" + JSON.stringify(compactContext)
       : instructions;
     const requestBody = {
       model,
@@ -591,13 +591,13 @@ export async function POST(request: Request) {
     if (isGroq && !response.ok && openRouterApiKey) {
       const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
       const openRouterPrompt = buildAssistantInstructions(context, false) +
-        "\\n\\nMODE CADANGAN: provider ini tidak melakukan pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa jawaban belum diverifikasi secara live.";
+        "\n\nMODE CADANGAN: provider ini tidak melakukan pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa jawaban belum diverifikasi secara live.";
       const openRouterMessages = context ? messages : [latest];
       const openRouter = await callOpenRouterFree(
         openRouterApiKey,
         openRouterModel,
         context
-          ? openRouterPrompt + "\\n\\nSNAPSHOT OPERASIONAL (metadata terbatas):\\n" + JSON.stringify(compactContext)
+          ? openRouterPrompt + "\n\nSNAPSHOT OPERASIONAL (metadata terbatas):\n" + JSON.stringify(compactContext)
           : openRouterPrompt,
         openRouterMessages
       );
