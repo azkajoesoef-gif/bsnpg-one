@@ -33,7 +33,7 @@ async function main() {
     }
     await page.getByRole("heading", { name: "Selamat datang kembali" }).waitFor({ timeout: 10000 });
     const loginCanvas = await page.locator(".command-login").evaluate((element) => getComputedStyle(element).backgroundColor);
-    const loginRgb = loginCanvas.match(/\\d+/g)?.map(Number) ?? [];
+    const loginRgb = loginCanvas.match(/[0-9]+/g)?.map(Number) ?? [];
     if (loginRgb.length < 3 || loginRgb.reduce((sum, value) => sum + value, 0) < 600) {
       throw new Error("Login page is not using the light visual system: " + loginCanvas);
     }
@@ -43,7 +43,7 @@ async function main() {
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
     await page.getByRole("heading", { name: "Command Center Saksi" }).waitFor({ timeout: 10000 });
     const shellCanvas = await page.locator(".command-shell").evaluate((element) => getComputedStyle(element).backgroundColor);
-    const shellRgb = shellCanvas.match(/\\d+/g)?.map(Number) ?? [];
+    const shellRgb = shellCanvas.match(/[0-9]+/g)?.map(Number) ?? [];
     if (shellRgb.length < 3 || shellRgb.reduce((sum, value) => sum + value, 0) < 600) {
       throw new Error("Application shell is not using the light visual system: " + shellCanvas);
     }
