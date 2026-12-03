@@ -365,7 +365,7 @@ export async function GET() {
     const model = provider === "groq"
       ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
       : provider === "gemini"
-        ? (process.env.GEMINI_MODEL || "gemini-3.6-flash")
+        ? (process.env.GEMINI_MODEL || "gemini-3.8-flash")
         : provider === "openrouter"
           ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free")
           : null;
@@ -442,7 +442,7 @@ export async function POST(request: Request) {
     }
 
     if (provider === "gemini" && geminiApiKey) {
-      const geminiModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+      const geminiModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
       const gemini = await callGeminiFreeTier(geminiApiKey, geminiModel, latest.content);
       if (!gemini.response.ok) {
         if (openRouterApiKey) {
@@ -569,7 +569,7 @@ export async function POST(request: Request) {
     // previous conversation turns to this tier because Google may use free-tier content to improve products.
     if (isGroq && !response.ok && response.status === 429 && !context && geminiApiKey) {
       try {
-        const geminiModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+        const geminiModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
         const gemini = await callGeminiFreeTier(geminiApiKey, geminiModel, latest.content);
         if (gemini.response.ok && gemini.reply) {
           return NextResponse.json({
