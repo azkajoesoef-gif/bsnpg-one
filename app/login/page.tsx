@@ -2,6 +2,7 @@ import { BSNPGLogo } from "@/components/bsnpg-logo";
 import { redirect } from "next/navigation";
 import { getVerifiedClaims } from "@/lib/auth";
 import { LoginForm } from "./login-form";
+import { isDemoLoginEnabled } from "@/lib/demo-auth";
 
 export const instant = false;
 
@@ -25,7 +26,7 @@ export default async function LoginPage() {
           Use your provisioned organizational account.
         </p>
 
-        <LoginForm />
+        <LoginForm demoEnabled={isDemoLoginEnabled()} />
       </section>
     </main>
   );
