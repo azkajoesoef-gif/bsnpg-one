@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getVerifiedClaims } from "@/lib/auth";
+import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { WitnessWorkspace } from "../witness-workspace";
 
 export const instant = false;
@@ -8,10 +9,10 @@ export default async function WitnessPortalPage() {
   const claims = await getVerifiedClaims();
   if (!claims?.sub) redirect("/login");
 
+  const email = typeof claims.email === "string" ? claims.email : "";
   return (
-    <WitnessWorkspace
-      email={typeof claims.email === "string" ? claims.email : ""}
-      initialMode="saksi"
-    />
+    <UnifiedModuleFrame email={email} activeModule="portal-saksi" demoMode={claims.demo === true}>
+      <WitnessWorkspace initialMode="saksi" />
+    </UnifiedModuleFrame>
   );
 }
