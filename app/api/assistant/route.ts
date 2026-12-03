@@ -558,9 +558,9 @@ export async function POST(request: Request) {
     };
     let response = await fetch(baseUrl + "/chat/completions", requestOptions);
     let usedModel = model;
-    let usedProvider = provider;
+    const usedProvider = provider;
     let usedFallback = false;
-    let usedWebSearch = webSearchEnabled;
+    const usedWebSearch = webSearchEnabled;
     if (isGroq && response.status === 429 && model !== "openai/gpt-oss-20b") {
       const fallbackBody = { ...requestBody, model: "openai/gpt-oss-20b" };
       response = await fetch(baseUrl + "/chat/completions", {
