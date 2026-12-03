@@ -20,10 +20,10 @@ const suggestions = [
 ];
 
 function renderInlineMarkdown(value: string): ReactNode[] {
-  const pattern = /(\\[[^\\]]+\\]\\(https?:\\/\\/[^\\s)]+\\)|`[^`]+`|\\*\\*[^*]+\\*\\*|\\*[^*]+\\*)/g;
+  const pattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   const parts = value.split(pattern);
   return parts.map((part, index) => {
-    const link = /^\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)$/.exec(part);
+    const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
     if (link) {
       return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">{link[1]}</a>;
     }
@@ -42,12 +42,12 @@ function renderInlineMarkdown(value: string): ReactNode[] {
 
 function normalizeAssistantMarkdown(content: string) {
   return content
-    .replace(/\\r\\n?/g, "\\n")
-    .replace(/<br\\s*\\/?>/gi, "\\n")
-    .replace(/<\\/p>\\s*<p[^>]*>/gi, "\\n\\n")
+    .replace(/\r\n?/g, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
     // Some model responses flatten Markdown tables into one line: | row | | row |.
     // Split only adjacent row-boundary pipes; ordinary cell separators remain unchanged.
-    .replace(/\\|\\s*\\|/g, "|\\n|")
+    .replace(/\|\s*\|/g, "|\n|")
     .replace(/&nbsp;/gi, " ");
 }
 
@@ -57,15 +57,15 @@ function isMarkdownTableRow(line: string) {
 }
 
 function isMarkdownTableDivider(line: string) {
-  return /^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?$/.test(line.trim());
+  return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line.trim());
 }
 
 function splitMarkdownTableRow(line: string) {
-  return line.trim().replace(/^\\|/, "").replace(/\\|$/, "").split("|").map((cell) => cell.trim());
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
 }
 
 function AssistantMarkdown({ content }: { content: string }) {
-  const lines = normalizeAssistantMarkdown(content).split("\\n");
+  const lines = normalizeAssistantMarkdown(content).split("\n");
   const blocks: ReactNode[] = [];
   let index = 0;
 
@@ -112,7 +112,7 @@ function AssistantMarkdown({ content }: { content: string }) {
       continue;
     }
 
-    const heading = /^(#{1,3})\\s+(.+)$/.exec(line);
+    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     if (heading) {
       const level = heading[1].length;
       const className = level === 1 ? "mt-3 text-base font-bold text-[#10213d]" : level === 2 ? "mt-3 text-sm font-bold text-[#10213d]" : "mt-2 text-sm font-semibold text-slate-800";
@@ -121,36 +121,36 @@ function AssistantMarkdown({ content }: { content: string }) {
       continue;
     }
 
-    if (/^([-*_])\\1{2,}$/.test(line)) {
+    if (/^([-*_])\1{2,}$/.test(line)) {
       blocks.push(<hr key={blocks.length} className="my-3 border-slate-200" />);
       index += 1;
       continue;
     }
 
-    if (/^[-*]\\s+/.test(line)) {
+    if (/^[-*]\s+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\\s*[-*]\\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\\s*[-*]\\s+/, ""));
+      while (index < lines.length && /^\s*[-*]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*[-*]\s+/, ""));
         index += 1;
       }
       blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5">{items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInlineMarkdown(item)}</li>)}</ul>);
       continue;
     }
 
-    if (/^\\d+[.)]\\s+/.test(line)) {
+    if (/^\d+[.)]\s+/.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\\s*\\d+[.)]\\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\\s*\\d+[.)]\\s+/, ""));
+      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*\d+[.)]\s+/, ""));
         index += 1;
       }
       blocks.push(<ol key={blocks.length} className="my-2 list-decimal space-y-1 pl-5">{items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInlineMarkdown(item)}</li>)}</ol>);
       continue;
     }
 
-    if (/^>\\s?/.test(line)) {
+    if (/^>\s?/.test(line)) {
       const quote: string[] = [];
-      while (index < lines.length && /^\\s*>\\s?/.test(lines[index])) {
-        quote.push(lines[index].replace(/^\\s*>\\s?/, ""));
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+        quote.push(lines[index].replace(/^\s*>\s?/, ""));
         index += 1;
       }
       blocks.push(<blockquote key={blocks.length} className="my-2 border-l-2 border-[#d3b452] pl-3 text-slate-600">{quote.map((item, itemIndex) => <p key={itemIndex}>{renderInlineMarkdown(item)}</p>)}</blockquote>);
@@ -159,7 +159,7 @@ function AssistantMarkdown({ content }: { content: string }) {
 
     const paragraph: string[] = [];
     while (index < lines.length && lines[index].trim() &&
-      !/^(#{1,3}\\s+|[-*]\\s+|\\d+[.)]\\s+|>\\s?|([-*_])\\2{2,})/.test(lines[index].trim()) &&
+      !/^(#{1,3}\s+|[-*]\s+|\d+[.)]\s+|>\s?|([-*_])\2{2,})/.test(lines[index].trim()) &&
       !isMarkdownTableRow(lines[index])) {
       paragraph.push(lines[index].trim());
       index += 1;
