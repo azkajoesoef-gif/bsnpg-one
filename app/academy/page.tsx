@@ -14,7 +14,7 @@ export default async function AcademyPage() {
   const demoMode = claims.demo === true;
   return (
     <UnifiedModuleFrame email={email} activeModule="academy" demoMode={demoMode}>
-      {demoMode ? <DemoAdminPreview module="academy" /> : <AcademyManager email={email} />}
+      {demoMode ? <DemoAdminPreview module="academy" /> : <AcademyManager />}
     </UnifiedModuleFrame>
   );
 }
