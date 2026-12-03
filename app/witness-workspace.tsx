@@ -224,7 +224,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
           <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>MODE DEMO</div>
           <div className="flex items-center gap-2">
             <span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span>
-            <Link href="/dashboard" className="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 md:inline-flex">Dashboard lama</Link>
+            
             <button type="button" onClick={() => { setMode(mode === "pengelola" ? "saksi" : "pengelola"); setNotice(""); setError(""); }} className="rounded-lg bg-[#10213d] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1b355d]">{mode === "pengelola" ? "Lihat Portal Saksi →" : "← Command Center"}</button>
           </div>
         </div>
@@ -244,6 +244,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
               <div className="my-3 border-t border-slate-200"></div>
               <Link href="/personel" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>♙</span>Personel</Link>
               <Link href="/organisasi" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>⌘</span>Organisasi</Link>
+              <Link href="/academy" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▣</span>BSNPG Academy</Link>
               <Link href="/kegiatan" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>◷</span>Kegiatan</Link>
               <Link href="/laporan" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▤</span>Laporan</Link>
               <Link href="/dokumen" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-white hover:text-slate-800"><span>▱</span>Dokumen</Link>
