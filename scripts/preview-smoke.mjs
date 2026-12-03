@@ -23,8 +23,14 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
   const pageErrors = [];
+  let boundaryResponseStatus = null;
 
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("response", (response) => {
+    if (response.url().includes("/map-data/jakarta-boundaries")) {
+      boundaryResponseStatus = response.status();
+    }
+  });
 
   try {
     const loginResponse = await page.goto(baseUrl + "/login", { waitUntil: "domcontentloaded" });
@@ -50,10 +56,18 @@ async function main() {
     const jakartaMap = page.locator(".jakarta-leaflet-canvas");
     await jakartaMap.waitFor({ timeout: 10000 });
     await page.waitForFunction(
-      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("batas kelurahan") === true,
+      () => {
+        const status = document.querySelector(".jakarta-map-status")?.textContent ?? "";
+        const error = document.querySelector(".jakarta-map-error")?.textContent ?? "";
+        return status.includes("batas kelurahan") || error.length > 0;
+      },
       null,
       { timeout: 45000 },
     );
+    if (boundaryResponseStatus !== 200) {
+      const mapError = await page.locator(".jakarta-map-error").textContent().catch(() => "");
+      throw new Error("DKI boundary data route returned HTTP " + boundaryResponseStatus + ". " + (mapError ?? ""));
+    }
     if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
       throw new Error("The six administrative region filters are not available.");
     }
