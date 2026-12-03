@@ -435,3 +435,62 @@ The redesign should preserve server actions, Supabase queries, schema assumption
 - Existing business logic, access controls, and integrations remain intact.
 - Demo/synthetic information is never presented as official or live data.
 - Every visible action works and gives feedback.
+
+
+---
+
+# Addendum · National Command Center v2
+
+**Approved direction:** Concept B — National Command Center  
+**Information density:** Balanced  
+**Brand:** Preserve the official BSNPG emblem and navy–gold identity  
+**Scope:** All application modules, including the field witness portal and AI Assistant
+
+## Visual system
+
+The second redesign moves the authenticated application to a layered dark command-centre environment:
+
+- **Canvas:** deep navy `#071426` with restrained radial lighting.
+- **Navigation:** midnight navy surfaces, muted blue-grey labels, and a gold active-state rail.
+- **Surfaces:** raised navy panels `#10243D` and `#162F4D`, with blue-grey borders `#29415F`.
+- **Accent:** official gold family `#B8912B`, `#C9A64A`, and `#D7B653`; gold is reserved for primary actions, active navigation, and key labels.
+- **Typography:** Geist, high contrast for page titles and numeric indicators, quieter metadata.
+- **Semantic states:** green for success, blue for information, gold for attention, red for critical/error, and violet for assigned/follow-up states. Semantic colours use dark surfaces with bright text for contrast.
+- **Density:** balanced KPI cards, clear page hierarchy, visible filters/actions, and responsive card/table behaviour.
+
+## Module coverage
+
+The shared shell and global visual tokens apply to:
+
+1. Command Center and legacy monitoring alias.
+2. Portal Saksi Lapangan (mobile-first task/check-in/report workspace).
+3. Personel.
+4. Organisasi, including hierarchy/chart/setup.
+5. BSNPG Academy, including programs, participants, learning materials, analytics, evaluation, and certificates.
+6. Kegiatan.
+7. Laporan.
+8. Dokumen.
+9. AI Assistant, including conversation, suggestions, provider status, and security/source context.
+10. Login and access/permission states.
+
+The official emblem source asset remains unchanged.
+
+## Implementation boundaries
+
+This is a presentation-layer redesign. Do not change the following as part of the theme implementation:
+
+- Supabase schema, migrations, RLS policies, queries, or storage buckets.
+- Session verification, login/sign-out actions, demo-session rules, or route guards.
+- API contracts, server actions, AI routing/provider selection, model keys, or prompt/security controls.
+- Existing CRUD, validation, filters, pagination, exports, and file upload/download behaviour.
+
+Dark theme compatibility selectors are a temporary bridge for feature markup that has not yet been converted to shared primitives. Migrate modules progressively and remove compatibility selectors only after browser QA confirms parity.
+
+## V2 quality gates
+
+- Validate login, Command Center, Portal Saksi, Personel, Organisasi, Academy, Kegiatan, Laporan, Dokumen, and AI Assistant at desktop, tablet, and mobile widths.
+- Confirm that text, semantic badges, inputs, tables, dialogs, menus, and disabled/loading/error states remain legible in dark surfaces.
+- Verify all navigation destinations and visible actions; confirm no page-level horizontal overflow on mobile.
+- Run CI install, lint, and production build.
+- Verify demo isolation and integrated-account access remain unchanged.
+- Verify the Railway production deployment and retain rollback capability.
