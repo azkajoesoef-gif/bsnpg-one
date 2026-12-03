@@ -56,7 +56,7 @@ async function main() {
     await openMenu.waitFor({ timeout: 10000 });
     await openMenu.click();
     await page.locator(".command-sidebar.is-open").waitFor({ timeout: 10000 });
-    await page.getByRole("link", { name: "Organisasi" }).click();
+    await page.getByRole("link", { name: "Organisasi", exact: true }).click();
     await page.waitForURL(/\/organisasi$/);
     await page.getByRole("heading", { name: "Struktur Organisasi", exact: true }).waitFor();
     console.log("PASS: mobile navigation opens and navigates between modules.");
