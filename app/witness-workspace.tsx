@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 
@@ -218,7 +220,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 md:px-7">
           <Link href="/" className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10213d] text-lg font-black text-[#f4c542] shadow-lg shadow-slate-900/15">B</div>
+            <BSNPGLogo size={44} priority />
             <div className="min-w-0"><div className="truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></div><div className="text-[10px] font-medium tracking-wide text-slate-400">WITNESS OPERATIONS PLATFORM</div></div>
           </Link>
           <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>MODE DEMO</div>

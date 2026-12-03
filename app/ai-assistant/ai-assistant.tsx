@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -296,7 +298,7 @@ export function AIAssistant() {
           <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-[#fafbfe] p-4 md:p-6" aria-live="polite">
             {messages.length === 0 ? (
               <div className="flex min-h-[440px] flex-col items-center justify-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#10213d] text-2xl text-[#f4c542] shadow-lg shadow-slate-900/10">✦</div>
+                <BSNPGLogo size={64} priority className="drop-shadow-sm" />
                 <h3 className="mt-5 text-lg font-bold text-[#10213d]">Apa yang perlu dianalisis?</h3>
                 <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">Tanyakan data personel, struktur organisasi, kegiatan, laporan, atau dokumen. Snapshot database diambil setiap kali Anda mengirim pertanyaan.</p>
                 <div className="mt-6 grid w-full max-w-2xl gap-2 sm:grid-cols-2">

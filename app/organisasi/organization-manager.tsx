@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -514,9 +516,7 @@ export function OrganizationManager({ email }: { email: string }) {
       <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f4c542] text-xl font-black text-[#101c35]">
-              B
-            </div>
+            <BSNPGLogo size={48} priority />
             <div>
               <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
               <p className="text-xs text-slate-400">Management System</p>

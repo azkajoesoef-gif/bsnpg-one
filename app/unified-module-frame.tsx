@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -24,7 +26,7 @@ export function UnifiedModuleFrame({ email, activeModule, children }: { email: s
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 md:px-7">
           <Link href="/" className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10213d] text-lg font-black text-[#f4c542] shadow-lg shadow-slate-900/15">B</span>
+            <BSNPGLogo size={44} priority />
             <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></span><span className="block text-[10px] font-medium tracking-wide text-slate-400">WITNESS OPERATIONS PLATFORM</span></span>
           </Link>
           <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className={"h-1.5 w-1.5 rounded-full " + (isAssistant ? "bg-indigo-500" : "bg-emerald-500")} />{isAssistant ? "AI ASSISTANT" : "MODE TERINTEGRASI"}</div>

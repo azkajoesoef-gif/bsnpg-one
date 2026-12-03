@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   description:
     "Sistem informasi dan manajemen organisasi Badan Saksi Nasional Partai Golkar DKI Jakarta.",
   applicationName: "BSNPG ONE",
+  icons: { icon: "/favicon.ico", shortcut: "/favicon.ico" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
