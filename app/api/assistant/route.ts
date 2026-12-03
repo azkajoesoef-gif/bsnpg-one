@@ -420,10 +420,10 @@ export async function POST(request: Request) {
       const code = failure?.error?.code || failure?.error?.type;
       const providerErrorMessage = failure?.error?.message || "";
       const exhaustedLimit =
-        /tokens? per minute|\\bTPM\\b|\\bITPM\\b|\\bOTPM\\b/i.test(providerErrorMessage) ? "token per menit (TPM)" :
-        /tokens? per day|\\bTPD\\b/i.test(providerErrorMessage) ? "token harian (TPD)" :
-        /requests? per minute|\\bRPM\\b/i.test(providerErrorMessage) ? "permintaan per menit (RPM)" :
-        /requests? per day|\\bRPD\\b/i.test(providerErrorMessage) ? "permintaan harian (RPD)" :
+        /tokens? per minute|TPM|ITPM|OTPM/i.test(providerErrorMessage) ? "token per menit (TPM)" :
+        /tokens? per day|TPD/i.test(providerErrorMessage) ? "token harian (TPD)" :
+        /requests? per minute|RPM/i.test(providerErrorMessage) ? "permintaan per menit (RPM)" :
+        /requests? per day|RPD/i.test(providerErrorMessage) ? "permintaan harian (RPD)" :
         "rate limit sementara";
       if (response.status === 401 || code === "invalid_api_key") {
         return NextResponse.json({
