@@ -14,7 +14,7 @@ export default async function PersonelPage() {
   const demoMode = claims.demo === true;
   return (
     <UnifiedModuleFrame email={email} activeModule="personel" demoMode={demoMode}>
-      {demoMode ? <DemoAdminPreview module="personel" /> : <PersonnelManager email={email} />}
+      {demoMode ? <DemoAdminPreview module="personel" /> : <PersonnelManager />}
     </UnifiedModuleFrame>
   );
 }
