@@ -9,12 +9,12 @@ export function LoginForm({ demoEnabled = false }: { demoEnabled?: boolean }) {
       <div>
         <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">Email atau username</label>
         <input id="email" name="email" type="text" autoComplete="username" required placeholder="Email organisasi atau admin"
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#a67c00] focus:ring-4 focus:ring-[#f4c542]/15" />
+          className="min-h-11 w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-3 text-sm text-[#17243A] outline-none transition placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]" />
       </div>
       <div>
-        <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">Password</label>
+        <label htmlFor="password" className="mb-2 block text-xs font-semibold text-[#344256]">Kata sandi</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required placeholder="Masukkan kata sandi"
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#a67c00] focus:ring-4 focus:ring-[#f4c542]/15" />
+          className="min-h-11 w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-3 text-sm text-[#17243A] outline-none transition placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]" />
       </div>
       {demoEnabled && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
         <p className="font-bold">Akun uji terbatas</p>
