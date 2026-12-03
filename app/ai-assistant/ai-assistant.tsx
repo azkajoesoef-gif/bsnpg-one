@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
-type EngineStatus = { engine: "generative" | "data"; model: string | null; message: string };
+type EngineStatus = {
+  engine: "generative" | "data";
+  provider?: "groq" | "openrouter" | "data";
+  model: string | null;
+  message: string;
+};
 
 const suggestions = [
   { title: "Ringkasan organisasi", prompt: "Buat ringkasan kondisi personel dan unit organisasi yang tersedia." },
@@ -116,6 +121,7 @@ export function AIAssistant() {
       setEngine((current) => ({
         engine: payload.engine || current?.engine || "data",
         model: payload.model || current?.model || null,
+        provider: payload.provider || current?.provider || "data",
         message: payload.engine === "generative" ? "Model AI generatif aktif." : "Asisten Data aktif.",
       }));
     } catch (issue) {
@@ -161,7 +167,11 @@ export function AIAssistant() {
           <div className="flex flex-wrap items-center gap-3">
             <span className={"inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold " + (generative ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-100" : "border-amber-300/30 bg-amber-300/10 text-amber-100")}>
               <span className={"h-2 w-2 rounded-full " + (generative ? "bg-emerald-300" : "bg-amber-300")} />
-              {engine ? (generative ? "AI generatif aktif" : "Asisten Data aktif") : "Memeriksa koneksi..."}
+              {engine
+                ? (generative
+                    ? (engine.provider === "groq" ? "Groq GPT-OSS aktif" : "OpenRouter aktif")
+                    : "Asisten Data aktif")
+                : "Memeriksa koneksi..."}
             </span>
             <button type="button" onClick={startNewConversation} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10">＋ Percakapan baru</button>
           </div>
@@ -170,7 +180,7 @@ export function AIAssistant() {
 
       {!generative && engine && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <strong>Mode Asisten Data.</strong> Asisten membaca data Supabase sesuai hak akses akun. Untuk jawaban generatif bebas, administrator perlu memasang <code>OPENROUTER_API_KEY</code> sebagai secret di Railway. Jangan masukkan kunci API ke percakapan.
+          <strong>Mode Asisten Data.</strong> Asisten membaca data Supabase sesuai hak akses akun. Untuk AI generatif, administrator perlu memasang <code>GROQ_API_KEY</code> sebagai secret di Railway. Jangan masukkan kunci API ke percakapan.
         </div>
       )}
 
@@ -235,7 +245,7 @@ export function AIAssistant() {
           </section>
           <section className="rounded-2xl border border-slate-200 bg-[#10213d] p-5 text-white">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#f0cb68]">Sumber jawaban</p>
-            <p className="mt-2 text-sm font-semibold">Database BSNPG ONE</p>
+            <p className="mt-2 text-sm font-semibold">{engine?.provider === "groq" ? "Groq · GPT-OSS 120B" : engine?.provider === "openrouter" ? "OpenRouter" : "Knowledge Base BSNPG"}</p>
             <p className="mt-2 text-xs leading-5 text-slate-300">Pertanyaan umum dijawab memakai knowledge base BSNPG. Pertanyaan tentang data operasional menggunakan snapshot Supabase sesuai hak akses akun.</p>
           </section>
         </aside>
