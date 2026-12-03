@@ -19,7 +19,7 @@ export async function PrototypePage({ module }: { module: DemoModule }) {
       {module === "ai-assistant" ? (
         <AIAssistant />
       ) : demoMode ? (
-        <DemoWorkspace module={module} email={email} />
+        <DemoWorkspace module={module} />
       ) : (
         <OperationalWorkspace module={module} />
       )}
