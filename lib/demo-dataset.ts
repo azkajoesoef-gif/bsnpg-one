@@ -20,7 +20,7 @@ export type DemoWitness = {
   city: string;
   district: string;
   village: string;
-  tps: string;
+  tps: string | null;
   status: "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
   checkinAt: string | null;
   coordinator: string;
@@ -124,7 +124,7 @@ export const demoWitnesses: DemoWitness[] = regionSeeds.flatMap((region, regionI
       city: region.city,
       district: region.district,
       village,
-      tps: "TPS-DEMO-" + String(index + 1).padStart(3, "0"),
+      tps: status === "Perlu verifikasi" || status === "Terverifikasi" ? null : "TPS-DEMO-" + String(index + 1).padStart(3, "0"),
       status,
       checkinAt,
       coordinator: coordinators[regionIndex % coordinators.length],
