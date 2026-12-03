@@ -156,7 +156,15 @@ function dataAnswer(question: string, c: AssistantContext) {
 }
 
 function needsLiveDatabaseData(question: string) {
-  return /\b(data|database|supabase|dashboard|di aplikasi|di sistem|terdaftar|yang tercatat|berdasarkan snapshot|berdasarkan database|saat ini|berapa|jumlah|total|statistik|status|terbaru|personel|pengurus|anggota|pegawai|ketua|sekretaris|bendahara|kepala biro|nama pimpinan|kegiatan|aktivitas|agenda|laporan|dokumen|arsip|berkas|pelatihan|academy|saksi|tps|check.?in|penugasan|penempatan)\b/i.test(question);
+  const q = question.toLocaleLowerCase("id-ID");
+  const explicitlyInternal = /\b(database|supabase|snapshot|di aplikasi|di sistem|data yang tersimpan|yang terdaftar|yang tercatat|data internal|di portal|di bsnpg one)\b/i.test(q);
+  const operationalAction = /\b(berapa|hitung|ringkas|tampilkan|daftar|cek|analisis|bandingkan|rekap|monitor|pantau)\b/i.test(q);
+  const operationalSubject = /\b(personel|anggota|pengurus internal|kegiatan|aktivitas|agenda|laporan|dokumen|arsip|berkas|pelatihan|academy|saksi|tps|check.?in|penugasan|penempatan|unit organisasi|biro)\b/i.test(q);
+  return explicitlyInternal || (operationalAction && operationalSubject);
+}
+
+function needsPublicWebSearch(question: string) {
+  return /\b(siapa|profil|biografi|riwayat|tokoh|figur|politisi|jabatan|ketua umum|ketua bsnpg|apa itu|jelaskan tentang|sejarah|asal usul|latar belakang|dasar hukum|tugas dan fungsi|ad\s*\/?\s*art|peraturan|regulasi|undang.?undang|putusan|pasal|berita|terbaru|terkini|hari ini|sekarang|saat ini|kapan|dimana|di mana|hasil pemilu|hasil pilkada)\b/i.test(question);
 }
 
 function buildOrganizationKnowledge() {
@@ -175,33 +183,51 @@ function buildOrganizationKnowledge() {
     "Konfigurasi aplikasi memuat " + organizationBureaus.length + " biro dan " + organizationBureaus.reduce((sum, bureau) => sum + bureau.sections.length, 0) + " bagian:",
     bureaus,
     "Unit pendukung tambahan pada konfigurasi: " + additionalOrganizationUnits.join(", ") + ".",
-    "Posisi pimpinan yang dikonfigurasi: " + coreLeadershipPositions.join(", ") + ".",
+    "Posisi pimpinan yang dikonfigurasi dalam prototipe: " + coreLeadershipPositions.join(", ") + ".",
     "PENTING: daftar ini adalah konfigurasi struktur yang ada di kode aplikasi. Jangan menyebutnya sebagai struktur resmi yang telah disahkan atau masih berlaku tanpa dokumen keputusan organisasi yang menjadi sumber.",
     "",
+    "RUJUKAN FORMAL BSNPG",
+    "Hasil-hasil Musyawarah Nasional XI Partai Golkar Tahun 2024, Pasal 38 tentang Badan Saksi Nasional, menyebut BSN dibentuk di tingkat DPP, kepengurusan diangkat/diberhentikan DPP, berkoordinasi dengan DPD provinsi dan kabupaten/kota, serta bertugas merekrut, melatih, mengembangkan kapasitas, dan menempatkan saksi; mengamankan hasil perolehan suara; dan membuat sistem kontrol digital hasil perolehan suara. Jangan memperluas mandat di luar rumusan dokumen.",
+    "Rujukan dokumen: Hasil-hasil Munas XI Partai Golkar 2024, Pasal 38. https://dpppartaigolkarofficial.com/wp-content/uploads/2025/10/Hasil-MUNAS-XI-Partai-GOLKAR-Fix.pdf.",
+    "",
     "BATAS INFORMASI",
-    "Nama Ketua/Kepala, nama pengurus aktif, nomor SK, tanggal pembentukan, dasar hukum, kewenangan formal, dan masa jabatan belum didukung oleh dokumen resmi yang dimuat dalam knowledge base ini.",
+    "Nama Ketua/Kepala, nama pengurus aktif, nomor SK, tanggal pembentukan, dasar hukum tambahan, kewenangan formal di luar Pasal 38, dan masa jabatan belum didukung oleh dokumen resmi yang dimuat dalam knowledge base ini.",
     "Jangan mengarang nama pejabat atau nomor/tanggal peraturan. Untuk pertanyaan tentang kewenangan atau dasar hukum formal, jelaskan bahwa dokumen resmi perlu diperiksa.",
   ].join("\n");
 }
 
-function buildAssistantInstructions(context: AssistantContext | null) {
+function buildAssistantInstructions(context: AssistantContext | null, webSearchEnabled: boolean) {
   const common = [
     "Anda adalah BSNPG AI, asisten pengetahuan dan operasional untuk Badan Saksi Nasional Partai Golkar (BSNPG) dan platform BSNPG ONE DKI Jakarta.",
     "Selalu jawab dalam Bahasa Indonesia yang alami, profesional, langsung menjawab pertanyaan, dan tidak kaku.",
     "Bedakan dengan jelas BSNPG (organisasi) dan BSNPG ONE (platform digital). Jika pengguna bertanya apa itu BSNPG atau jelaskan tentang BSNPG, jawab tentang organisasi BSNPG terlebih dahulu; jangan mengubahnya menjadi laporan snapshot database.",
     "Untuk pertanyaan umum, penjelasan konsep, penyusunan tulisan, ide, atau pembahasan organisasi, gunakan pengetahuan model ditambah knowledge base di bawah. Jangan membahas metrik database kecuali diminta.",
-    "Untuk fakta internal yang tidak tercantum di knowledge base atau snapshot, katakan bahwa informasi belum tersedia dan jangan menebak.",
-    "Jangan mengklaim telah melakukan pencarian web langsung. Fakta publik terbaru atau dasar hukum harus dinyatakan belum diverifikasi kecuali ada sumber resmi yang diberikan.",
+    "Jangan langsung menolak pertanyaan tentang tokoh, jabatan publik, sejarah, aturan, atau fakta organisasi hanya karena tidak ada di database internal. Jika pencarian web aktif, cari terlebih dahulu dan gunakan sumber yang ditemukan. Jika tetap tidak ditemukan, jelaskan batas verifikasinya.",
+    "Untuk fakta publik, prioritaskan situs resmi Partai Golkar, dokumen AD/ART dan hasil Munas, lembaga pemerintah, KPU, DPR/MPR, serta media kredibel. Bedakan tanggal kejadian dan tanggal publikasi. Jangan menyatakan jabatan masih berlaku hanya berdasarkan berita lama.",
     "Jawab secara proporsional: pertanyaan sederhana cukup 1-3 paragraf; gunakan judul dan bullet hanya bila membantu. Hindari disclaimer yang tidak relevan.",
     "Gunakan Markdown standar yang valid untuk penekanan, judul, dan daftar. Jangan menampilkan markup yang tidak perlu.",
     "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
-    "Pisahkan fakta, konteks konfigurasi aplikasi, dan saran. Jangan mengklaim sebagai juru bicara resmi partai.",
+    "Pisahkan fakta dari web publik, database internal, konfigurasi prototipe aplikasi, dan saran. Jangan mengklaim sebagai juru bicara resmi partai.",
+    "Jika browser search digunakan, pertahankan penanda sitasi yang dihasilkan alat dan tambahkan bagian Sumber berisi tautan Markdown langsung hanya untuk halaman yang benar-benar ditemukan. Jangan membuat URL atau sumber sendiri.",
+    "Untuk profil seseorang, berikan identifikasi singkat dan rekam jejak publik yang dapat diverifikasi, lengkap dengan periode/tanggal sumber. Jangan hanya menjawab bahwa nama tidak ada di knowledge base.",
+    "Untuk uraian BSNPG, utamakan ketentuan formal dalam dokumen Partai Golkar. Jangan mengarang rincian fungsi dari pengetahuan umum jika aturan resmi menyebut fungsi yang berbeda.",
+    "Struktur biro/bagian dalam source code BSNPG ONE hanyalah konfigurasi prototipe. Jangan menyebutnya struktur resmi tanpa SK atau dokumen pengesahan organisasi."
     "",
     "KNOWLEDGE BASE BSNPG:",
     buildOrganizationKnowledge(),
   ];
+  if (webSearchEnabled) {
+    common.push(
+      "",
+      "PENCARIAN PUBLIK AKTIF: Gunakan browser_search untuk menemukan informasi yang relevan sebelum menjawab. Jangan mengandalkan ingatan model saja. Untuk tokoh, cari rekam jejak lintas waktu dan verifikasi jabatan saat ini. Untuk organisasi/aturan, cari dokumen primer resmi terlebih dahulu.",
+      "Jika hasil search saling bertentangan, jelaskan perbedaan tanggal dan sumber. Jangan gabungkan dua orang dengan nama mirip.",
+      "Akhiri dengan bagian Sumber berisi 2-4 tautan Markdown langsung ke halaman yang benar-benar ditemukan. Jangan membuat tautan atau judul sumber sendiri."
+    );
+  }
   if (!context) {
-    common.push("", "MODE JAWABAN: pertanyaan umum/pengetahuan organisasi. Tidak ada snapshot Supabase yang dilampirkan untuk pertanyaan ini. Jangan menyebut angka database.");
+    common.push("", webSearchEnabled
+      ? "MODE JAWABAN: pertanyaan fakta publik/pengetahuan organisasi. Tidak ada snapshot Supabase; jawab dari hasil browser_search dan knowledge base."
+      : "MODE JAWABAN: pertanyaan umum/pengetahuan organisasi. Tidak ada snapshot Supabase yang dilampirkan untuk pertanyaan ini. Jangan menyebut angka database.");
   } else {
     common.push(
       "",
@@ -294,6 +320,7 @@ export async function POST(request: Request) {
     const provider = groqApiKey ? "groq" : openRouterApiKey ? "openrouter" : "data";
     const apiKey = groqApiKey || openRouterApiKey;
     const usesDatabase = needsLiveDatabaseData(latest.content);
+    const webSearchEnabled = provider === "groq" && needsPublicWebSearch(latest.content);
     const context = usesDatabase ? await loadContext(db) : null;
     if (!apiKey) {
       const reply = context
@@ -314,7 +341,7 @@ export async function POST(request: Request) {
     const baseUrl = isGroq
       ? "https://api.groq.com/openai/v1"
       : "https://openrouter.ai/api/v1";
-    const instructions = buildAssistantInstructions(context);
+    const instructions = buildAssistantInstructions(context, webSearchEnabled);
     const compactContext = context ? {
       ...context,
       departments: context.departments.slice(0, 40),
@@ -353,9 +380,16 @@ export async function POST(request: Request) {
         temperature: 0.5,
         ...(isGroq
           ? {
-              max_completion_tokens: 1200,
-              reasoning_effort: "medium",
+              max_completion_tokens: webSearchEnabled ? 2200 : 1400,
+              reasoning_effort: webSearchEnabled ? "low" : "medium",
               reasoning_format: "hidden",
+              ...(webSearchEnabled
+                ? {
+                    tools: [{ type: "browser_search" }],
+                    tool_choice: "required",
+                    citation_options: "enabled",
+                  }
+                : {}),
             }
           : { max_tokens: 1100 }),
         stream: false,
@@ -411,7 +445,7 @@ export async function POST(request: Request) {
     const reply = outputText(result);
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
-      reply, engine: "generative", provider, model,
+      reply, engine: "generative", provider, model, webSearch: webSearchEnabled,
       sourceNote: context
         ? (isGroq ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
                   : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
