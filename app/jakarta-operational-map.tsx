@@ -174,7 +174,13 @@ export function JakartaOperationalMap({
         const features = (collection.features ?? []).filter((feature) => Boolean(resolveCity(feature.properties)));
         const loadedCities = new Set(features.map((feature) => resolveCity(feature.properties)));
         if (!features.length || loadedCities.size < 6) {
-          throw new Error("Data batas kelurahan belum memuat enam wilayah administrasi Jakarta.");
+          const sourceCityNames = [...new Set(features.map((feature) => String(
+            feature.properties?.wadmkk ?? feature.properties?.WADMKK ?? "atribut wadmkk tidak tersedia",
+          )))];
+          throw new Error(
+            "Data batas kelurahan belum memuat enam wilayah administrasi Jakarta. " +
+            "Nilai atribut kota dari sumber: " + sourceCityNames.slice(0, 12).join(" | "),
+          );
         }
 
         const filteredCollection: FeatureCollectionLike = { type: "FeatureCollection", features };
