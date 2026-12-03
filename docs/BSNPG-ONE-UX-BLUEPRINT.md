@@ -71,8 +71,8 @@ The Command Center is an executive and operational overview, not a replacement f
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Geographic view is explicitly a schematic when no validated coordinates or GIS boundary dataset is available.
-- Region markers are derived from the existing witness dataset; selecting a region filters the witness register.
+- The witness workspace uses a real OpenStreetMap geographic basemap for Jakarta, including mapped roads, water features, coastline, neighbourhoods, and place labels. Attribution to © OpenStreetMap contributors remains visible in the map UI.
+- Region filters are derived from the existing witness dataset; selecting a region filters the witness register. They are not plotted as geographic markers.
 - KPI values are calculated from visible data. Demo values must remain labelled SIMULASI.
 - No simulated GPS, TPS coordinates, or official boundary geometry is implied.
 - Main action paths: add demo registrant, export permitted report, open a record, navigate to a source module.
@@ -224,3 +224,21 @@ Preserve the current assistant API, provider fallback chain, message handling, M
 - No fabricated location coordinates, GPS collection, TPS markers, operational incident data, or live KPIs.
 - Preserve all existing CRUD, validation, error handling, filtering, pagination, CSV export, signed URL and fallback behaviours.
 - Rollout is preview → functional review → visual review → explicit approval → production promotion. This branch is not merged into the production branch by this work.
+
+
+## 10. Visual direction — light institutional workspace
+
+The application uses a light-first visual system. The canvas is a quiet paper white, module surfaces are white, separators are cool grey, and primary text is charcoal/navy. BSNPG navy anchors navigation and hierarchy; gold is reserved for selected states, key emphasis, and small brand details.
+
+The visual language is editorial and operational rather than decorative:
+- Use clear title, section, and data hierarchy with deliberate whitespace.
+- Prefer fine separators and restrained borders over repeated elevated cards.
+- Keep each module's page structure specific to the work it supports.
+- Avoid decorative gradients, glass effects, excessive pills, icon-emoji, and generic KPI-card walls.
+- Preserve the official BSNPG emblem and its original proportions.
+
+### Jakarta map source and data integrity
+
+The witness workspace's basemap is OpenStreetMap (Mapnik). The map is navigable and displays real geographic features. The interface credits © OpenStreetMap contributors and links users to the full map.
+
+The current demo witness records do not contain validated latitude/longitude for individual witnesses or TPS locations. Therefore, the basemap does not fabricate witness/TPS markers or imply that demo area labels are exact coordinates. The six administrative-area filters remain available for filtering the register. Any future district boundary or operational marker overlay must use a verified GIS dataset or coordinates supplied by the operational system, with source and update date recorded.
