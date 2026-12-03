@@ -8,17 +8,39 @@ import type { ReactNode } from "react";
 
 export type UnifiedModule = "command-center" | "portal-saksi" | "personel" | "organisasi" | "academy" | "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
 
-const items: { id: UnifiedModule | "command-center" | "portal-saksi"; label: string; href: string; icon: string }[] = [
-  { id: "command-center", label: "Command Center", href: "/", icon: "◈" },
-  { id: "portal-saksi", label: "Portal Saksi Lapangan", href: "/portal-saksi", icon: "⌖" },
-  { id: "personel", label: "Personel", href: "/personel", icon: "♙" },
-  { id: "organisasi", label: "Organisasi", href: "/organisasi", icon: "♧" },
-  { id: "academy", label: "BSNPG Academy", href: "/academy", icon: "▣" },
-  { id: "kegiatan", label: "Kegiatan", href: "/kegiatan", icon: "◷" },
-  { id: "laporan", label: "Laporan", href: "/laporan", icon: "▤" },
-  { id: "dokumen", label: "Dokumen", href: "/dokumen", icon: "▱" },
-  { id: "ai-assistant", label: "AI Assistant", href: "/ai-assistant", icon: "✦" },
+type NavigationItem = { id: UnifiedModule; label: string; href: string; icon: string };
+
+const navGroups: { id: string; label: string; items: NavigationItem[] }[] = [
+  {
+    id: "operasional",
+    label: "OPERASIONAL",
+    items: [
+      { id: "command-center", label: "Command Center", href: "/", icon: "◈" },
+      { id: "portal-saksi", label: "Portal Saksi Lapangan", href: "/portal-saksi", icon: "⌖" },
+    ],
+  },
+  {
+    id: "manajemen",
+    label: "MANAJEMEN",
+    items: [
+      { id: "personel", label: "Personel", href: "/personel", icon: "♙" },
+      { id: "organisasi", label: "Organisasi", href: "/organisasi", icon: "♧" },
+      { id: "academy", label: "BSNPG Academy", href: "/academy", icon: "▣" },
+      { id: "kegiatan", label: "Kegiatan", href: "/kegiatan", icon: "◷" },
+      { id: "laporan", label: "Laporan", href: "/laporan", icon: "▤" },
+      { id: "dokumen", label: "Dokumen", href: "/dokumen", icon: "▱" },
+    ],
+  },
+  {
+    id: "intelligence",
+    label: "INTELLIGENCE",
+    items: [
+      { id: "ai-assistant", label: "AI Assistant", href: "/ai-assistant", icon: "✦" },
+    ],
+  },
 ];
+
+const items = navGroups.flatMap((group) => group.items);
 
 export function UnifiedModuleFrame({
   email,
@@ -45,7 +67,7 @@ export function UnifiedModuleFrame({
         aria-current={active ? "page" : undefined}
         onClick={() => setDrawerOpen(false)}
         className={
-          "flex w-full items-center rounded-xl text-sm font-semibold transition " +
+          "flex w-full items-center rounded-xl border-l-2 text-sm font-semibold transition " +
           (sidebarCollapsed && !mobile ? "justify-center px-2 py-3" : "gap-3 px-3 py-3") +
           (active
             ? " bg-[#10213d] text-white shadow-sm"
@@ -62,7 +84,7 @@ export function UnifiedModuleFrame({
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-800">
+    <div className="min-h-screen bg-[#F4F6FA] text-[#17243A]">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1680px] items-center gap-3 px-3 py-3 sm:px-4 md:px-7">
           <button
@@ -78,7 +100,7 @@ export function UnifiedModuleFrame({
             <BSNPGLogo size={42} priority />
             <span className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></span>
-              <span className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">WITNESS OPERATIONS PLATFORM</span>
+              <span className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">SISTEM OPERASI SAKSI · DKI JAKARTA</span>
             </span>
           </Link>
           <div className="hidden shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex">
@@ -97,13 +119,18 @@ export function UnifiedModuleFrame({
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/45 backdrop-blur-[2px]" />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto bg-[#f4f6fb] p-4 shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto bg-[#F4F6FA] p-4 shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5"><BSNPGLogo size={38}/><div><p className="text-sm font-extrabold text-[#10213d]">BSNPG ONE</p><p className="text-[9px] text-slate-400">NAVIGASI UTAMA</p></div></div>
+              <div className="flex items-center gap-2.5"><BSNPGLogo size={38}/><div><p className="text-sm font-extrabold text-[#10213d]">BSNPG ONE</p><p className="text-[9px] font-semibold uppercase tracking-[.14em] text-slate-400">Navigasi utama</p></div></div>
               <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg">×</button>
             </div>
-            <nav aria-label="Navigasi utama mobile" className="space-y-1">
-              {items.map((item,index) => <div key={item.id}>{(index===2||index===8)&&<div className="my-3 border-t border-slate-200"/>}{navLink(item,true)}</div>)}
+            <nav aria-label="Navigasi utama mobile" className="space-y-5">
+              {navGroups.map((group) => (
+                <div key={group.id} className="space-y-1.5">
+                  <p className="px-3 text-[9px] font-bold tracking-[.18em] text-[#8995A6]">{group.label}</p>
+                  {group.items.map((item) => navLink(item, true))}
+                </div>
+              ))}
             </nav>
             <div className="mt-auto pt-6"><div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-500">Satu portal BSNPG ONE. Data dan tindakan mengikuti sumber data serta hak akses akun yang sedang aktif.</div></div>
           </aside>
@@ -119,13 +146,15 @@ export function UnifiedModuleFrame({
                   {!sidebarCollapsed && <span className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat Komando</span>}
                   <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Perluas sidebar" : "Lipat sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Perluas sidebar" : "Lipat sidebar"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-white/80 transition hover:bg-white/10 hover:text-white">{sidebarCollapsed ? "›" : "‹"}</button>
                 </div>
-                {!sidebarCollapsed && <><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Platform terintegrasi</div></>}
+                {!sidebarCollapsed && <><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Satu ruang kerja terpadu</div></>}
               </section>
-              <nav aria-label="Menu modul desktop" className="space-y-1">
-                {items.map((item,index) => {
-                  const separated=index===2||index===8;
-                  return <div key={item.id}>{separated&&<div className="my-3 border-t border-slate-200"/>}{navLink(item)}</div>;
-                })}
+              <nav aria-label="Menu modul desktop" className="space-y-5">
+                {navGroups.map((group) => (
+                  <div key={group.id} className="space-y-1.5">
+                    {!sidebarCollapsed && <p className="px-3 text-[9px] font-bold tracking-[.18em] text-[#8995A6]">{group.label}</p>}
+                    {group.items.map((item) => navLink(item))}
+                  </div>
+                ))}
               </nav>
               {!sidebarCollapsed && <section className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div><p className="mt-2 text-xs leading-5 text-slate-500">Modul dikelola dalam satu portal BSNPG ONE. Data dan tindakan mengikuti sumber data serta hak akses akun yang sedang aktif.</p></section>}
             </div>
