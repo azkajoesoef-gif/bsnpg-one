@@ -38,6 +38,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   const [hydrated, setHydrated] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Semua status");
+  const [cityFilter, setCityFilter] = useState("");
   const [showWitnessForm, setShowWitnessForm] = useState(false);
   const [showReportForm, setShowReportForm] = useState(false);
   const [selectedWitnessId, setSelectedWitnessId] = useState(seedWitnesses[0].id);
@@ -84,13 +85,14 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     const query = search.trim().toLocaleLowerCase("id-ID");
     const matchesQuery = !query || [witness.name, witness.city, witness.district, witness.village, witness.tps].join(" ").toLocaleLowerCase("id-ID").includes(query);
     const matchesStatus = statusFilter === "Semua status" || witness.status === statusFilter;
-    return matchesQuery && matchesStatus;
-  }), [witnesses, search, statusFilter]);
+    const matchesCity = !cityFilter || witness.city === cityFilter;
+    return matchesQuery && matchesStatus && matchesCity;
+  }), [witnesses, search, statusFilter, cityFilter]);
   const citySummary = useMemo(() => cities.map((city) => ({
     city,
     total: witnesses.filter((witness) => witness.city === city).length,
     active: witnesses.filter((witness) => witness.city === city && witness.status === "Aktif di TPS").length,
-  })).filter((item) => item.total > 0), [witnesses]);
+  })), [witnesses]);
 
   function updateWitness(witnessId: string, patch: Partial<Witness>) {
     setWitnesses((current) => current.map((witness) => witness.id === witnessId ? { ...witness, ...patch } : witness));
@@ -298,9 +300,67 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
 
               <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
   <Panel>
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5"><div><Eyebrow>Coverage wilayah</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Distribusi penugasan</h2><p className="mt-1 text-xs text-slate-500">Ringkasan berdasarkan wilayah pada data simulasi, bukan peta TPS riil.</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">SIMULASI</span></div>
-    <div className="space-y-4 p-4 sm:p-5">{citySummary.length ? citySummary.map((item) => <div key={item.city}><div className="mb-1.5 flex flex-wrap justify-between gap-2 text-xs"><span className="font-semibold text-slate-700">{item.city}</span><span className="text-slate-500">{item.active} aktif / {item.total} saksi</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#17365f] to-[#d4aa36]" style={{width:(item.total/Math.max(1,witnesses.length)*100)+"%"}}/></div></div>) : <Empty text="Belum ada penugasan wilayah."/>}</div>
-    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] text-slate-400 sm:px-5">Hierarki operasional: Provinsi → Kota/Kabupaten Administrasi → Kecamatan → Kelurahan → TPS.</div>
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+      <div><Eyebrow>Situational map</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Peta operasi DKI Jakarta</h2><p className="mt-1 text-xs text-slate-500">Pilih wilayah untuk memfilter direktori saksi.</p></div>
+      <span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">PETA SKEMATIK · SIMULASI</span>
+    </div>
+    <div className="p-4 sm:p-5">
+      <div className="dkimap-shell" role="group" aria-label="Pilih wilayah pada peta skematik DKI Jakarta">
+        <svg className="dkimap-lines" viewBox="0 0 600 360" aria-hidden="true">
+          <defs>
+            <linearGradient id="dkimap-path" x1="0" x2="1">
+              <stop offset="0" stopColor="#5a7e9f" stopOpacity=".2"/>
+              <stop offset=".5" stopColor="#d7b653" stopOpacity=".5"/>
+              <stop offset="1" stopColor="#5a7e9f" stopOpacity=".2"/>
+            </linearGradient>
+          </defs>
+          <path d="M74 170 C135 105 210 114 270 150 S397 214 520 128" fill="none" stroke="url(#dkimap-path)" strokeWidth="3" strokeDasharray="6 9"/>
+          <path d="M90 190 C170 250 225 260 300 214 S420 150 500 214" fill="none" stroke="#5a7e9f" strokeOpacity=".28" strokeWidth="2" strokeDasharray="4 8"/>
+          <path d="M260 152 C265 195 304 212 350 220" fill="none" stroke="#d7b653" strokeOpacity=".3" strokeWidth="2"/>
+          <circle cx="300" cy="185" r="128" fill="none" stroke="#5a7e9f" strokeOpacity=".10"/>
+          <circle cx="300" cy="185" r="86" fill="none" stroke="#5a7e9f" strokeOpacity=".08"/>
+        </svg>
+        {[
+          {city:"Kepulauan Seribu",x:76,y:10,sub:"Utara"},
+          {city:"Jakarta Utara",x:48,y:28,sub:"Pesisir utara"},
+          {city:"Jakarta Barat",x:20,y:49,sub:"Barat"},
+          {city:"Jakarta Pusat",x:49,y:49,sub:"Pusat"},
+          {city:"Jakarta Timur",x:78,y:49,sub:"Timur"},
+          {city:"Jakarta Selatan",x:51,y:79,sub:"Selatan"},
+        ].map((node) => {
+          const data = citySummary.find((item) => item.city === node.city);
+          const active = cityFilter === node.city;
+          return (
+            <button
+              key={node.city}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setCityFilter((current) => current === node.city ? "" : node.city)}
+              className={"dkimap-node" + (active ? " is-selected" : "")}
+              style={{left: node.x + "%", top: node.y + "%"}}
+              title={"Filter " + node.city}
+            >
+              <span className="dkimap-node-dot"><span /></span>
+              <span className="dkimap-node-label">{node.city}</span>
+              <span className="dkimap-node-count">{data?.total ?? 0} saksi</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] leading-5 text-slate-500">Titik hanya penanda skematik antarwilayah, bukan batas administratif, lokasi TPS, atau koordinat GPS.</p>
+        <button type="button" onClick={() => setCityFilter("")} disabled={!cityFilter} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">{cityFilter ? "Hapus filter: " + cityFilter : "Semua wilayah"}</button>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {citySummary.map((item) => (
+          <button key={item.city} type="button" onClick={() => setCityFilter((current) => current === item.city ? "" : item.city)} className={"dkimap-region-chip" + (cityFilter === item.city ? " is-selected" : "")}>
+            <span><strong>{item.city}</strong><small>{item.active} aktif · {item.total} saksi</small></span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] text-slate-400 sm:px-5">Data berasal dari dataset simulasi lokal pada browser ini.</div>
   </Panel>
   <Panel>
     <div className="border-b border-slate-100 p-4 sm:p-5"><Eyebrow>Operational readiness</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Kesiapan operasional</h2><p className="mt-1 text-xs text-slate-500">Indikator yang dihitung dari data saksi demo.</p></div>
