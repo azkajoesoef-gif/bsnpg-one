@@ -62,17 +62,23 @@ declare global {
 
 const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-const BIG_BOUNDARY_QUERY =
-  "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KABKOTA_AR/MapServer/0/query" +
-  "?where=WADMPR%20LIKE%20%27%25Jakarta%25%27%20AND%20WADMKK%20IS%20NOT%20NULL%20AND%20WADMKC%20IS%20NULL" +
-  "&outFields=WADMKK,WADMPR&returnGeometry=true&outSR=4326&f=geojson";
+const JAKARTA_BOUNDARY_QUERY =
+  "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" +
+  "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
 
-const regionColors = ["#e5edf5", "#d8e5ef", "#c9dce9", "#b9d0e2", "#a9c4d9"];
+const cityColors: Record<string, string> = {
+  "Kepulauan Seribu": "#a9c9d2",
+  "Jakarta Utara": "#a9c4d7",
+  "Jakarta Barat": "#b9cfbe",
+  "Jakarta Pusat": "#d2c3d9",
+  "Jakarta Selatan": "#ddc99f",
+  "Jakarta Timur": "#b8c5d9",
+};
 
 function resolveCity(properties: Record<string, unknown> | undefined) {
-  const name = String(properties?.WADMKK ?? properties?.wadmkk ?? properties?.NAMOBJ ?? "");
+  const name = String(properties?.wadmkk ?? properties?.WADMKK ?? "");
   const normalized = name.toLocaleLowerCase("id-ID");
-  if (normalized.includes("kepulauan seribu")) return "Kepulauan Seribu";
+  if (normalized.includes("kepulauan seribu") || normalized.includes("kep. seribu")) return "Kepulauan Seribu";
   for (const city of ["Pusat", "Utara", "Barat", "Selatan", "Timur"]) {
     if (normalized.includes("jakarta " + city.toLocaleLowerCase("id-ID"))) return "Jakarta " + city;
   }
@@ -123,20 +129,21 @@ export function JakartaOperationalMap({
 }) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const polygonLayers = useRef<Record<string, LeafletLayer>>({});
+  const polygonLayers = useRef<Record<string, LeafletLayer[]>>({});
   const boundsRef = useRef<unknown>(null);
   const selectCityRef = useRef(onSelectCity);
-  const summaryRef = useRef(citySummary);
+  const selectedCityRef = useRef(selectedCity);
   const [status, setStatus] = useState("Menyiapkan peta wilayah…");
   const [mapError, setMapError] = useState("");
+  const [selectedArea, setSelectedArea] = useState("");
 
   useEffect(() => {
     selectCityRef.current = onSelectCity;
   }, [onSelectCity]);
 
   useEffect(() => {
-    summaryRef.current = citySummary;
-  }, [citySummary]);
+    selectedCityRef.current = selectedCity;
+  }, [selectedCity]);
 
   useEffect(() => {
     let active = true;
@@ -163,47 +170,61 @@ export function JakartaOperationalMap({
         L.control.zoom({ position: "topright" }).addTo(map);
         map.setView([-6.18, 106.83], 10);
 
-        const response = await fetch(BIG_BOUNDARY_QUERY, { headers: { Accept: "application/geo+json, application/json" } });
-        if (!response.ok) throw new Error("Layanan batas wilayah BIG merespons HTTP " + response.status + ".");
+        const response = await fetch(JAKARTA_BOUNDARY_QUERY, {
+          headers: { Accept: "application/geo+json, application/json" },
+        });
+        if (!response.ok) throw new Error("Portal GIS DKI Jakarta merespons HTTP " + response.status + ".");
         const collection = await response.json() as FeatureCollectionLike;
         const features = (collection.features ?? []).filter((feature) => Boolean(resolveCity(feature.properties)));
-        if (!features.length) throw new Error("Batas enam wilayah administrasi Jakarta belum dapat dimuat dari layanan BIG.");
+        const loadedCities = new Set(features.map((feature) => resolveCity(feature.properties)));
+        if (!features.length || loadedCities.size < 6) {
+          throw new Error("Data batas kelurahan belum memuat enam wilayah administrasi Jakarta.");
+        }
 
         const filteredCollection: FeatureCollectionLike = { type: "FeatureCollection", features };
         const regionLayer = L.geoJSON(filteredCollection, {
           style: (feature) => {
             const city = resolveCity(feature?.properties);
-            const summary = summaryRef.current.find((item) => item.city === city);
-            const max = Math.max(1, ...summaryRef.current.map((item) => item.total));
-            const intensity = summary ? Math.min(regionColors.length - 1, Math.floor((summary.total / max) * (regionColors.length - 1))) : 0;
             return {
-              color: "#496782",
-              weight: 1.4,
+              color: "#ffffff",
+              weight: 0.8,
               opacity: 0.9,
-              fillColor: regionColors[intensity],
-              fillOpacity: summary?.total ? 0.58 : 0.26,
+              fillColor: cityColors[city] ?? "#d8e2eb",
+              fillOpacity: 0.48,
             };
           },
           onEachFeature: (feature, layer) => {
-            const city = resolveCity(feature.properties);
-            const summary = summaryRef.current.find((item) => item.city === city);
-            const count = summary?.total ?? 0;
-            layer.bindTooltip(
-              city + " · " + count.toLocaleString("id-ID") + " saksi demo",
-              { permanent: true, direction: "center", className: "jakarta-boundary-label", opacity: 0.95 },
-            );
-            layer.on("click", () => selectCityRef.current(city));
-            polygonLayers.current[city] = layer;
+            const properties = feature.properties ?? {};
+            const city = resolveCity(properties);
+            const village = String(properties.wadmkd ?? properties.WADMKD ?? "");
+            const district = String(properties.wadmkc ?? properties.WADMKC ?? "");
+            const label = [village, district, city].filter(Boolean).join(" · ");
+            layer.bindTooltip(label || city, {
+              sticky: true,
+              direction: "top",
+              className: "jakarta-boundary-label",
+              opacity: 0.98,
+            });
+            layer.on("click", () => {
+              if (selectedCityRef.current === city) {
+                setSelectedArea("");
+                selectCityRef.current("");
+              } else {
+                setSelectedArea([village, district].filter(Boolean).join(" · "));
+                selectCityRef.current(city);
+              }
+            });
+            polygonLayers.current[city] = [...(polygonLayers.current[city] ?? []), layer];
           },
         });
         regionLayer.addTo(map);
         boundsRef.current = regionLayer.getBounds();
-        map.fitBounds(boundsRef.current, { padding: [28, 28], maxZoom: 10 });
-        setStatus(features.length + " wilayah administrasi termuat dari BIG");
+        map.fitBounds(boundsRef.current, { padding: [28, 28], maxZoom: 11 });
+        setStatus(features.length.toLocaleString("id-ID") + " batas kelurahan · 6 wilayah administrasi");
       } catch (error) {
         if (active) {
           setMapError(error instanceof Error ? error.message : "Peta wilayah tidak dapat dimuat.");
-          setStatus("Basemap tersedia; batas wilayah belum termuat.");
+          setStatus("Basemap tersedia; batas administrasi belum termuat.");
         }
       }
     }
@@ -225,46 +246,42 @@ export function JakartaOperationalMap({
   }, []);
 
   useEffect(() => {
-    const max = Math.max(1, ...citySummary.map((item) => item.total));
-    for (const [city, layer] of Object.entries(polygonLayers.current)) {
-      const summary = citySummary.find((item) => item.city === city);
-      const intensity = summary ? Math.min(regionColors.length - 1, Math.floor((summary.total / max) * (regionColors.length - 1))) : 0;
+    for (const [city, layers] of Object.entries(polygonLayers.current)) {
       const selected = selectedCity === city;
-      layer.setStyle({
-        color: selected ? "#a77b1e" : "#496782",
-        weight: selected ? 3 : 1.4,
-        opacity: 0.95,
-        fillColor: selected ? "#d7b653" : regionColors[intensity],
-        fillOpacity: selected ? 0.78 : summary?.total ? 0.58 : 0.26,
-      });
-      if (layer.bindTooltip) {
-        layer.bindTooltip(
-          city + " · " + (summary?.total ?? 0).toLocaleString("id-ID") + " saksi demo",
-          { permanent: true, direction: "center", className: "jakarta-boundary-label", opacity: 0.95 },
-        );
+      const dimmed = Boolean(selectedCity) && !selected;
+      for (const layer of layers) {
+        layer.setStyle({
+          color: selected ? "#97701f" : "#ffffff",
+          weight: selected ? 1.8 : 0.8,
+          opacity: selected || !selectedCity ? 0.95 : 0.45,
+          fillColor: selected ? "#d7b653" : cityColors[city] ?? "#d8e2eb",
+          fillOpacity: selected ? 0.75 : dimmed ? 0.10 : 0.48,
+        });
       }
     }
+    if (!selectedCity) setSelectedArea("");
   }, [citySummary, selectedCity]);
 
   function showAllRegions() {
+    setSelectedArea("");
     onSelectCity("");
     if (mapRef.current && boundsRef.current) {
-      mapRef.current.fitBounds(boundsRef.current, { padding: [28, 28], maxZoom: 10 });
+      mapRef.current.fitBounds(boundsRef.current, { padding: [28, 28], maxZoom: 11 });
     }
   }
 
   return (
     <div className="jakarta-map-module">
       <div className="jakarta-map-status">
-        <span><i />{status}</span>
+        <span><i />{selectedArea ? "Area dipilih: " + selectedArea : status}</span>
         <button type="button" onClick={showAllRegions} disabled={!selectedCity}>Tampilkan semua DKI</button>
       </div>
-      <div className="jakarta-map-canvas jakarta-leaflet-canvas" ref={mapElement} aria-label="Peta interaktif enam wilayah administrasi DKI Jakarta" />
-      {mapError && <p className="jakarta-map-error" role="status">{mapError} Pilihan wilayah tetap tersedia pada daftar di samping.</p>}
+      <div className="jakarta-map-canvas jakarta-leaflet-canvas" ref={mapElement} aria-label="Peta interaktif batas kelurahan DKI Jakarta" />
+      {mapError && <p className="jakarta-map-error" role="status">{mapError} Pilihan kota administrasi tetap tersedia pada daftar di samping.</p>}
       <div className="jakarta-map-legend">
-        <span><i className="is-selected" />Wilayah dipilih</span>
-        <span><i className="is-data" />Jumlah profil saksi demo</span>
-        <span><i className="is-empty" />Belum ada profil</span>
+        {Object.entries(cityColors).map(([city, color]) => (
+          <span key={city}><i style={{ backgroundColor: color }} />{city}</span>
+        ))}
       </div>
     </div>
   );
