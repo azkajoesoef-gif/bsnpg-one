@@ -135,7 +135,7 @@ export function DashboardClient({ email }: { email: string }) {
   const maxMonthly = Math.max(1, ...monthlySummary.map((m) => m.count));
   const knownCounts = statisticCards.map((card) => statistics[card.key].count);
   const allCountsKnown = !statisticsLoading && statisticCards.every((card) => !statistics[card.key].error && statistics[card.key].count !== null);
-  const totalRecords = allCountsKnown ? knownCounts.reduce((sum, value) => sum + (value || 0), 0) : null;
+  const totalRecords = allCountsKnown ? knownCounts.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null;
   const recentActivities = activities.slice(0, 5);
 
   return (
