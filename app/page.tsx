@@ -1,17 +1,17 @@
 import { redirect } from "next/navigation";
 import { getVerifiedClaims } from "@/lib/auth";
-import { DashboardClient } from "./dashboard-client";
+import { WitnessWorkspace } from "./witness-workspace";
 
 export const instant = false;
 
 export default async function HomePage() {
   const claims = await getVerifiedClaims();
-
   if (!claims?.sub) redirect("/login");
 
   return (
-    <DashboardClient
+    <WitnessWorkspace
       email={typeof claims.email === "string" ? claims.email : ""}
+      initialMode="pengelola"
     />
   );
 }
