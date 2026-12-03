@@ -175,7 +175,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fa] text-slate-800">
+    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
       <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { UnifiedModuleFrame, type UnifiedModule } from "./unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
 import { DemoWorkspace, type DemoModule } from "./demo-workspace";
 import { OperationalWorkspace } from "./operational-workspace";
@@ -7,9 +8,15 @@ export async function PrototypePage({ module }: { module: DemoModule }) {
   const claims = await getVerifiedClaims();
   if (!claims?.sub) redirect("/login");
 
-  if (module !== "ai-assistant") {
-    return <OperationalWorkspace module={module} />;
-  }
+  const email = typeof claims.email === "string" ? claims.email : "";
 
-  return <DemoWorkspace module={module} email={typeof claims.email === "string" ? claims.email : ""} />;
+  return (
+    <UnifiedModuleFrame email={email} activeModule={module as UnifiedModule}>
+      {module !== "ai-assistant" ? (
+        <OperationalWorkspace module={module} />
+      ) : (
+        <DemoWorkspace module={module} email={email} />
+      )}
+    </UnifiedModuleFrame>
+  );
 }

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
 import { PersonnelManager } from "./personnel-manager";
 
@@ -9,8 +10,8 @@ export default async function PersonelPage() {
   if (!claims?.sub) redirect("/login");
 
   return (
-    <PersonnelManager
-      email={typeof claims.email === "string" ? claims.email : ""}
-    />
+    <UnifiedModuleFrame email={typeof claims.email === "string" ? claims.email : ""} activeModule="personel">
+      <PersonnelManager email={typeof claims.email === "string" ? claims.email : ""} />
+    </UnifiedModuleFrame>
   );
 }
