@@ -243,7 +243,7 @@ export async function GET() {
       authenticated: true,
       engine: active ? "generative" : "data",
       provider: active ? "openrouter" : "data",
-      model: active ? (process.env.OPENROUTER_MODEL || "openrouter/free") : null,
+      model: active ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free") : null,
       message: active ? "OpenRouter AI tersedia." : "Asisten Data aktif; OpenRouter belum dikonfigurasi.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
