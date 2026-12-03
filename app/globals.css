@@ -1,39 +1,94 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bsnpg-navy-950: #0D1B33;
+  --bsnpg-navy-900: #10213D;
+  --bsnpg-navy-800: #193456;
+  --bsnpg-gold-600: #B8912B;
+  --bsnpg-gold-400: #D7B653;
+  --bsnpg-gold-050: #FBF7E9;
+  --bsnpg-canvas: #F4F6FA;
+  --bsnpg-surface: #FFFFFF;
+  --bsnpg-surface-muted: #F8FAFC;
+  --bsnpg-border: #E3E8EF;
+  --bsnpg-text-primary: #17243A;
+  --bsnpg-text-secondary: #617086;
+  --bsnpg-text-muted: #8995A6;
+  --bsnpg-success: #166534;
+  --bsnpg-info: #075985;
+  --bsnpg-warning: #92400E;
+  --bsnpg-danger: #B42318;
+  --background: var(--bsnpg-canvas);
+  --foreground: var(--bsnpg-text-primary);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-bsnpg-navy: var(--bsnpg-navy-900);
+  --color-bsnpg-gold: var(--bsnpg-gold-600);
+  --color-bsnpg-canvas: var(--bsnpg-canvas);
+  --color-bsnpg-border: var(--bsnpg-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  background: var(--bsnpg-canvas);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+  background: var(--bsnpg-canvas);
+  color: var(--bsnpg-text-primary);
+  font-family: var(--font-geist-sans), Geist, Arial, Helvetica, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
 }
 
+button, input, select, textarea {
+  font: inherit;
+}
 
-/* BSNPG ONE unified module frame: suppress duplicate legacy navigation chrome. */
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bsnpg-gold-600);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #FFFFFF;
+  background: var(--bsnpg-navy-800);
+}
+
+/* Temporary compatibility while legacy manager content is migrated into shared components. */
 .legacy-module-root { display: contents !important; }
 .unified-module-content > .legacy-module-root > aside { display: none !important; }
 .unified-module-content > .legacy-module-root > main { min-width: 0; width: 100%; flex: 1 1 auto; }
 .unified-module-content > .legacy-module-root > main > header { display: none !important; }
 .unified-module-content > .legacy-module-root > main > div {
-  min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 .unified-module-content > .legacy-module-root.legacy-operational-root > main > div > div {
-  max-width: none !important; margin: 0 !important; padding: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
