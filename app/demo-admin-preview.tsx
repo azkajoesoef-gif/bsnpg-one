@@ -9,19 +9,19 @@ type PreviewModule = "personel" | "organisasi" | "academy";
 
 const moduleCopy: Record<PreviewModule, { eyebrow: string; title: string; description: string; action: string }> = {
   personel: {
-    eyebrow: "PEOPLE OPERATIONS",
+    eyebrow: "MANAJEMEN PERSONEL",
     title: "Direktori Personel",
     description: "Telusuri profil, penempatan unit, jabatan, dan status administrasi dari satu ruang kerja.",
     action: "Direktori personel",
   },
   organisasi: {
-    eyebrow: "ORGANIZATION DESIGN",
+    eyebrow: "TATA KELOLA ORGANISASI",
     title: "Struktur Organisasi",
     description: "Jelajahi hierarki biro dan bagian, serta komposisi personel pada konfigurasi contoh.",
     action: "Peta organisasi",
   },
   academy: {
-    eyebrow: "LEARNING OPERATIONS",
+    eyebrow: "PENGEMBANGAN KAPASITAS",
     title: "BSNPG Academy",
     description: "Kelola katalog program dan pantau progres pelatihan dari ruang kerja pembelajaran.",
     action: "Program pembelajaran",
@@ -140,7 +140,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
           </section>
 
           <div className="demo-workspace-split">
-            <WorkspacePanel title="DIRECTORY · DAFTAR PERSONEL">
+            <WorkspacePanel title="DAFTAR PERSONEL">
               <div className="demo-workspace-toolbar">
                 <input
                   type="search"
@@ -178,7 +178,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
               </div>
             </WorkspacePanel>
 
-            <WorkspacePanel title="RECORD CONTEXT · PROFIL TERPILIH">
+            <WorkspacePanel title="PROFIL PERSONEL TERPILIH">
               {selectedPerson ? (
                 <div className="demo-record-context">
                   <div className="demo-profile-heading">
@@ -213,7 +213,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             <Stat label="Posisi pimpinan inti" value={String(coreLeadershipPositions.length)} detail={additionalOrganizationUnits.length + " unit pendukung"} />
           </section>
           <div className="demo-workspace-split">
-            <WorkspacePanel title="ORGANIZATION GRAPH · HIERARKI UNIT">
+            <WorkspacePanel title="HIERARKI ORGANISASI">
               <div className="demo-bureau-list">
                 {organizationBureaus.map((bureau, index) => {
                   const count = demoPersonel.filter((person) => person.unit === bureau.name).length;
@@ -228,7 +228,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
                 })}
               </div>
             </WorkspacePanel>
-            <WorkspacePanel title="UNIT CONTEXT · DETAIL ORGANISASI">
+            <WorkspacePanel title="DETAIL UNIT ORGANISASI">
               {selectedBureau ? (
                 <div className="demo-record-context">
                   <span className="demo-workspace-eyebrow">BIRO TERPILIH</span>
@@ -259,7 +259,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             <Stat label="Selesai" value={String(demoTrainingPrograms.filter((program) => program.status === "Selesai").length)} detail="Status program" />
           </section>
           <div className="demo-workspace-split">
-            <WorkspacePanel title="LEARNING CATALOG · PROGRAM">
+            <WorkspacePanel title="KATALOG PEMBELAJARAN">
               <div className="demo-workspace-toolbar">
                 <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari program atau kategori…" aria-label="Cari program" />
                 <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter program">
@@ -278,7 +278,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
                 {programs.length === 0 && <div className="demo-workspace-empty">Program tidak ditemukan.</div>}
               </div>
             </WorkspacePanel>
-            <WorkspacePanel title="PROGRAM CONTEXT · DETAIL">
+            <WorkspacePanel title="DETAIL PROGRAM">
               {selectedProgram ? (
                 <div className="demo-record-context">
                   <span className="demo-workspace-eyebrow">{selectedProgram.type} · {selectedProgram.id}</span>
