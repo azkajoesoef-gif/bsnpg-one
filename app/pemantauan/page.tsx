@@ -1,17 +1,19 @@
 import { redirect } from "next/navigation";
+import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
 import { WitnessWorkspace } from "../witness-workspace";
 
 export const instant = false;
 
+/** Legacy monitoring route retained as an alias for Command Center. */
 export default async function MonitoringPage() {
   const claims = await getVerifiedClaims();
   if (!claims?.sub) redirect("/login");
 
+  const email = typeof claims.email === "string" ? claims.email : "";
   return (
-    <WitnessWorkspace
-      email={typeof claims.email === "string" ? claims.email : ""}
-      initialMode="pengelola"
-    />
+    <UnifiedModuleFrame email={email} activeModule="command-center" demoMode={claims.demo === true}>
+      <WitnessWorkspace initialMode="pengelola" />
+    </UnifiedModuleFrame>
   );
 }
