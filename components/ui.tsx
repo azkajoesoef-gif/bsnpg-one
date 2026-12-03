@@ -125,14 +125,23 @@ export function MetricCard({
   value,
   detail,
   icon,
+  tone = "gold",
   className = "",
 }: {
   label: string;
   value: string | number;
   detail?: string;
   icon?: ReactNode;
+  tone?: "navy" | "blue" | "violet" | "green" | "gold";
   className?: string;
 }) {
+  const iconTones = {
+    navy: "bg-[#EEF2F7] text-[#193456]",
+    blue: "bg-[#EFF8FF] text-[#075985]",
+    violet: "bg-[#F5F0FF] text-[#6B21A8]",
+    green: "bg-[#ECFDF3] text-[#166534]",
+    gold: "bg-[#FBF7E9] text-[#8A6B1D]",
+  };
   return (
     <article
       className={[
@@ -150,7 +159,7 @@ export function MetricCard({
           {detail && <p className="mt-1 text-[10px] leading-snug text-[#8995A6] sm:text-[11px]">{detail}</p>}
         </div>
         {icon && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBF7E9] text-[#8A6B1D]">
+          <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-xl " + iconTones[tone]}>
             {icon}
           </span>
         )}
