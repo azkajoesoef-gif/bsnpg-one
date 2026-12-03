@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getVerifiedClaims } from "@/lib/auth";
 import { additionalOrganizationUnits, coreLeadershipPositions, organizationBureaus } from "@/lib/organization-structure";
+import { demoPersonel, demoWitnesses, demoFieldReports, demoTrainingPrograms } from "@/lib/demo-dataset";
+import { demoActivities, demoReports, demoDocuments } from "@/lib/prototype-data";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type MetricValue = { count: number | null; available: boolean; note: string };
@@ -380,6 +382,119 @@ function allowDemoRequest(ipAddress: string) {
   return true;
 }
 
+function demoDataAnswer(question: string) {
+  const q = question.toLocaleLowerCase("id-ID");
+  const countBy = (rows: Array<{ status: string }>) => {
+    const values = new Map<string, number>();
+    rows.forEach((row) => values.set(row.status, (values.get(row.status) ?? 0) + 1));
+    return [...values.entries()].map(([label, count]) => label + ": " + count).join(", ");
+  };
+
+  if (/saksi|tps|check.?in|penugasan|petugas lapangan/.test(q)) {
+    const byCity = [...new Set(demoWitnesses.map((row) => row.city))].map((city) => {
+      const rows = demoWitnesses.filter((row) => row.city === city);
+      return "- " + city + ": " + rows.length + " profil, " +
+        rows.filter((row) => row.status === "Aktif di TPS").length + " check-in aktif";
+    }).join("\\n");
+    const active = demoWitnesses.filter((row) => row.status === "Aktif di TPS").length;
+    const assigned = demoWitnesses.filter((row) => ["Ditugaskan","Belum check-in","Aktif di TPS","Selesai"].includes(row.status)).length;
+    const open = demoFieldReports.filter((row) => row.status !== "Selesai").length;
+    return [
+      "RINGKASAN DATA SAKSI DEMO",
+      "Total profil saksi: " + demoWitnesses.length,
+      "Distribusi status: " + countBy(demoWitnesses),
+      "Sudah memiliki status penugasan: " + assigned,
+      "Check-in aktif: " + active,
+      "Laporan belum selesai: " + open + " dari " + demoFieldReports.length,
+      "",
+      "Sebaran profil per wilayah:",
+      byCity,
+      "",
+      "Seluruh ID TPS menggunakan awalan DEMO dan merupakan data sintetis. Angka ini tidak menggambarkan penugasan resmi."
+    ].join("\\n");
+  }
+  if (/personel|pengurus|anggota|pegawai/.test(q)) {
+    const byUnit = organizationBureaus.map((bureau) => "- " + bureau.name + ": " + demoPersonel.filter((person) => person.unit === bureau.name).length + " profil").join("\\n");
+    return [
+      "RINGKASAN DIREKTORI PERSONEL DEMO",
+      "Total profil: " + demoPersonel.length,
+      "Distribusi status: " + countBy(demoPersonel),
+      "Unit terwakili: " + organizationBureaus.length + " biro dan " + organizationBureaus.reduce((sum,bureau)=>sum+bureau.sections.length,0) + " bagian.",
+      "",
+      "Distribusi profil per biro:",
+      byUnit,
+      "",
+      "Nama dan kontak personel pada akun uji adalah sintetis; email menggunakan domain example.test dan nomor telepon dimasking."
+    ].join("\\n");
+  }
+  if (/organisasi|struktur|unit|biro|departemen/.test(q)) {
+    return [
+      "RINGKASAN STRUKTUR ORGANISASI DEMO",
+      "Biro: " + organizationBureaus.length,
+      "Bagian: " + organizationBureaus.reduce((sum,bureau)=>sum+bureau.sections.length,0),
+      "Posisi kepemimpinan inti pada konfigurasi: " + coreLeadershipPositions.length,
+      "Unit tambahan: " + additionalOrganizationUnits.length,
+      "Profil personel contoh: " + demoPersonel.length,
+      "",
+      ...organizationBureaus.map((bureau,index)=>(index+1)+". "+bureau.name+" — "+bureau.sections.length+" bagian, "+demoPersonel.filter(person=>person.unit===bureau.name).length+" profil sintetis"),
+      "",
+      "Konfigurasi ini merupakan struktur prototipe yang perlu dicocokkan dengan SK organisasi sebelum dipakai sebagai struktur resmi."
+    ].join("\\n");
+  }
+  if (/kegiatan|aktivitas|agenda/.test(q)) {
+    return [
+      "RINGKASAN KEGIATAN DEMO",
+      "Total kegiatan: " + demoActivities.length,
+      "Distribusi status: " + countBy(demoActivities),
+      "",
+      "Kegiatan terbaru dalam dataset:",
+      ...demoActivities.slice(0,8).map((item)=>"- "+item.title+" · "+item.date+" · "+item.location+" · "+item.status),
+      "",
+      "Seluruh agenda ini merupakan skenario simulasi."
+    ].join("\\n");
+  }
+  if (/laporan|report|temuan|kendala/.test(q)) {
+    const open = demoFieldReports.filter((row) => row.status !== "Selesai").length;
+    const priorities = ["Mendesak","Tinggi","Sedang","Rendah"].map((priority) =>
+      priority + ": " + demoFieldReports.filter((row) => row.priority === priority).length
+    ).join(", ");
+    return [
+      "RINGKASAN LAPORAN DEMO",
+      "Laporan lapangan: " + demoFieldReports.length + " (" + open + " belum selesai).",
+      "Distribusi status: " + countBy(demoFieldReports),
+      "Distribusi prioritas: " + priorities,
+      "Laporan administrasi: " + demoReports.length,
+      "",
+      "Beberapa kategori: " + [...new Set(demoFieldReports.map((row)=>row.category))].join(", "),
+      "Semua deskripsi dan lampiran adalah contoh untuk pengujian alur penanganan."
+    ].join("\\n");
+  }
+  if (/academy|pelatihan|training|kelas|peserta/.test(q)) {
+    return [
+      "RINGKASAN BSNPG ACADEMY DEMO",
+      "Program: " + demoTrainingPrograms.length,
+      "Total kapasitas peserta: " + demoTrainingPrograms.reduce((sum,program)=>sum+program.people,0),
+      "Distribusi status: " + countBy(demoTrainingPrograms),
+      "",
+      ...demoTrainingPrograms.slice(0,8).map((program)=>"- "+program.title+" · "+program.date+" · "+program.people+" peserta · "+program.progress+"% · "+program.status),
+      "",
+      "Jadwal, kuota, dan progres adalah angka simulasi."
+    ].join("\\n");
+  }
+  if (/dokumen|arsip|file/.test(q)) {
+    return [
+      "RINGKASAN REPOSITORI DOKUMEN DEMO",
+      "Dokumen contoh: " + demoDocuments.length,
+      "Kategori: " + [...new Set(demoDocuments.map((document)=>document.category))].join(", "),
+      "Dokumen hanya berupa metadata dan file teks demo yang dibuat saat diunduh; bukan arsip resmi."
+    ].join("\\n");
+  }
+  return "Akun uji memiliki dataset sintetis: " + demoPersonel.length + " personel, " +
+    demoWitnesses.length + " profil saksi, " + demoFieldReports.length + " laporan lapangan, " +
+    demoActivities.length + " kegiatan, " + demoTrainingPrograms.length + " program Academy, dan " +
+    demoDocuments.length + " dokumen contoh. Tanyakan salah satu modul untuk melihat rincian statistik.";
+}
+
 export async function GET() {
   try {
     const claims = await getVerifiedClaims();
@@ -471,10 +586,10 @@ export async function POST(request: Request) {
     const webSearchEnabled = !isDemoSession && provider === "groq" && needsPublicWebSearch(latest.content);
     if (isDemoSession && usesDatabase) {
       return NextResponse.json({
-        reply: "Akun uji admin hanya menggunakan knowledge base BSNPG ONE dan data simulasi di browser. Akses ke database organisasi, identitas personel, laporan internal, dan dokumen Supabase sengaja tidak diberikan. Untuk analisis data riil, masuk menggunakan akun organisasi yang telah memiliki izin.",
+        reply: demoDataAnswer(latest.content),
         engine: "data",
         provider: "data",
-        sourceNote: "Sesi akun uji terbatas; tidak ada data Supabase yang dibaca atau dikirim ke model.",
+        sourceNote: "Jawaban berdasarkan dataset sintetis BSNPG ONE. Tidak ada data Supabase atau identitas personel nyata yang dibaca.",
         contextUpdatedAt: null,
       }, { headers: { "Cache-Control": "no-store" } });
     }
