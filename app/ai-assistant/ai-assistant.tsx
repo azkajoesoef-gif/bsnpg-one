@@ -113,7 +113,7 @@ export function AIAssistant() {
 
       {!generative && engine && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <strong>Mode Asisten Data.</strong> Asisten sudah dapat membaca data Supabase sesuai hak akses akun. Untuk jawaban generatif bebas seperti ChatGPT, administrator perlu memasang <code>OPENAI_API_KEY</code> sebagai secret di Railway. Jangan masukkan kunci API ke percakapan.
+          <strong>Mode Asisten Data.</strong> Asisten membaca data Supabase sesuai hak akses akun. Untuk jawaban generatif bebas, administrator perlu memasang <code>OPENROUTER_API_KEY</code> sebagai secret di Railway. Jangan masukkan kunci API ke percakapan.
         </div>
       )}
 
@@ -174,12 +174,12 @@ export function AIAssistant() {
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#b18a1b]">Prinsip keamanan</p>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Data diambil di server menggunakan sesi login dan mengikuti aturan akses Supabase. Kunci model, bila dipasang, hanya dibaca di server dan tidak dikirim ke browser.</p>
+            <p className="mt-2 text-xs leading-5 text-slate-500">Data diambil di server menggunakan sesi login dan mengikuti aturan akses Supabase. Snapshot yang dikirim ke model tidak menyertakan nama, jabatan individu, nomor telepon, atau email personel. Kunci model hanya dibaca di server.</p>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-[#10213d] p-5 text-white">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#f0cb68]">Sumber jawaban</p>
             <p className="mt-2 text-sm font-semibold">Database BSNPG ONE</p>
-            <p className="mt-2 text-xs leading-5 text-slate-300">Snapshot data diperbarui setiap kali pertanyaan dikirim.</p>
+            <p className="mt-2 text-xs leading-5 text-slate-300">Snapshot database diperbarui setiap kali bertanya. Untuk pertanyaan umum, model memakai pengetahuan bawaannya; tidak ada pencarian web langsung.</p>
           </section>
         </aside>
       </div>
