@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { activityCategories, reportCategories, documentCategories, activityStatusStyles, reportStatusStyles } from "@/lib/master-data";
+import { activityCategories, reportCategories, documentCategories } from "@/lib/master-data";
 import { Button, EmptyState, IconActionButton, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 type Activity = { id:string; title:string; category:string; activity_date:string|null; location:string|null; status:string; summary:string|null; };
