@@ -7,7 +7,7 @@ export type DemoActivity = {
 };
 export type DemoReport = {
   id: string; title: string; category: string; date: string;
-  status: "Draft" | "Ditinjau" | "Final"; summary: string;
+  status: "Diterima" | "Ditinjau" | "Perlu informasi" | "Ditindaklanjuti" | "Selesai"; summary: string;
   priority: string; reporter: string; region: string; tps: string;
 };
 export type DemoDocument = {
@@ -115,15 +115,12 @@ export const demoActivities: DemoActivity[] = activityTemplates.map((item, index
 
 export const demoReports: DemoReport[] = demoFieldReports.map((report) => {
   const witness = demoWitnesses.find((item) => item.id === report.witnessId);
-  const status: DemoReport["status"] =
-    report.status === "Diterima" ? "Draft" :
-    report.status === "Ditinjau" || report.status === "Perlu informasi" ? "Ditinjau" : "Final";
   return {
     id: report.id,
     title: report.category + " — " + report.id,
     category: report.category,
     date: report.createdAt.slice(0, 10),
-    status,
+    status: report.status,
     summary: report.description,
     priority: report.priority,
     reporter: witness?.name || "Saksi demo",
