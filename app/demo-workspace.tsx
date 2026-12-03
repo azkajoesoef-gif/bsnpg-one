@@ -10,28 +10,10 @@ import {
   type DemoDocument,
   type DemoReport,
 } from "@/lib/prototype-data";
-import { signOut } from "@/app/actions/auth";
 import { activityCategories, documentCategories, activityStatusStyles, reportStatusStyles, priorityStyles } from "@/lib/master-data";
+import { PageHeader } from "@/components/ui";
 
 export type DemoModule = "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
-
-const navigation = [
-  { title: "Dashboard", icon: "◫", href: "/" },
-  { title: "Personel", icon: "♙", href: "/personel" },
-  { title: "Organisasi", icon: "♧", href: "/organisasi" },
-  { title: "BSNPG Academy", icon: "▣", href: "/academy" },
-  { title: "Kegiatan", icon: "◷", href: "/kegiatan" },
-  { title: "Laporan", icon: "▤", href: "/laporan" },
-  { title: "Dokumen", icon: "▱", href: "/dokumen" },
-  { title: "AI Assistant", icon: "✦", href: "/ai-assistant" },
-];
-
-const moduleLabels: Record<DemoModule, string> = {
-  kegiatan: "Kegiatan",
-  laporan: "Laporan",
-  dokumen: "Dokumen",
-  "ai-assistant": "AI Assistant",
-};
 
 function downloadText(filename: string, text: string, type = "text/plain;charset=utf-8") {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -53,7 +35,7 @@ function DemoBanner() {
   );
 }
 
-export function DemoWorkspace({ module, email }: { module: DemoModule; email: string }) {
+export function DemoWorkspace({ module }: { module: DemoModule }) {
   const [activities, setActivities] = useState<DemoActivity[]>(demoActivities);
   const [reports] = useState<DemoReport[]>(demoReports);
   const [documents, setDocuments] = useState<(DemoDocument & { file?: File })[]>(demoDocuments);
@@ -85,7 +67,6 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
       .includes(documentSearch.trim().toLocaleLowerCase("id-ID"))
   );
 
-  const title = moduleLabels[module];
 
   function createActivity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,54 +183,29 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
   }
 
   return (
-    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
-      <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
-        <div className="border-b border-white/10 px-7 py-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f4c542] text-xl font-black text-[#101c35]">B</div>
-            <div><h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1><p className="text-xs text-slate-400">Sistem Manajemen</p></div>
-          </div>
-        </div>
-        <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">Menu Utama</div>
-        <nav className="space-y-1 px-3">
-          {navigation.map((item) => (
-            <Link key={item.href} href={item.href} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${item.href === routeFor(module) ? "bg-[#f4c542] font-semibold text-[#101c35]" : "text-slate-300 hover:bg-white/5"}`}>
-              <span className="w-6 text-lg">{item.icon}</span>{item.title}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-auto p-5"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><div className="mb-2 text-xs text-slate-400">BSNPG ONE</div><div className="text-sm font-semibold">Platform Organisasi</div><div className="mt-2 text-xs text-slate-500">Integrated Management</div></div></div>
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-5 md:px-10">
-          <div><p className="mb-1 text-xs text-slate-400">BSNPG DKI Jakarta</p><h2 className="text-xl font-bold">{title}</h2></div>
-          <div className="flex items-center gap-3">
-            <div className="hidden max-w-48 truncate text-sm text-slate-600 sm:block">{email}</div>
-            <form action={signOut}><button type="submit" className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Keluar</button></form>
-          </div>
-        </header>
-
-        <div className="mx-auto max-w-[1500px] p-5 md:p-10">
-          {module !== "ai-assistant" && <DemoBanner />}
-          {notice && <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
-          {module === "kegiatan" && (
-            <ActivitiesView activities={filteredActivities} allActivities={activities} search={activitySearch} status={activityStatus} onSearch={setActivitySearch} onStatus={setActivityStatus} onCreate={() => setShowActivityForm(true)} onComplete={(id) => setActivities((current) => current.map((item) => item.id === id ? { ...item, status: "Selesai" } : item))} onDelete={(id) => { if (window.confirm("Hapus kegiatan demo ini?")) setActivities((current) => current.filter((item) => item.id !== id)); }} />
-          )}
-          {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onExport={exportReports} />}
-          {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => setShowDocumentForm(true)} onDownload={downloadDocument} />}
-          {module === "ai-assistant" && <AssistantView messages={chatMessages} input={chatInput} loading={chatLoading} onInput={setChatInput} onSubmit={replyToAssistant} />}
-        </div>
-      </main>
-
+    <div className="space-y-5">
+      {module !== "ai-assistant" && <DemoBanner />}
+      {notice && <div role="status" className="rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-3 text-sm text-[#166534]">{notice}</div>}
+      {module === "kegiatan" && (
+        <ActivitiesView
+          activities={filteredActivities}
+          allActivities={activities}
+          search={activitySearch}
+          status={activityStatus}
+          onSearch={setActivitySearch}
+          onStatus={setActivityStatus}
+          onCreate={() => setShowActivityForm(true)}
+          onComplete={(id) => setActivities((current) => current.map((item) => item.id === id ? { ...item, status: "Selesai" } : item))}
+          onDelete={(id) => { if (window.confirm("Hapus kegiatan demo ini?")) setActivities((current) => current.filter((item) => item.id !== id)); }}
+        />
+      )}
+      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onExport={exportReports} />}
+      {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => setShowDocumentForm(true)} onDownload={downloadDocument} />}
+      {module === "ai-assistant" && <AssistantView messages={chatMessages} input={chatInput} loading={chatLoading} onInput={setChatInput} onSubmit={replyToAssistant} />}
       {showActivityForm && <ActivityForm onClose={() => setShowActivityForm(false)} onSubmit={createActivity} />}
       {showDocumentForm && <DocumentForm onClose={() => setShowDocumentForm(false)} onSubmit={createDocument} />}
     </div>
   );
-}
-
-function routeFor(module: DemoModule) {
-  return `/${module}`;
 }
 
 function ActivitiesView({
@@ -413,16 +369,7 @@ function AssistantView({
 }
 
 function PageIntro({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="mb-1 text-xs font-semibold text-slate-500 sm:text-sm">{eyebrow}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-[#10213d] sm:text-3xl">{title}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-5 text-slate-500">{description}</p>
-      </div>
-      {action && <div className="ml-auto shrink-0">{action}</div>}
-    </div>
-  );
+  return <PageHeader eyebrow={eyebrow} title={title} description={description} actions={action}/>;
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
