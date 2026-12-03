@@ -5,6 +5,19 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type MetricValue = { count: number | null; available: boolean; note: string };
+type AssistantContext = {
+  capturedAt: string;
+  source: string;
+  metrics: Record<string, MetricValue>;
+  departments: { name: string; personnelCount: number }[];
+  personnel: { name: string | null; position: string | null; status: string | null; department: string | null }[];
+  activities: { title: string; category: string; activity_date: string | null; location: string | null; status: string | null; summary: string | null }[];
+  reports: { title: string; category: string; report_date: string; status: string | null; summary: string | null }[];
+  documents: { title: string; category: string; description: string | null }[];
+  issues: string[];
+  witnessPortal: string;
+};
 
 function errorLabel(error: { code?: string } | null) {
   if (!error) return "";
@@ -13,7 +26,7 @@ function errorLabel(error: { code?: string } | null) {
   return "Layanan data tidak dapat diakses.";
 }
 
-async function loadContext(db: Awaited<ReturnType<typeof createClient>>) {
+async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promise<AssistantContext> {
   const [
     membersCount, departmentsCount, activitiesCount, reportsCount, documentsCount, trainingsCount,
     members, departments, activities, reports, documents,
@@ -70,7 +83,7 @@ async function loadContext(db: Awaited<ReturnType<typeof createClient>>) {
   };
 }
 
-function metricText(context: any, key: string, label: string) {
+function metricText(context: AssistantContext, key: keyof AssistantContext["metrics"], label: string) {
   const value = context.metrics[key];
   return label + ": " + (value?.available ? Number(value.count ?? 0).toLocaleString("id-ID") : "belum dapat diakses");
 }
@@ -84,30 +97,30 @@ function distribution(rows: Array<{ status?: string | null }>) {
   return [...counts.entries()].map(([status, count]) => status + ": " + count).join(", ") || "Belum ada data";
 }
 
-function dataAnswer(question: string, c: any) {
+function dataAnswer(question: string, c: AssistantContext) {
   const q = question.toLocaleLowerCase("id-ID");
   if (/saksi|tps|check.?in|penugasan|petugas lapangan/.test(q)) {
     return c.witnessPortal + "\n\nAgar pemantauan nyata berjalan, data saksi, penugasan per kecamatan/kelurahan/TPS, check-in, dan laporan lapangan harus disimpan pada tabel operasional, bukan hanya simulasi browser.";
   }
   if (/personel|pengurus|anggota|pegawai/.test(q)) {
     if (!c.metrics.personnel.available) return "Data personel belum bisa dibaca: " + c.metrics.personnel.note;
-    const list = c.personnel.slice(0, 12).map((p: any) => "- " + p.name + " — " + (p.position || "Posisi belum diisi") + "; " + (p.department || "Unit belum ditentukan") + "; " + (p.status || "Status belum diisi")).join("\n");
+    const list = c.personnel.slice(0, 12).map((p) => "- " + p.name + " — " + (p.position || "Posisi belum diisi") + "; " + (p.department || "Unit belum ditentukan") + "; " + (p.status || "Status belum diisi")).join("\n");
     return metricText(c, "personnel", "Total personel") + "\n\nPersonel yang dapat dibaca (maksimal 12):\n" + (list || "Belum ada catatan personel.") + "\n\nSaya tidak menampilkan nomor telepon atau email.";
   }
   if (/organisasi|struktur|unit|biro|departemen/.test(q)) {
-    const list = c.departments.map((u: any) => "- " + u.name + ": " + u.personnelCount + " personel terhubung").join("\n");
+    const list = c.departments.map((u) => "- " + u.name + ": " + u.personnelCount + " personel terhubung").join("\n");
     return metricText(c, "departments", "Unit organisasi") + "\n" + metricText(c, "personnel", "Total personel") + "\n\n" + (list || "Belum ada rincian unit yang dapat dibaca.") + "\n\nJumlah penempatan dihitung berdasarkan department_id yang cocok dengan daftar unit.";
   }
   if (/kegiatan|aktivitas|agenda/.test(q)) {
-    const list = c.activities.slice(0, 10).map((a: any) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi") + "; " + (a.location || "lokasi belum diisi")).join("\n");
+    const list = c.activities.slice(0, 10).map((a) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi") + "; " + (a.location || "lokasi belum diisi")).join("\n");
     return metricText(c, "activities", "Total kegiatan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.activities) + "\n\nKegiatan terbaru:\n" + (list || "Belum ada catatan kegiatan.");
   }
   if (/laporan|report|temuan|kendala/.test(q)) {
-    const list = c.reports.slice(0, 10).map((r: any) => "- " + r.title + " — " + r.status + "; " + r.category + "; " + r.report_date + (r.summary ? "\n  " + r.summary : "")).join("\n");
+    const list = c.reports.slice(0, 10).map((r) => "- " + r.title + " — " + r.status + "; " + r.category + "; " + r.report_date + (r.summary ? "\n  " + r.summary : "")).join("\n");
     return metricText(c, "reports", "Total laporan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.reports) + "\n\nLaporan terbaru:\n" + (list || "Belum ada catatan laporan.");
   }
   if (/dokumen|berkas|arsip|file/.test(q)) {
-    const list = c.documents.slice(0, 12).map((d: any) => "- " + d.title + " — " + d.category + (d.description ? ": " + d.description : "")).join("\n");
+    const list = c.documents.slice(0, 12).map((d) => "- " + d.title + " — " + d.category + (d.description ? ": " + d.description : "")).join("\n");
     return metricText(c, "documents", "Total dokumen") + "\n\nMetadata dokumen terbaru:\n" + (list || "Belum ada metadata dokumen.") + "\n\nIsi file belum diekstrak untuk pencarian.";
   }
   if (/academy|pelatihan|training|pendidikan/.test(q)) {
@@ -127,11 +140,16 @@ function dataAnswer(question: string, c: any) {
   return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, pasang OPENAI_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
 }
 
-function outputText(payload: any) {
-  if (typeof payload?.output_text === "string") return payload.output_text.trim();
-  return (payload?.output ?? []).flatMap((item: any) => item.content ?? [])
-    .filter((part: any) => part.type === "output_text" && typeof part.text === "string")
-    .map((part: any) => part.text).join("\n").trim();
+function outputText(payload: unknown) {
+  if (!payload || typeof payload !== "object") return "";
+  const response = payload as {
+    output_text?: unknown;
+    output?: { content?: { type?: string; text?: unknown }[] }[];
+  };
+  if (typeof response.output_text === "string") return response.output_text.trim();
+  return (response.output ?? []).flatMap((item) => item.content ?? [])
+    .filter((part) => part.type === "output_text" && typeof part.text === "string")
+    .map((part) => part.text as string).join("\n").trim();
 }
 
 export async function GET() {
@@ -212,7 +230,10 @@ export async function POST(request: Request) {
     });
 
     if (!response.ok) {
-      const failure = await response.json().catch(() => null) as any;
+      const failurePayload: unknown = await response.json().catch(() => null);
+      const failure = failurePayload && typeof failurePayload === "object"
+        ? failurePayload as { error?: { code?: string; type?: string } }
+        : null;
       const code = failure?.error?.code || failure?.error?.type;
       if (response.status === 401 || code === "invalid_api_key") {
         return NextResponse.json({ error: "OPENAI_API_KEY tidak valid. Periksa secret di Railway." }, { status: 503 });
