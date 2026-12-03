@@ -18,7 +18,7 @@ const items: { id: UnifiedModule | "command-center" | "portal-saksi"; label: str
 ];
 
 export function UnifiedModuleFrame({ email, activeModule, children }: { email: string; activeModule: UnifiedModule; children: ReactNode }) {
-  const isDemo = activeModule === "ai-assistant";
+  const isAssistant = activeModule === "ai-assistant";
   return (
     <div className="min-h-screen bg-[#f4f6fb] text-slate-800">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
@@ -27,7 +27,7 @@ export function UnifiedModuleFrame({ email, activeModule, children }: { email: s
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10213d] text-lg font-black text-[#f4c542] shadow-lg shadow-slate-900/15">B</span>
             <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></span><span className="block text-[10px] font-medium tracking-wide text-slate-400">WITNESS OPERATIONS PLATFORM</span></span>
           </Link>
-          <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className={"h-1.5 w-1.5 rounded-full " + (isDemo ? "bg-amber-500" : "bg-emerald-500")} />{isDemo ? "MODE DEMO" : "MODE TERINTEGRASI"}</div>
+          <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className={"h-1.5 w-1.5 rounded-full " + (isAssistant ? "bg-indigo-500" : "bg-emerald-500")} />{isAssistant ? "AI ASSISTANT" : "MODE TERINTEGRASI"}</div>
           <div className="flex min-w-0 items-center gap-2"><span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span><Link href="/" className="shrink-0 rounded-lg bg-[#10213d] px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#1b355d] sm:text-xs">← Command Center</Link></div>
         </div>
       </header>

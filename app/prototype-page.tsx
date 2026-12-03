@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { UnifiedModuleFrame, type UnifiedModule } from "./unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
-import { DemoWorkspace, type DemoModule } from "./demo-workspace";
+import { type DemoModule } from "./demo-workspace";
+import { AIAssistant } from "./ai-assistant/ai-assistant";
 import { OperationalWorkspace } from "./operational-workspace";
 
 export async function PrototypePage({ module }: { module: DemoModule }) {
@@ -15,7 +16,7 @@ export async function PrototypePage({ module }: { module: DemoModule }) {
       {module !== "ai-assistant" ? (
         <OperationalWorkspace module={module} />
       ) : (
-        <DemoWorkspace module={module} email={email} />
+        <AIAssistant />
       )}
     </UnifiedModuleFrame>
   );
