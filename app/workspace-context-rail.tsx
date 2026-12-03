@@ -26,7 +26,7 @@ type WorkspaceGuide = {
 
 const guides: Record<WorkspaceModule, WorkspaceGuide> = {
   "command-center": {
-    eyebrow: "MISSION CONTROL",
+    eyebrow: "PUSAT KENDALI",
     title: "Gambaran operasional",
     description: "Ringkasan mengarahkan pengguna ke modul sumber untuk tindakan dan verifikasi.",
     steps: ["Pantau indikator", "Buka item prioritas", "Tindak lanjuti di modul sumber"],
@@ -34,7 +34,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Angka mengikuti data yang terlihat oleh akun aktif.",
   },
   "portal-saksi": {
-    eyebrow: "FIELD WORKSPACE",
+    eyebrow: "OPERASI LAPANGAN",
     title: "Panduan lapangan",
     description: "Alur lapangan dibuat ringkas agar tindakan utama mudah dijangkau.",
     steps: ["Periksa penugasan", "Selesaikan checklist", "Catat laporan faktual"],
@@ -42,7 +42,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "GPS tidak dianggap aktif kecuali tersedia di fitur penugasan.",
   },
   personel: {
-    eyebrow: "PEOPLE OPERATIONS",
+    eyebrow: "MANAJEMEN PERSONEL",
     title: "Konteks personel",
     description: "Direktori adalah titik masuk; penempatan dan pengembangan kapasitas terhubung dari sini.",
     steps: ["Temukan anggota", "Periksa status dan unit", "Perbarui data sesuai hak akses"],
@@ -50,7 +50,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Informasi personel mengikuti hasil query dan RLS sesi aktif.",
   },
   organisasi: {
-    eyebrow: "ORGANIZATION DESIGN",
+    eyebrow: "TATA KELOLA ORGANISASI",
     title: "Konteks struktur",
     description: "Gunakan tampilan hierarki untuk memahami hubungan unit dan komposisi anggota.",
     steps: ["Pilih unit", "Periksa induk dan pimpinan", "Kelola penugasan anggota"],
@@ -58,7 +58,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Unit dan relasi hanya menampilkan kolom yang tersedia pada skema.",
   },
   academy: {
-    eyebrow: "LEARNING OPERATIONS",
+    eyebrow: "PENGEMBANGAN KAPASITAS",
     title: "Konteks pembelajaran",
     description: "Program, peserta, dan evaluasi mengikuti struktur tabel yang ditemukan dan diizinkan.",
     steps: ["Pilih program", "Periksa partisipasi", "Catat evaluasi atau sertifikat"],
@@ -66,7 +66,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Field dan kemampuan bergantung pada skema aktual serta izin RLS.",
   },
   kegiatan: {
-    eyebrow: "ACTIVITY OPERATIONS",
+    eyebrow: "MANAJEMEN KEGIATAN",
     title: "Konteks kegiatan",
     description: "Agenda menjadi sumber konteks untuk laporan dan dokumen pendukung.",
     steps: ["Rencanakan kegiatan", "Perbarui status", "Dokumentasikan hasil"],
@@ -74,7 +74,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Status, jadwal, dan ringkasan berasal dari data kegiatan tersimpan.",
   },
   laporan: {
-    eyebrow: "REVIEW OPERATIONS",
+    eyebrow: "VERIFIKASI DAN TINDAK LANJUT",
     title: "Konteks laporan",
     description: "Daftar membantu memusatkan pemeriksaan dan tindak lanjut laporan.",
     steps: ["Buka laporan", "Tinjau isi", "Perbarui status yang tersedia"],
@@ -82,7 +82,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Alur status mengikuti nilai yang tersedia; tidak ada approval baru yang ditambahkan.",
   },
   dokumen: {
-    eyebrow: "DOCUMENT OPERATIONS",
+    eyebrow: "ARSIP DOKUMEN",
     title: "Konteks berkas",
     description: "Metadata dan file dikelola sebagai satu repositori dengan akses sesuai sesi.",
     steps: ["Temukan dokumen", "Periksa metadata", "Unduh atau kelola berkas"],
@@ -90,7 +90,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     dataNote: "Unduhan memakai signed URL dengan masa berlaku yang ditetapkan server.",
   },
   "ai-assistant": {
-    eyebrow: "INTELLIGENCE LAYER",
+    eyebrow: "ASISTEN ANALISIS",
     title: "Konteks AI",
     description: "Gunakan AI sebagai pendamping analisis, bukan sumber otoritatif data organisasi.",
     steps: ["Ajukan pertanyaan spesifik", "Periksa jawaban dan konteks", "Verifikasi pada modul sumber"],
