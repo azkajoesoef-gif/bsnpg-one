@@ -43,9 +43,9 @@ const navGroups: NavigationGroup[] = [
   },
   {
     id: "intelligence",
-    label: "INTELLIGENCE",
+    label: "ANALISIS",
     items: [
-      { id: "ai-assistant", label: "AI Assistant", href: "/ai-assistant", icon: "✦" },
+      { id: "ai-assistant", label: "Asisten AI", href: "/ai-assistant", icon: "✦" },
     ],
   },
 ];
@@ -59,7 +59,7 @@ const moduleLabels: Record<UnifiedModule, string> = {
   kegiatan: "Kegiatan",
   laporan: "Laporan",
   dokumen: "Dokumen",
-  "ai-assistant": "AI Assistant",
+  "ai-assistant": "Asisten AI",
 };
 
 export function UnifiedModuleFrame({
@@ -148,8 +148,8 @@ export function UnifiedModuleFrame({
         <div className="sidebar-workspace-card">
           <span className="sidebar-workspace-symbol">◈</span>
           <span className="sidebar-workspace-copy">
-            <strong>National Operations</strong>
-            <small>Workspace DKI Jakarta</small>
+            <strong>Pusat Operasi DKI Jakarta</strong>
+            <small>Badan Saksi Nasional · DKI</small>
           </span>
           <span className="sidebar-online-dot" title="Portal aktif" />
         </div>
