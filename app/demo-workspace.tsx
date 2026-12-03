@@ -338,7 +338,7 @@ function AssistantView({
           {loading && (
             <div className="max-w-[85%] rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600">
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide opacity-70">BSNPG AI</p>
-              Qwen sedang menyusun jawaban…
+              Sedang menyusun jawaban…
             </div>
           )}
         </div>
@@ -360,7 +360,7 @@ function AssistantView({
           </button>
         </form>
         <p className="mt-3 text-xs text-slate-500">
-          Provider: Qwen Model Studio · Data Supabase mengikuti hak akses akun (RLS). Identitas personel tidak dikirim ke model. Jangan masukkan informasi rahasia ke dalam percakapan.
+          Provider generatif: Qwen Model Studio setelah QWEN_API_KEY dikonfigurasi di Railway. Sebelum itu, asisten tetap dapat memberi ringkasan data Supabase sesuai hak akses akun (RLS). Identitas personel tidak dikirim ke model. Jangan masukkan informasi rahasia ke dalam percakapan.
         </p>
       </div>
     </div>
