@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import {
   demoActivities,
   demoDocuments,
@@ -10,8 +9,8 @@ import {
   type DemoDocument,
   type DemoReport,
 } from "@/lib/prototype-data";
-import { activityCategories, documentCategories, activityStatusStyles, reportStatusStyles, priorityStyles } from "@/lib/master-data";
-import { PageHeader } from "@/components/ui";
+import { activityCategories, documentCategories, priorityStyles } from "@/lib/master-data";
+import { Button, EmptyState as SharedEmptyState, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 export type DemoModule = "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
 
@@ -229,68 +228,230 @@ function ActivitiesView({
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const plannedCount = allActivities.filter((item) => item.status === "Direncanakan").length;
+  const completedCount = allActivities.filter((item) => item.status === "Selesai").length;
+
   return (
     <div className="space-y-5">
-      <PageIntro eyebrow="Program &amp; Aktivitas" title="Manajemen Kegiatan" description="Rencanakan dan pantau aktivitas organisasi." action={<button type="button" onClick={onCreate} className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2d50]">+ Kegiatan Baru</button>} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Metric label="Total kegiatan demo" value={allActivities.length} /><Metric label="Direncanakan" value={allActivities.filter((item) => item.status === "Direncanakan").length} /><Metric label="Selesai" value={allActivities.filter((item) => item.status === "Selesai").length} /></div>
-      <div className="grid grid-cols-1 gap-3 border-y border-slate-200 bg-white p-4 sm:grid-cols-[1fr_220px]"><input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari kegiatan" className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" /><select value={status} onChange={(event) => onStatus(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="">Semua status</option><option>Direncanakan</option><option>Berlangsung</option><option>Selesai</option></select></div>
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        {activities.length === 0 ? <EmptyState title="Tidak ada kegiatan" detail="Ubah pencarian/status atau tambahkan kegiatan demo." /> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kegiatan</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Tanggal</th><th className="px-5 py-3">Lokasi</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{activities.map((item) => <tr key={item.id}><td className="px-5 py-4"><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.summary}</p></td><td className="px-5 py-4">{item.category}</td><td className="px-5 py-4">{item.date || "Belum ditentukan"}</td><td className="px-5 py-4">{item.location}</td><td className="px-5 py-4"><span className={"inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset "+(activityStatusStyles[item.status] || "bg-slate-100 text-slate-700 ring-slate-200")}>{item.status}</span></td><td className="px-5 py-4"><div className="flex items-center gap-2">{item.status !== "Selesai" && <button type="button" title="Tandai selesai" aria-label={"Tandai selesai: "+item.title} onClick={() => onComplete(item.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-300"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}<button type="button" title="Hapus kegiatan" aria-label={"Hapus kegiatan: "+item.title} onClick={() => onDelete(item.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></div></td></tr>)}</tbody></table></div>}
-      </section>
+      <PageIntro
+        eyebrow="OPERASIONAL · PROGRAM"
+        title="Manajemen Kegiatan"
+        description="Rencanakan dan pantau aktivitas organisasi."
+        action={<Button onClick={onCreate}>＋ Kegiatan baru</Button>}
+      />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+        <Metric label="Total kegiatan demo" value={allActivities.length} />
+        <Metric label="Direncanakan" value={plannedCount} />
+        <Metric label="Selesai" value={completedCount} />
+      </div>
+      <SectionCard className="p-3 sm:p-4">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder="Cari kegiatan…"
+            className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-2.5 text-sm text-[#17243A] outline-none placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]"
+          />
+          <select
+            value={status}
+            onChange={(event) => onStatus(event.target.value)}
+            className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3 py-2.5 text-sm text-[#17243A] outline-none focus:border-[#B8912B]"
+          >
+            <option value="">Semua status</option>
+            <option>Direncanakan</option>
+            <option>Berlangsung</option>
+            <option>Selesai</option>
+          </select>
+        </div>
+      </SectionCard>
+      <SectionCard>
+        {activities.length === 0 ? (
+          <div className="p-4 sm:p-6">
+            <EmptyState title="Tidak ada kegiatan" detail="Ubah pencarian/status atau tambahkan kegiatan demo." />
+          </div>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-[.12em] text-[#617086]">
+                  <tr>
+                    <th className="px-5 py-3">Kegiatan</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3">Tanggal</th>
+                    <th className="px-4 py-3">Lokasi</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E3E8EF]">
+                  {activities.map((item) => (
+                    <tr key={item.id} className="transition-colors hover:bg-[#F8FAFC]">
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-[#17243A]">{item.title}</p>
+                        <p className="mt-0.5 max-w-sm truncate text-xs text-[#8995A6]">{item.summary}</p>
+                      </td>
+                      <td className="px-4 py-3.5 text-[#475569]">{item.category}</td>
+                      <td className="px-4 py-3.5 text-[#475569]">{item.date || "Belum ditentukan"}</td>
+                      <td className="px-4 py-3.5 text-[#475569]">{item.location}</td>
+                      <td className="px-4 py-3.5"><StatusBadge status={item.status} /></td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex justify-end gap-1">
+                          {item.status !== "Selesai" && <Button size="sm" variant="secondary" onClick={() => onComplete(item.id)}>Tandai selesai</Button>}
+                          <Button size="sm" variant="danger" onClick={() => onDelete(item.id)}>Hapus</Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="grid gap-3 p-3 md:hidden">
+              {activities.map((item) => (
+                <article key={item.id} className="rounded-xl border border-[#E3E8EF] p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-[#17243A]">{item.title}</p>
+                      <p className="mt-1 text-xs text-[#8995A6]">{item.category} · {item.date || "Tanggal belum ditentukan"}</p>
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-[#617086]">{item.summary}</p>
+                  <p className="mt-2 text-xs text-[#8995A6]">{item.location}</p>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E3E8EF] pt-3">
+                    {item.status !== "Selesai" && <Button size="sm" variant="secondary" onClick={() => onComplete(item.id)}>Tandai selesai</Button>}
+                    <Button size="sm" variant="danger" onClick={() => onDelete(item.id)}>Hapus</Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </SectionCard>
+      <p className="text-[11px] text-[#8995A6]">Data simulasi lokal. Perubahan tidak dikirim ke database organisasi.</p>
     </div>
   );
 }
 
-function ReportsView({ reports, search, onSearch, onExport }: { reports: DemoReport[]; search: string; onSearch: (value: string) => void; onExport: () => void }) {
+function ReportsView({
+  reports,
+  search,
+  onSearch,
+  onExport,
+}: {
+  reports: DemoReport[];
+  search: string;
+  onSearch: (value: string) => void;
+  onExport: () => void;
+}) {
+  const openCount = reports.filter((report) => report.status !== "Selesai").length;
+  const completedCount = reports.filter((report) => report.status === "Selesai").length;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageIntro
-        eyebrow="Dokumentasi & Evaluasi"
+        eyebrow="OPERASIONAL · PEMANTAUAN"
         title="Pusat Laporan"
         description="Telusuri contoh laporan dan ekspor ringkasan untuk demonstrasi."
-        action={
-          <button type="button" onClick={onExport} title="Ekspor CSV" aria-label="Ekspor laporan ke CSV"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#10213d] shadow-sm transition hover:border-slate-300 hover:bg-slate-50">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-            <span className="hidden sm:inline">Ekspor CSV</span>
-            <span className="sm:hidden">Ekspor</span>
-          </button>
-        }
+        action={<Button variant="secondary" onClick={onExport}>⇩ Ekspor CSV</Button>}
       />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Metric label="Total laporan lapangan" value={reports.length} />
-        <Metric label="Belum selesai" value={reports.filter((report) => report.status !== "Selesai").length} />
-        <Metric label="Selesai" value={reports.filter((report) => report.status === "Selesai").length} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+        <Metric label="Total laporan demo" value={reports.length} />
+        <Metric label="Belum selesai" value={openCount} />
+        <Metric label="Selesai" value={completedCount} />
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
-        <input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari laporan" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm sm:max-w-md" />
-      </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <SectionCard className="p-3 sm:p-4">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          placeholder="Cari laporan…"
+          className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-2.5 text-sm text-[#17243A] outline-none placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]"
+        />
+      </SectionCard>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {reports.length ? reports.map((report) => (
-          <article key={report.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <SectionCard key={report.id} className="p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8a6800]">{report.category} · {report.date}</p>
-                <h3 className="mt-1.5 font-bold leading-snug text-[#101c35]">{report.title}</h3>
+                <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#8A6B1D]">{report.category} · {report.date}</p>
+                <h3 className="mt-1.5 break-words font-bold text-[#17243A]">{report.title}</h3>
               </div>
-              <span className={"inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset "+(reportStatusStyles[report.status] || "bg-slate-100 text-slate-700 ring-slate-200")}>{report.status}</span>
+              <StatusBadge status={report.status} />
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-600">{report.summary}</p>
+            <p className="mt-3 text-sm leading-6 text-[#475569]">{report.summary}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
-              <span className={"rounded-full px-2.5 py-1 font-semibold "+(priorityStyles[report.priority] || "bg-slate-100 text-slate-700")}>Prioritas {report.priority}</span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{report.tps}</span>
+              <span className={"rounded-full px-2.5 py-1 font-semibold " + (priorityStyles[report.priority] || "bg-slate-100 text-slate-700")}>Prioritas {report.priority}</span>
+              <span className="rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[#475569]">{report.tps}</span>
             </div>
-            <p className="mt-2 text-[10px] text-slate-400">{report.reporter} · {report.region}</p>
+            <p className="mt-2 text-[10px] text-[#8995A6]">{report.reporter} · {report.region}</p>
             <p className="mt-3 text-[10px] text-amber-800">Data demonstrasi, bukan laporan resmi.</p>
-          </article>
-        )) : <EmptyState title="Laporan tidak ditemukan" detail="Coba kata kunci lain." />}
+          </SectionCard>
+        )) : (
+          <div className="xl:col-span-2">
+            <EmptyState title="Laporan tidak ditemukan" detail="Coba kata kunci lain." />
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function DocumentsView({ documents, search, onSearch, onAdd, onDownload }: { documents: (DemoDocument & { file?: File })[]; search: string; onSearch: (value: string) => void; onAdd: () => void; onDownload: (document: DemoDocument & { file?: File }) => void }) {
-  return <div className="space-y-5"><PageIntro eyebrow="Repositori" title="Dokumen" description="Kelola file contoh dan file lokal yang dipilih selama sesi ini." action={<button type="button" onClick={onAdd} className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white">+ Tambah Dokumen</button>} /><div className="border-y border-slate-200 bg-white p-4"><input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari dokumen" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm sm:max-w-md" /></div><section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">{documents.length ? <ul className="divide-y divide-slate-100">{documents.map((document) => <li key={document.id} className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center"><div><h3 className="font-semibold text-slate-800">{document.title}</h3><p className="mt-1 text-xs text-slate-500">{document.category} · {document.date} · {document.fileName}</p><p className="mt-1 text-sm text-slate-600">{document.description}</p></div><button type="button" onClick={() => onDownload(document)} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">Unduh demo</button></li>)}</ul> : <EmptyState title="Dokumen tidak ditemukan" detail="Cari ulang atau tambahkan file lokal untuk demonstrasi." />}</section></div>;
+function DocumentsView({
+  documents,
+  search,
+  onSearch,
+  onAdd,
+  onDownload,
+}: {
+  documents: (DemoDocument & { file?: File })[];
+  search: string;
+  onSearch: (value: string) => void;
+  onAdd: () => void;
+  onDownload: (document: DemoDocument & { file?: File }) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <PageIntro
+        eyebrow="ADMINISTRASI · REPOSITORI"
+        title="Dokumen"
+        description="Kelola file contoh dan file lokal yang dipilih selama sesi ini."
+        action={<Button onClick={onAdd}>＋ Tambah dokumen</Button>}
+      />
+      <SectionCard className="p-3 sm:p-4">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          placeholder="Cari dokumen…"
+          className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-2.5 text-sm text-[#17243A] outline-none placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]"
+        />
+      </SectionCard>
+      <SectionCard>
+        {documents.length ? (
+          <ul className="divide-y divide-[#E3E8EF]">
+            {documents.map((document) => (
+              <li key={document.id} className="flex flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+                <div className="min-w-0">
+                  <h3 className="break-words font-semibold text-[#17243A]">{document.title}</h3>
+                  <p className="mt-1 text-xs text-[#617086]">{document.category} · {document.date} · {document.fileName}</p>
+                  <p className="mt-1 text-sm text-[#475569]">{document.description}</p>
+                </div>
+                <Button variant="secondary" size="sm" className="shrink-0 self-start sm:self-center" onClick={() => onDownload(document)}>
+                  Unduh demo
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="p-4 sm:p-6">
+            <EmptyState title="Dokumen tidak ditemukan" detail="Cari ulang atau tambahkan file lokal untuk demonstrasi." />
+          </div>
+        )}
+      </SectionCard>
+      <p className="text-[11px] text-[#8995A6]">File dan metadata hanya tersimpan pada sesi browser ini; belum diunggah ke penyimpanan server.</p>
+    </div>
+  );
 }
 
 function AssistantView({
@@ -373,11 +534,11 @@ function PageIntro({ eyebrow, title, description, action }: { eyebrow: string; t
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
-  return <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-[11px] leading-snug text-slate-500 sm:text-xs">{label}</p><p className="mt-1.5 text-2xl font-bold tabular-nums text-[#101c35] sm:text-3xl">{value}</p></div>;
+  return <MetricCard label={label} value={value} tone="navy" />;
 }
 
 function EmptyState({ title, detail }: { title: string; detail: string }) {
-  return <div className="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center"><h2 className="font-semibold text-slate-800">{title}</h2><p className="mt-2 text-sm text-slate-500">{detail}</p></div>;
+  return <SharedEmptyState title={title} description={detail} />;
 }
 
 function ActivityForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
