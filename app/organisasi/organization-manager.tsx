@@ -682,7 +682,7 @@ export function OrganizationManager() {
                           <div><dt className="text-[#8995A6]">Unit induk</dt><dd className="mt-1 font-medium text-[#475569]">{parent?.name ?? "—"}</dd></div>
                           <div><dt className="text-[#8995A6]">Pimpinan</dt><dd className="mt-1 font-medium text-[#475569]">{head?.full_name ?? "—"}</dd></div>
                           <div><dt className="text-[#8995A6]">Personel</dt><dd className="mt-1 font-medium text-[#475569]">{membersUnavailable ? "—" : memberCounts.get(department.id) ?? 0}</dd></div>
-                          <div><dt className="text-[#8995A6]">Bagian</dt><dd className="mt-1 font-medium text-[#475569]">{department.description || "—"}</dd></div>
+                          <div><dt className="text-[#8995A6]">Deskripsi</dt><dd className="mt-1 font-medium text-[#475569]">{department.description || "—"}</dd></div>
                         </dl>
                         <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E3E8EF] pt-3">
                           <Button size="sm" variant="secondary" onClick={() => setViewing(department)}>Detail</Button>
@@ -737,8 +737,6 @@ export function OrganizationManager() {
           }}
         />
       )}
-    </div>
-  );
       {showForm && (
         <DepartmentForm
           key={editing?.id ?? "new"}
