@@ -153,7 +153,6 @@ export function JakartaOperationalMap({
         map = L.map(mapElement.current, {
           zoomControl: false,
           scrollWheelZoom: true,
-          preferCanvas: true,
           minZoom: 8,
           maxZoom: 18,
         });
@@ -208,13 +207,8 @@ export function JakartaOperationalMap({
               opacity: 0.98,
             });
             layer.on("click", () => {
-              if (selectedCityRef.current === city) {
-                setSelectedArea("");
-                selectCityRef.current("");
-              } else {
-                setSelectedArea([village, district].filter(Boolean).join(" · "));
-                selectCityRef.current(city);
-              }
+              setSelectedArea([village, district].filter(Boolean).join(" · ") || city);
+              selectCityRef.current(city);
             });
             polygonLayers.current[city] = [...(polygonLayers.current[city] ?? []), layer];
           },
@@ -274,7 +268,7 @@ export function JakartaOperationalMap({
   return (
     <div className="jakarta-map-module">
       <div className="jakarta-map-status">
-        <span><i />{selectedCity && selectedArea ? "Area dipilih: " + selectedArea : status}</span>
+        <span><i />{selectedCity ? "Wilayah dipilih: " + selectedCity + (selectedArea ? " · " + selectedArea : "") : status}</span>
         <button type="button" onClick={showAllRegions} disabled={!selectedCity}>Tampilkan semua DKI</button>
       </div>
       <div className="jakarta-map-canvas jakarta-leaflet-canvas" ref={mapElement} aria-label="Peta interaktif batas kelurahan DKI Jakarta" />
