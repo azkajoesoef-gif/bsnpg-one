@@ -287,3 +287,38 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   margin: 0 !important;
   padding: 0 !important;
 }
+
+/* Final token bridges for historical page-level utility classes. */
+.command-shell .text-\\[\\#17365f\\],
+.command-shell .text-\\[\\#17365F\\],
+.command-shell .text-\\[\\#075985\\],
+.command-shell .text-blue-700,
+.command-shell .text-blue-900 { color: #9AD8F6 !important; }
+.command-shell .text-\\[\\#5f4900\\],
+.command-shell .text-\\[\\#8a6800\\],
+.command-shell .text-\\[\\#9b7714\\],
+.command-shell .text-\\[\\#a17c19\\],
+.command-shell .text-\\[\\#b48b1f\\],
+.command-shell .text-\\[\\#8A6B1D\\] { color: #E4C66F !important; }
+.command-shell .bg-\\[\\#eaf0f8\\],
+.command-shell .bg-\\[\\#EEF2F7\\] { background-color: #163752 !important; }
+.command-shell .border-\\[\\#a67c00\\],
+.command-shell .border-\\[\\#c59a2c\\] { border-color: rgba(215,182,83,.5) !important; }
+.command-shell .bg-\\[\\#f4c542\\] { background-color: #D7B653 !important; }
+.command-shell .text-\\[\\#101c35\\] { color: #EEF3FA !important; }
+
+.command-login .text-\\[\\#10213D\\],
+.command-login .text-\\[\\#17243A\\],
+.command-login .text-\\[\\#344256\\] { color: #EEF3FA !important; }
+.command-login .text-\\[\\#617086\\] { color: #AFC0D4 !important; }
+.command-login .text-\\[\\#8995A6\\],
+.command-login .text-slate-400 { color: #8298B1 !important; }
+.command-login .border-\\[\\#E3E8EF\\] { border-color: #304966 !important; }
+.command-login .bg-\\[\\#FBF7E9\\] { background-color: #40371F !important; }
+.command-login .text-\\[\\#8A6B1D\\] { color: #E9D08A !important; }
+.command-login .bg-amber-50 { background-color: rgba(188,143,45,.18) !important; }
+.command-login .border-amber-200 { border-color: rgba(215,182,83,.35) !important; }
+.command-login .text-amber-950,
+.command-login .text-amber-800 { color: #E7CC83 !important; }
+.command-login .text-red-700 { color: #FFAAAA !important; }
+.command-login .border-white\\/10 { border-color: rgba(255,255,255,.12); }
