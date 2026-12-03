@@ -12,9 +12,9 @@ export function LoginForm({ demoEnabled = false }: { demoEnabled?: boolean }) {
           className="min-h-11 w-full rounded-[10px] border border-[#304966] bg-[#0A1B30] px-3.5 py-3 text-sm text-[#F0F4FA] outline-none transition placeholder:text-[#7F93AB] focus:border-[#B8912B] focus:ring-2 focus:ring-[#806B39]" />
       </div>
       <div>
-        <label htmlFor="password" className="mb-2 block text-xs font-semibold text-[#344256]">Kata sandi</label>
+        <label htmlFor="password" className="mb-2 block text-xs font-semibold text-[#D1DCE9]">Kata sandi</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required placeholder="Masukkan kata sandi"
-          className="min-h-11 w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-3 text-sm text-[#17243A] outline-none transition placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]" />
+          className="min-h-11 w-full rounded-[10px] border border-[#304966] bg-[#0A1B30] px-3.5 py-3 text-sm text-[#F0F4FA] outline-none transition placeholder:text-[#7F93AB] focus:border-[#B8912B] focus:ring-2 focus:ring-[#806B39]" />
       </div>
       {demoEnabled && <div className="rounded-xl border border-[#806B39] bg-[#28251B] px-4 py-3 text-xs leading-5 text-[#E7D49D]">
         <p className="font-bold">Akun uji terbatas</p>
