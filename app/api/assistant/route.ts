@@ -387,7 +387,6 @@ export async function POST(request: Request) {
                 ? {
                     tools: [{ type: "browser_search" }],
                     tool_choice: "required",
-                    citation_options: "enabled",
                   }
                 : {}),
             }
