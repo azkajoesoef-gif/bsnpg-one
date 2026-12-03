@@ -609,3 +609,16 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .demo-personnel-row,.demo-bureau-row,.demo-program-row { gap:7px; padding:10px; }
   .demo-personnel-row .demo-status-pill,.demo-program-row .demo-status-pill { max-width:92px; overflow:hidden; text-overflow:ellipsis; }
 }
+
+/* Keep essential account actions and an expand control available in compact mode. */
+.sidebar-is-collapsed .sidebar-brand-row { position:relative; min-height:72px; justify-content:center; }
+.sidebar-is-collapsed .sidebar-collapse-button {
+  position:absolute; top:45px; left:50%; display:flex; width:23px; height:22px;
+  transform:translateX(-50%); font-size:12px;
+}
+.sidebar-is-collapsed .sidebar-footer { display:flex; align-items:center; padding-top:12px; }
+.sidebar-is-collapsed .sidebar-account-copy,
+.sidebar-is-collapsed .sidebar-version,
+.sidebar-is-collapsed .sidebar-signout-label { display:none; }
+.sidebar-is-collapsed .sidebar-account { justify-content:center; }
+.sidebar-is-collapsed .sidebar-signout { justify-content:center; padding:8px 0; }
