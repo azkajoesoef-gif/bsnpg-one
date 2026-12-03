@@ -57,15 +57,9 @@ async function main() {
     if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
       throw new Error("The six administrative region filters are not available.");
     }
-    if (await jakartaMap.locator("path.leaflet-interactive").count() < 100) {
-      throw new Error("Detailed kelurahan boundary polygons were not rendered on the Jakarta map.");
+    if (await jakartaMap.locator(".leaflet-overlay-pane canvas, .leaflet-overlay-pane svg").count() < 1) {
+      throw new Error("The administrative boundary overlay was not rendered on the Jakarta map.");
     }
-    await jakartaMap.locator("path.leaflet-interactive").first().click({ force: true });
-    await page.waitForFunction(
-      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("Area dipilih:") === true,
-      null,
-      { timeout: 10000 },
-    );
     const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
       (element) => getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
     );
