@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, improvement/multi-provider-gemini, fix/request-time-session-verification]
+    branches: [main, improvement/multi-provider-gemini, fix/request-time-session-verification, redesign/admin-workspaces-phase-1]
 
 jobs:
   validate:
