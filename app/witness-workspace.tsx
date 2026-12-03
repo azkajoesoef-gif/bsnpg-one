@@ -304,7 +304,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
                 <Metric icon="▤" label="Total laporan" value={reports.length} detail="Seluruh laporan simulasi" tone="gold"/>
               </section>
 
-              <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
+              <section className="grid items-start gap-4 xl:grid-cols-[1.15fr_.85fr]">
   <Panel>
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
       <div>
