@@ -483,8 +483,6 @@ export function PersonnelManager() {
           </>
         )}
       </SectionCard>
-    </div>
-  );
       {showForm && (
         <PersonnelForm
           key={editing?.id ?? "new"}
