@@ -66,19 +66,41 @@ async function main() {
     );
     if (boundaryResponseStatus !== 200) {
       const mapError = await page.locator(".jakarta-map-error").textContent().catch(() => "");
-      throw new Error("DKI boundary data route returned HTTP " + boundaryResponseStatus + ". " + (mapError ?? ""));
+      throw new Error("Jakarta boundary route returned HTTP " + boundaryResponseStatus + ". " + (mapError ?? ""));
+    }
+    const boundaryPayload = await page.evaluate(async () => {
+      const response = await fetch("/map-data/jakarta-boundaries");
+      return { status: response.status, data: await response.json() };
+    });
+    if (boundaryPayload.status !== 200 || boundaryPayload.data.loadedMunicipalities?.length !== 6) {
+      throw new Error("The BIG boundary feed did not provide all six Jakarta municipalities: " +
+        JSON.stringify(boundaryPayload.data.loadedMunicipalities ?? boundaryPayload.data.error));
     }
     if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
       throw new Error("The six administrative region filters are not available.");
     }
-    if (await jakartaMap.locator(".leaflet-overlay-pane canvas, .leaflet-overlay-pane svg").count() < 1) {
-      throw new Error("The administrative boundary overlay was not rendered on the Jakarta map.");
+    const mapPolygons = jakartaMap.locator("path.leaflet-interactive");
+    if (await mapPolygons.count() < 100) {
+      throw new Error("Detailed clickable kelurahan boundary polygons were not rendered on the Jakarta map.");
     }
     const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
       (element) => getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
     );
     if (commandGridColumns !== 1) {
       throw new Error("Command Center is still leaving an unused context-rail column.");
+    }
+    await mapPolygons.first().click({ force: true });
+    await page.waitForFunction(
+      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("Wilayah dipilih:") === true,
+      null,
+      { timeout: 10000 },
+    );
+    if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 1) {
+      throw new Error("Clicking a kelurahan polygon did not select its parent municipality.");
+    }
+    await page.locator(".jakarta-map-status button").click();
+    if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 0) {
+      throw new Error("Resetting the map selection did not clear the polygon-selected municipality.");
     }
     const southJakarta = page.locator(".jakarta-ops-region-row").filter({ hasText: "Jakarta Selatan" });
     await southJakarta.click();
@@ -91,7 +113,7 @@ async function main() {
     }
     console.log("PASS: demo login establishes an authenticated session.");
     console.log("PASS: login and application shell use the light visual system.");
-    console.log("PASS: Command Center renders OpenStreetMap with DKI government kelurahan boundaries.");
+    console.log("PASS: Command Center renders OpenStreetMap with all six BIG RBI Jakarta municipalities and clickable kelurahan polygons.");
     console.log("PASS: region selection updates the operational filter and the map uses the full workspace width.");
 
     for (const moduleRoute of modules) {
