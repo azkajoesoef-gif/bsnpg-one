@@ -47,18 +47,38 @@ async function main() {
     if (shellRgb.length < 3 || shellRgb.reduce((sum, value) => sum + value, 0) < 600) {
       throw new Error("Application shell is not using the light visual system: " + shellCanvas);
     }
-    const jakartaMap = page.locator(".jakarta-map-canvas iframe");
+    const jakartaMap = page.locator(".jakarta-leaflet-canvas");
     await jakartaMap.waitFor({ timeout: 10000 });
-    const mapSource = await jakartaMap.getAttribute("src");
-    if (!mapSource?.includes("openstreetmap.org/export/embed.html")) {
-      throw new Error("Jakarta basemap is not using the OpenStreetMap embed.");
+    await page.waitForFunction(
+      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("wilayah administrasi termuat dari BIG") === true,
+      null,
+      { timeout: 45000 },
+    );
+    if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
+      throw new Error("The six administrative region filters are not available.");
     }
-    if (await page.locator(".dkimap-shell").count()) {
-      throw new Error("The old schematic Jakarta map is still rendered.");
+    if (await jakartaMap.locator("path.leaflet-interactive").count() < 1) {
+      throw new Error("No clickable administrative boundary polygons were rendered on the Jakarta map.");
+    }
+    const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length,
+    );
+    if (commandGridColumns !== 1) {
+      throw new Error("Command Center is still leaving an unused context-rail column.");
+    }
+    const southJakarta = page.locator(".jakarta-ops-region-row").filter({ hasText: "Jakarta Selatan" });
+    await southJakarta.click();
+    if (await southJakarta.getAttribute("aria-pressed") !== "true") {
+      throw new Error("Selecting an administrative area did not activate its region filter.");
+    }
+    await page.locator(".jakarta-map-status button").click();
+    if (await southJakarta.getAttribute("aria-pressed") !== "false") {
+      throw new Error("Resetting the map selection did not clear the region filter.");
     }
     console.log("PASS: demo login establishes an authenticated session.");
     console.log("PASS: login and application shell use the light visual system.");
-    console.log("PASS: Command Center renders the real OpenStreetMap Jakarta basemap.");
+    console.log("PASS: Command Center renders OpenStreetMap with BIG administrative polygons.");
+    console.log("PASS: region selection updates the operational filter and the map uses the full workspace width.");
 
     for (const moduleRoute of modules) {
       const response = await page.goto(baseUrl + moduleRoute.path, { waitUntil: "domcontentloaded" });
