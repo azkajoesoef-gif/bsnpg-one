@@ -1,5 +1,5 @@
 import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
-import { demoPersonel, demoTrainingPrograms } from "@/lib/demo-dataset";
+import { demoPersonel, demoTrainingPrograms, demoFieldReports, demoWitnesses } from "@/lib/demo-dataset";
 
 export type DemoActivity = {
   id: string; title: string; category: string; date: string; location: string;
@@ -8,6 +8,7 @@ export type DemoActivity = {
 export type DemoReport = {
   id: string; title: string; category: string; date: string;
   status: "Draft" | "Ditinjau" | "Final"; summary: string;
+  priority: string; reporter: string; region: string; tps: string;
 };
 export type DemoDocument = {
   id: string; title: string; category: string; date: string; description: string; fileName: string;
@@ -112,28 +113,24 @@ export const demoActivities: DemoActivity[] = activityTemplates.map((item, index
   summary: item[3],
 }));
 
-const reportTemplates = [
-  ["Rekap verifikasi personel wilayah","Personel","Hasil pemeriksaan contoh menunjukkan beberapa berkas masih memerlukan pembaruan."],
-  ["Laporan evaluasi briefing koordinator","Koordinasi","Catatan simulasi berisi jadwal, peserta, materi, dan butir tindak lanjut."],
-  ["Rekap penggunaan portal saksi","Operasional","Uji alur login, pemilihan profil, checklist, dan pencatatan check-in berjalan pada data demo."],
-  ["Evaluasi kegiatan pembekalan","Academy","Ringkasan kehadiran dan umpan balik peserta pelatihan simulasi."],
-  ["Catatan kendala konektivitas wilayah","Teknologi","Beberapa skenario koneksi tidak stabil dicatat untuk pengujian prosedur eskalasi."],
-  ["Laporan kelengkapan dokumentasi","Administrasi","Pemeriksaan metadata, lampiran, dan konsistensi format berkas simulasi."],
-  ["Rekap penugasan per kelurahan","Operasional","Dataset berisi sebaran profil dan kode TPS demo pada wilayah administrasi."],
-  ["Laporan tindak lanjut logistik","Logistik","Kebutuhan perlengkapan contoh telah dipetakan menurut prioritas."],
-  ["Hasil uji penerimaan pengguna","Teknologi","Masukan uji coba mencakup navigasi, keterbacaan tabel, dan konsistensi status."],
-  ["Ringkasan evaluasi Academy","Academy","Progres program, kapasitas, dan kebutuhan materi lanjutan ditinjau."],
-  ["Notulensi koordinasi antarunit","Organisasi","Daftar keputusan dan penanggung jawab pada skenario koordinasi internal."],
-  ["Rekap pemeliharaan data dummy","Data & Informasi","Pembaruan data contoh memastikan konsistensi ID antarmodul."],
-] as const;
-const reportStatuses: DemoReport["status"][] = ["Ditinjau","Draft","Final","Ditinjau","Final","Draft"];
-export const demoReports: DemoReport[] = reportTemplates.concat(reportTemplates).map((item, index) => ({
-  id: "DEMO-RPT-" + String(index + 1).padStart(4, "0"),
-  title: item[0], category: item[1],
-  date: new Date(Date.UTC(2026, 9 + Math.floor(index / 8), 2 + (index * 3) % 25)).toISOString().slice(0, 10),
-  status: reportStatuses[index % reportStatuses.length],
-  summary: item[2],
-}));
+export const demoReports: DemoReport[] = demoFieldReports.map((report) => {
+  const witness = demoWitnesses.find((item) => item.id === report.witnessId);
+  const status: DemoReport["status"] =
+    report.status === "Diterima" ? "Draft" :
+    report.status === "Ditinjau" || report.status === "Perlu informasi" ? "Ditinjau" : "Final";
+  return {
+    id: report.id,
+    title: report.category + " — " + report.id,
+    category: report.category,
+    date: report.createdAt.slice(0, 10),
+    status,
+    summary: report.description,
+    priority: report.priority,
+    reporter: witness?.name || "Saksi demo",
+    region: [witness?.city, witness?.district, witness?.village].filter(Boolean).join(" / "),
+    tps: witness?.tps || "—",
+  };
+});
 
 const documentTemplates = [
   ["Pedoman Administrasi Kegiatan","Pedoman","Alur pengajuan, persetujuan, pelaksanaan, dan pelaporan kegiatan.","PDF"],
