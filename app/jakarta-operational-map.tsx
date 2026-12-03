@@ -73,10 +73,10 @@ const cityColors: Record<string, string> = {
 
 function resolveCity(properties: Record<string, unknown> | undefined) {
   const name = String(properties?.wadmkk ?? properties?.WADMKK ?? "");
-  const normalized = name.toLocaleLowerCase("id-ID");
-  if (normalized.includes("kepulauan seribu") || normalized.includes("kep. seribu")) return "Kepulauan Seribu";
+  const normalized = name.toLocaleLowerCase("id-ID").replace(/[^a-z]/g, "");
+  if (normalized.includes("kepulauanseribu") || normalized.includes("kepseribu")) return "Kepulauan Seribu";
   for (const city of ["Pusat", "Utara", "Barat", "Selatan", "Timur"]) {
-    if (normalized.includes("jakarta " + city.toLocaleLowerCase("id-ID"))) return "Jakarta " + city;
+    if (normalized.includes("jakarta" + city.toLocaleLowerCase("id-ID"))) return "Jakarta " + city;
   }
   return "";
 }
