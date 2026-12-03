@@ -32,12 +32,33 @@ async function main() {
       throw new Error("Login page returned HTTP " + (loginResponse?.status() ?? "no response"));
     }
     await page.getByRole("heading", { name: "Selamat datang kembali" }).waitFor({ timeout: 10000 });
+    const loginCanvas = await page.locator(".command-login").evaluate((element) => getComputedStyle(element).backgroundColor);
+    const loginRgb = loginCanvas.match(/\\d+/g)?.map(Number) ?? [];
+    if (loginRgb.length < 3 || loginRgb.reduce((sum, value) => sum + value, 0) < 600) {
+      throw new Error("Login page is not using the light visual system: " + loginCanvas);
+    }
     await page.locator('input[name="email"]').fill(username);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Masuk ke BSNPG ONE" }).click();
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
     await page.getByRole("heading", { name: "Command Center Saksi" }).waitFor({ timeout: 10000 });
+    const shellCanvas = await page.locator(".command-shell").evaluate((element) => getComputedStyle(element).backgroundColor);
+    const shellRgb = shellCanvas.match(/\\d+/g)?.map(Number) ?? [];
+    if (shellRgb.length < 3 || shellRgb.reduce((sum, value) => sum + value, 0) < 600) {
+      throw new Error("Application shell is not using the light visual system: " + shellCanvas);
+    }
+    const jakartaMap = page.locator(".jakarta-map-canvas iframe");
+    await jakartaMap.waitFor({ timeout: 10000 });
+    const mapSource = await jakartaMap.getAttribute("src");
+    if (!mapSource?.includes("openstreetmap.org/export/embed.html")) {
+      throw new Error("Jakarta basemap is not using the OpenStreetMap embed.");
+    }
+    if (await page.locator(".dkimap-shell").count()) {
+      throw new Error("The old schematic Jakarta map is still rendered.");
+    }
     console.log("PASS: demo login establishes an authenticated session.");
+    console.log("PASS: login and application shell use the light visual system.");
+    console.log("PASS: Command Center renders the real OpenStreetMap Jakarta basemap.");
 
     for (const moduleRoute of modules) {
       const response = await page.goto(baseUrl + moduleRoute.path, { waitUntil: "domcontentloaded" });
