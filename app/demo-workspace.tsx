@@ -11,6 +11,7 @@ import {
   type DemoReport,
 } from "@/lib/prototype-data";
 import { signOut } from "@/app/actions/auth";
+import { activityCategories, documentCategories, activityStatusStyles, reportStatusStyles, priorityStyles } from "@/lib/master-data";
 
 export type DemoModule = "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
 
@@ -278,14 +279,58 @@ function ActivitiesView({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Metric label="Total kegiatan demo" value={allActivities.length} /><Metric label="Direncanakan" value={allActivities.filter((item) => item.status === "Direncanakan").length} /><Metric label="Selesai" value={allActivities.filter((item) => item.status === "Selesai").length} /></div>
       <div className="grid grid-cols-1 gap-3 border-y border-slate-200 bg-white p-4 sm:grid-cols-[1fr_220px]"><input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari kegiatan" className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" /><select value={status} onChange={(event) => onStatus(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="">Semua status</option><option>Direncanakan</option><option>Berlangsung</option><option>Selesai</option></select></div>
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        {activities.length === 0 ? <EmptyState title="Tidak ada kegiatan" detail="Ubah pencarian/status atau tambahkan kegiatan demo." /> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kegiatan</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Tanggal</th><th className="px-5 py-3">Lokasi</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{activities.map((item) => <tr key={item.id}><td className="px-5 py-4"><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.summary}</p></td><td className="px-5 py-4">{item.category}</td><td className="px-5 py-4">{item.date || "Belum ditentukan"}</td><td className="px-5 py-4">{item.location}</td><td className="px-5 py-4">{item.status}</td><td className="px-5 py-4">{item.status !== "Selesai" && <button type="button" onClick={() => onComplete(item.id)} className="mr-3 font-medium text-[#8a6800]">Tandai selesai</button>}<button type="button" onClick={() => onDelete(item.id)} className="font-medium text-red-700">Hapus</button></td></tr>)}</tbody></table></div>}
+        {activities.length === 0 ? <EmptyState title="Tidak ada kegiatan" detail="Ubah pencarian/status atau tambahkan kegiatan demo." /> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kegiatan</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Tanggal</th><th className="px-5 py-3">Lokasi</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{activities.map((item) => <tr key={item.id}><td className="px-5 py-4"><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.summary}</p></td><td className="px-5 py-4">{item.category}</td><td className="px-5 py-4">{item.date || "Belum ditentukan"}</td><td className="px-5 py-4">{item.location}</td><td className="px-5 py-4"><span className={"inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset "+(activityStatusStyles[item.status] || "bg-slate-100 text-slate-700 ring-slate-200")}>{item.status}</span></td><td className="px-5 py-4"><div className="flex items-center gap-2">{item.status !== "Selesai" && <button type="button" title="Tandai selesai" aria-label={"Tandai selesai: "+item.title} onClick={() => onComplete(item.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-300"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}<button type="button" title="Hapus kegiatan" aria-label={"Hapus kegiatan: "+item.title} onClick={() => onDelete(item.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></div></td></tr>)}</tbody></table></div>}
       </section>
     </div>
   );
 }
 
 function ReportsView({ reports, search, onSearch, onExport }: { reports: DemoReport[]; search: string; onSearch: (value: string) => void; onExport: () => void }) {
-  return <div className="space-y-5"><PageIntro eyebrow="Dokumentasi &amp; Evaluasi" title="Pusat Laporan" description="Telusuri contoh laporan dan ekspor ringkasan untuk demonstrasi." action={<button type="button" onClick={onExport} className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white">Ekspor CSV</button>} /><div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Metric label="Total laporan lapangan" value={reports.length} /><Metric label="Belum selesai" value={reports.filter((report) => report.status !== "Selesai").length} /><Metric label="Selesai" value={reports.filter((report) => report.status === "Selesai").length} /></div><div className="border-y border-slate-200 bg-white p-4"><input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari laporan" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm sm:max-w-md" /></div><div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{reports.length ? reports.map((report) => <article key={report.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-[#8a6800]">{report.category} · {report.date}</p><h3 className="mt-2 font-bold text-[#101c35]">{report.title}</h3></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{report.status}</span></div><p className="mt-3 text-sm leading-6 text-slate-600">{report.summary}</p><div className="mt-3 flex flex-wrap gap-2 text-[10px] text-slate-500"><span className="rounded-full bg-slate-100 px-2.5 py-1">Prioritas {report.priority}</span><span className="rounded-full bg-slate-100 px-2.5 py-1">{report.tps}</span></div><p className="mt-2 text-[10px] text-slate-400">{report.reporter} · {report.region}</p><p className="mt-3 text-xs text-amber-800">Data demonstrasi, bukan laporan resmi.</p></article>) : <EmptyState title="Laporan tidak ditemukan" detail="Coba kata kunci lain." />}</div></div>;
+  return (
+    <div className="space-y-4">
+      <PageIntro
+        eyebrow="Dokumentasi & Evaluasi"
+        title="Pusat Laporan"
+        description="Telusuri contoh laporan dan ekspor ringkasan untuk demonstrasi."
+        action={
+          <button type="button" onClick={onExport} title="Ekspor CSV" aria-label="Ekspor laporan ke CSV"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#10213d] shadow-sm transition hover:border-slate-300 hover:bg-slate-50">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+            <span className="hidden sm:inline">Ekspor CSV</span>
+            <span className="sm:hidden">Ekspor</span>
+          </button>
+        }
+      />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <Metric label="Total laporan lapangan" value={reports.length} />
+        <Metric label="Belum selesai" value={reports.filter((report) => report.status !== "Selesai").length} />
+        <Metric label="Selesai" value={reports.filter((report) => report.status === "Selesai").length} />
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <input type="search" value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Cari laporan" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm sm:max-w-md" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {reports.length ? reports.map((report) => (
+          <article key={report.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8a6800]">{report.category} · {report.date}</p>
+                <h3 className="mt-1.5 font-bold leading-snug text-[#101c35]">{report.title}</h3>
+              </div>
+              <span className={"inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset "+(reportStatusStyles[report.status] || "bg-slate-100 text-slate-700 ring-slate-200")}>{report.status}</span>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{report.summary}</p>
+            <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+              <span className={"rounded-full px-2.5 py-1 font-semibold "+(priorityStyles[report.priority] || "bg-slate-100 text-slate-700")}>Prioritas {report.priority}</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{report.tps}</span>
+            </div>
+            <p className="mt-2 text-[10px] text-slate-400">{report.reporter} · {report.region}</p>
+            <p className="mt-3 text-[10px] text-amber-800">Data demonstrasi, bukan laporan resmi.</p>
+          </article>
+        )) : <EmptyState title="Laporan tidak ditemukan" detail="Coba kata kunci lain." />}
+      </div>
+    </div>
+  );
 }
 
 function DocumentsView({ documents, search, onSearch, onAdd, onDownload }: { documents: (DemoDocument & { file?: File })[]; search: string; onSearch: (value: string) => void; onAdd: () => void; onDownload: (document: DemoDocument & { file?: File }) => void }) {
@@ -368,11 +413,20 @@ function AssistantView({
 }
 
 function PageIntro({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
-  return <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="mb-2 text-sm text-slate-500">{eyebrow}</p><h1 className="text-3xl font-bold tracking-tight">{title}</h1><p className="mt-2 text-sm text-slate-500">{description}</p></div>{action}</div>;
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="mb-1 text-xs font-semibold text-slate-500 sm:text-sm">{eyebrow}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-[#10213d] sm:text-3xl">{title}</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-5 text-slate-500">{description}</p>
+      </div>
+      {action && <div className="ml-auto shrink-0">{action}</div>}
+    </div>
+  );
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
-  return <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-3 text-3xl font-bold text-[#101c35]">{value}</p></div>;
+  return <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><p className="text-[11px] leading-snug text-slate-500 sm:text-xs">{label}</p><p className="mt-1.5 text-2xl font-bold tabular-nums text-[#101c35] sm:text-3xl">{value}</p></div>;
 }
 
 function EmptyState({ title, detail }: { title: string; detail: string }) {
@@ -380,11 +434,44 @@ function EmptyState({ title, detail }: { title: string; detail: string }) {
 }
 
 function ActivityForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return <Modal title="Kegiatan Baru (Demo)" onClose={onClose}><form onSubmit={onSubmit} className="space-y-4"><TextField label="Nama kegiatan" name="title" required/><TextField label="Kategori" name="category" required/><TextField label="Tanggal" name="date" type="date"/><TextField label="Lokasi" name="location"/><label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">Ringkasan</span><textarea name="summary" rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"/></label><ModalActions onClose={onClose} submitLabel="Tambah kegiatan"/></form></Modal>;
+  return (
+    <Modal title="Kegiatan Baru (Demo)" onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <TextField label="Nama kegiatan" name="title" required />
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium text-slate-700">Kategori *</span>
+          <select name="category" required defaultValue="" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            <option value="" disabled>Pilih kategori kegiatan</option>
+            {activityCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+        </label>
+        <TextField label="Tanggal" name="date" type="date" />
+        <TextField label="Lokasi" name="location" />
+        <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">Ringkasan</span><textarea name="summary" rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"/></label>
+        <ModalActions onClose={onClose} submitLabel="Tambah kegiatan" />
+      </form>
+    </Modal>
+  );
 }
 
 function DocumentForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return <Modal title="Tambah Dokumen Demo" onClose={onClose}><form onSubmit={onSubmit} className="space-y-4"><TextField label="Nama dokumen" name="title" required/><TextField label="Kategori" name="category" required/><TextField label="Deskripsi" name="description"/><label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">File (disimpan di memori browser saja)</span><input name="file" type="file" className="w-full rounded-lg border border-slate-200 p-2 text-sm"/></label><ModalActions onClose={onClose} submitLabel="Tambah demo"/></form></Modal>;
+  return (
+    <Modal title="Tambah Dokumen Demo" onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <TextField label="Nama dokumen" name="title" required />
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium text-slate-700">Kategori *</span>
+          <select name="category" required defaultValue="" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            <option value="" disabled>Pilih kategori dokumen</option>
+            {documentCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+        </label>
+        <TextField label="Deskripsi" name="description" />
+        <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">File (disimpan di memori browser saja)</span><input name="file" type="file" className="w-full rounded-lg border border-slate-200 p-2 text-sm"/></label>
+        <ModalActions onClose={onClose} submitLabel="Tambah demo" />
+      </form>
+    </Modal>
+  );
 }
 
 function TextField({ label, name, type = "text", required = false }: { label: string; name: string; type?: string; required?: boolean }) {
