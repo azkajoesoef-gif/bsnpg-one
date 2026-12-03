@@ -359,6 +359,27 @@ function outputText(payload: unknown) {
   return "";
 }
 
+const demoRateBuckets = new Map<string, { startedAt: number; requests: number }>();
+const DEMO_RATE_WINDOW_MS = 5 * 60 * 1000;
+const DEMO_RATE_MAX_REQUESTS = 10;
+
+function allowDemoRequest(ipAddress: string) {
+  const now = Date.now();
+  const current = demoRateBuckets.get(ipAddress);
+  if (!current || now - current.startedAt >= DEMO_RATE_WINDOW_MS) {
+    demoRateBuckets.set(ipAddress, { startedAt: now, requests: 1 });
+    return true;
+  }
+  if (current.requests >= DEMO_RATE_MAX_REQUESTS) return false;
+  current.requests += 1;
+  if (demoRateBuckets.size > 2000) {
+    for (const [key, bucket] of demoRateBuckets) {
+      if (now - bucket.startedAt >= DEMO_RATE_WINDOW_MS) demoRateBuckets.delete(key);
+    }
+  }
+  return true;
+}
+
 export async function GET() {
   try {
     const claims = await getVerifiedClaims();
@@ -401,6 +422,16 @@ export async function POST(request: Request) {
     const claims = await getVerifiedClaims();
     if (!claims?.sub) return NextResponse.json({ error: "Sesi login berakhir. Masuk kembali." }, { status: 401 });
     const isDemoSession = claims.demo === true;
+    if (isDemoSession) {
+      const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+      const ipAddress = forwardedFor || request.headers.get("x-real-ip") || "demo-unknown-ip";
+      if (!allowDemoRequest(ipAddress)) {
+        return NextResponse.json(
+          { error: "Batas akun uji tercapai. Maksimal 10 pertanyaan setiap 5 menit per jaringan." },
+          { status: 429, headers: { "Retry-After": "300", "Cache-Control": "no-store" } }
+        );
+      }
+    }
     const db = isDemoSession ? null : await createClient();
 
     let body: { messages?: unknown };
@@ -437,7 +468,7 @@ export async function POST(request: Request) {
       : provider === "gemini"
         ? geminiApiKey
         : openRouterApiKey;
-    const webSearchEnabled = provider === "groq" && needsPublicWebSearch(latest.content);
+    const webSearchEnabled = !isDemoSession && provider === "groq" && needsPublicWebSearch(latest.content);
     if (isDemoSession && usesDatabase) {
       return NextResponse.json({
         reply: "Akun uji admin hanya menggunakan knowledge base BSNPG ONE dan data simulasi di browser. Akses ke database organisasi, identitas personel, laporan internal, dan dokumen Supabase sengaja tidak diberikan. Untuk analisis data riil, masuk menggunakan akun organisasi yang telah memiliki izin.",
