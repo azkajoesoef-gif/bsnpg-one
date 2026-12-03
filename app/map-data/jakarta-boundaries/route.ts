@@ -1,56 +1,108 @@
 import { NextResponse } from "next/server";
 
-const JAKARTA_BOUNDARY_URL =
-  "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_DESAKEL_AR/MapServer/0/query" +
-  "?where=WADMPR%20LIKE%20%27%25JAKARTA%25%27" +
-  "&outFields=WADMKD%2CWADMKC%2CWADMKK%2CWADMPR" +
-  "&returnGeometry=true&outSR=4326&f=geojson";
+const DKI_JAKARTA_BOUNDARY_URL =
+  "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" +
+  "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
+const GEOBOUNDARIES_SERIBU_URL =
+  "https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IDN/ADM2/geoBoundaries-IDN-ADM2_simplified.geojson";
+
+type GeoFeature = {
+  type?: string;
+  geometry?: unknown;
+  properties?: Record<string, unknown>;
+};
+
+type FeatureCollection = {
+  type?: string;
+  features?: GeoFeature[];
+  error?: { message?: string };
+};
+
+function adminName(feature: GeoFeature) {
+  return String(
+    feature.properties?.wadmkk ??
+    feature.properties?.WADMKK ??
+    feature.properties?.shapeName ??
+    "",
+  );
+}
 
 export async function GET() {
   try {
-    const upstream = await fetch(JAKARTA_BOUNDARY_URL, {
+    const upstream = await fetch(DKI_JAKARTA_BOUNDARY_URL, {
       headers: { Accept: "application/geo+json, application/json" },
       cache: "force-cache",
     });
 
     if (!upstream.ok) {
       return NextResponse.json(
-        { error: "Layanan geospasial BIG tidak dapat diakses.", upstreamStatus: upstream.status },
+        { error: "Portal GIS Pemerintah Provinsi DKI Jakarta tidak dapat diakses.", upstreamStatus: upstream.status },
         { status: 502, headers: { "Cache-Control": "no-store" } },
       );
     }
 
-    const collection = await upstream.json() as {
-      type?: string;
-      features?: Array<{ type?: string; geometry?: unknown; properties?: Record<string, unknown> }>;
-      exceededTransferLimit?: boolean;
-      error?: { message?: string };
-    };
-
+    const collection = await upstream.json() as FeatureCollection;
     if (collection.error || !Array.isArray(collection.features) || collection.features.length === 0) {
       return NextResponse.json(
-        { error: collection.error?.message ?? "Data batas administrasi Jakarta tidak tersedia." },
+        { error: collection.error?.message ?? "Data batas kelurahan DKI Jakarta tidak tersedia." },
         { status: 502, headers: { "Cache-Control": "no-store" } },
       );
     }
 
-    const jakartaCities = new Set(
-      collection.features
-        .map((feature) => String(feature.properties?.WADMKK ?? feature.properties?.wadmkk ?? "").toLocaleLowerCase("id-ID"))
+    // The DKI layer supplies detailed mainland kelurahan polygons but omits
+    // Kabupaten Administrasi Kepulauan Seribu. Add that ADM2 polygon from
+    // geoBoundaries (BPS / WFP / OCHA source metadata).
+    let islandSource = "geoBoundaries IDN ADM2";
+    try {
+      const islandResponse = await fetch(GEOBOUNDARIES_SERIBU_URL, {
+        headers: { Accept: "application/geo+json, application/json" },
+        cache: "force-cache",
+      });
+      if (islandResponse.ok) {
+        const islandCollection = await islandResponse.json() as FeatureCollection;
+        const islandFeatures = (islandCollection.features ?? [])
+          .filter((feature) => adminName(feature).toLocaleLowerCase("id-ID").includes("kepulauan seribu"))
+          .map((feature) => ({
+            ...feature,
+            properties: {
+              ...feature.properties,
+              WADMKK: adminName(feature),
+              WADMKC: "",
+              WADMKD: "",
+            },
+          }));
+        if (islandFeatures.length > 0) {
+          collection.features = [...collection.features, ...islandFeatures];
+        } else {
+          islandSource = "geoBoundaries Kepulauan Seribu tidak ditemukan";
+        }
+      } else {
+        islandSource = "geoBoundaries tidak tersedia (HTTP " + islandResponse.status + ")";
+      }
+    } catch {
+      islandSource = "geoBoundaries tidak dapat diakses";
+    }
+
+    const municipalities = [...new Set(
+      (collection.features ?? [])
+        .map((feature) => adminName(feature))
         .filter(Boolean),
-    );
+    )];
 
     return NextResponse.json(
       {
         ...collection,
-        source: "Badan Informasi Geospasial · RBI BATAS_DESAKEL_AR",
-        loadedMunicipalities: [...jakartaCities],
+        source: {
+          mainland: "Portal GIS Pemerintah Provinsi DKI Jakarta · Batas Administrasi Kelurahan",
+          kepulauanSeribu: islandSource,
+        },
+        loadedMunicipalities: municipalities,
       },
       { headers: { "Cache-Control": "private, max-age=3600" } },
     );
   } catch {
     return NextResponse.json(
-      { error: "Tidak berhasil mengambil batas administrasi dari layanan geospasial BIG." },
+      { error: "Tidak berhasil mengambil batas administrasi dari portal GIS Pemerintah Provinsi DKI Jakarta." },
       { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   }
