@@ -7,8 +7,9 @@ type AssistantContext = {
   capturedAt: string;
   source: string;
   metrics: Record<string, MetricValue>;
-  departments: { name: string; personnelCount: number }[];
+  departments: { name: string; personnelCount: number | null }[];
   personnel: { status: string | null; department: string | null }[];
+  personnelRecords: { available: boolean; note: string };
   activities: { title: string; category: string; activity_date: string | null; status: string | null }[];
   reports: { title: string; category: string; report_date: string; status: string | null }[];
   documents: { title: string; category: string }[];
@@ -62,12 +63,17 @@ async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promis
       documents: metric(documentsCount), trainings: metric(trainingsCount),
     },
     departments: departments.error ? [] : (departments.data ?? []).map((u) => ({
-      name: u.name, personnelCount: personnelByUnit.get(u.name) ?? 0,
+      name: u.name,
+      personnelCount: members.error ? null : (personnelByUnit.get(u.name) ?? 0),
     })),
     personnel: members.error ? [] : (members.data ?? []).map((p) => ({
       status: p.status,
       department: p.department_id ? unitName.get(p.department_id) ?? null : null,
     })),
+    personnelRecords: {
+      available: !members.error,
+      note: errorLabel(members.error),
+    },
     activities: activities.error ? [] : activities.data ?? [],
     reports: reports.error ? [] : reports.data ?? [],
     documents: documents.error ? [] : documents.data ?? [],
@@ -99,15 +105,25 @@ function dataAnswer(question: string, c: AssistantContext) {
   if (/saksi|tps|check.?in|penugasan|petugas lapangan/.test(q)) {
     return c.witnessPortal + "\n\nAgar pemantauan nyata berjalan, data saksi, penugasan per kecamatan/kelurahan/TPS, check-in, dan laporan lapangan harus disimpan pada tabel operasional, bukan hanya simulasi browser.";
   }
+  if (/ketua|ketua umum|pimpinan|kepala bsnpg|siapa.*(?:memimpin|pemimpin)/.test(q)) {
+    if (!c.personnelRecords.available) {
+      return "Saya belum dapat memverifikasi nama pimpinan BSNPG dari database. Akses ke daftar personel dibatasi oleh kebijakan akun (" + c.personnelRecords.note + "). Ini tidak berarti jabatan tersebut kosong. Minta administrator memeriksa izin baca tabel members dan data jabatan pimpinan.";
+    }
+    return "Nama Ketua/pimpinan BSNPG belum tersedia dalam konteks yang diberikan kepada AI. Untuk menjaga privasi, snapshot saat ini hanya memuat status dan hubungan unit; nama serta jabatan individu tidak dikirim ke model. Ini bukan bukti bahwa BSNPG tidak memiliki ketua. Data pimpinan perlu dimasukkan ke direktori kepengurusan yang dapat dibaca akun ini.";
+  }
   if (/personel|pengurus|anggota|pegawai/.test(q)) {
-    if (!c.metrics.personnel.available) return "Data personel belum bisa dibaca: " + c.metrics.personnel.note;
+    if (!c.metrics.personnel.available) return "Metrik personel belum dapat dibaca: " + c.metrics.personnel.note;
+    if (!c.personnelRecords.available) {
+      return metricText(c, "personnel", "Total personel yang terhitung") + "\n\nNamun daftar personel dan distribusinya tidak dapat dibaca karena: " + c.personnelRecords.note + ". Angka per unit tidak akan ditampilkan sebagai nol karena datanya belum dapat diverifikasi.";
+    }
     const byStatus = distribution(c.personnel);
-    const byDepartment = c.departments.map((unit) => "- " + unit.name + ": " + unit.personnelCount + " personel").join("\n");
-    return metricText(c, "personnel", "Total personel") + "\nDistribusi status: " + byStatus + "\n\nDistribusi per unit:\n" + (byDepartment || "Belum ada rincian unit.") + "\n\nIdentitas, nama, posisi individual, nomor telepon, dan email tidak dikirim ke model AI.";
+    const byDepartment = c.departments.map((unit) => "- " + unit.name + ": " + (unit.personnelCount === null ? "belum dapat diverifikasi" : unit.personnelCount + " personel")).join("\n");
+    return metricText(c, "personnel", "Total personel") + "\nDistribusi status: " + byStatus + "\n\nDistribusi per unit:\n" + (byDepartment || "Belum ada rincian unit.") + "\n\nNama, jabatan individual, nomor telepon, dan email tidak dikirim ke model AI.";
   }
   if (/organisasi|struktur|unit|biro|departemen/.test(q)) {
-    const list = c.departments.map((u) => "- " + u.name + ": " + u.personnelCount + " personel terhubung").join("\n");
-    return metricText(c, "departments", "Unit organisasi") + "\n" + metricText(c, "personnel", "Total personel") + "\n\n" + (list || "Belum ada rincian unit yang dapat dibaca.") + "\n\nJumlah penempatan dihitung berdasarkan department_id yang cocok dengan daftar unit.";
+    const list = c.departments.map((u) => "- " + u.name + ": " + (u.personnelCount === null ? "jumlah personel belum dapat diverifikasi" : u.personnelCount + " personel terhubung")).join("\n");
+    const detailStatus = c.personnelRecords.available ? "Jumlah dihitung dari relasi department_id yang cocok dengan daftar unit." : "Daftar anggota tidak dapat dibaca oleh akun ini (" + c.personnelRecords.note + "); angka per unit tidak disamakan dengan nol.";
+    return metricText(c, "departments", "Unit organisasi") + "\n" + metricText(c, "personnel", "Total personel") + "\n\n" + (list || "Belum ada rincian unit yang dapat dibaca.") + "\n\n" + detailStatus;
   }
   if (/kegiatan|aktivitas|agenda/.test(q)) {
     const list = c.activities.slice(0, 10).map((a) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi")).join("\n");
@@ -214,10 +230,13 @@ export async function POST(request: Request) {
     const instructions = [
       "Anda adalah BSNPG AI Assistant, asisten operasional internal BSNPG ONE DKI Jakarta.",
       "Jawab dalam Bahasa Indonesia yang profesional, jelas, dan praktis.",
-      "Gunakan snapshot yang diberikan sebagai sumber fakta. Jangan mengarang angka, nama, status, struktur, kecamatan, kelurahan, TPS, atau temuan.",
-      "Jika sumber tidak tersedia atau dibatasi RLS, katakan secara eksplisit. Jangan menyamakan data tak tersedia dengan nol.",
-      "Portal Saksi masih menggunakan simulasi lokal browser, bukan data saksi/TPS resmi.",
-      "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Gunakan nama/posisi hanya seperlunya untuk administrasi.",
+      "Untuk fakta internal BSNPG ONE, gunakan hanya snapshot database yang diberikan. Jangan mengarang angka, nama, jabatan, status, struktur, kecamatan, kelurahan, TPS, atau temuan.",
+      "Jika fakta internal tidak ada di snapshot atau dibatasi RLS, katakan dengan jelas apa yang belum dapat dibaca. Jangan menyamakan data tidak tersedia dengan nol atau menyimpulkan jabatan kosong.",
+      "Snapshot personel saat ini sengaja tidak menyertakan nama dan jabatan individu untuk privasi. Jangan menebak nama Ketua atau pimpinan dari pengetahuan umum.",
+      "Untuk pertanyaan umum di luar data internal (definisi, penjelasan konsep, penulisan, ide, dan pengetahuan umum), jawab dengan pengetahuan model secara wajar. Bedakan pengetahuan umum dari fakta database, dan jangan mengaku melakukan pencarian web langsung.",
+      "Untuk fakta publik yang sangat terkini atau yang belum pasti, jelaskan bahwa jawaban belum diverifikasi dengan sumber live dan minta sumber resmi bila perlu.",
+      "Portal Saksi masih menggunakan simulasi lokal browser, bukan data saksi, penugasan TPS, atau check-in resmi.",
+      "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengirim atau mengulang informasi kontak.",
       "Anda hanya membaca dan menganalisis. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
       "Pisahkan fakta dari saran operasional. Jangan mengklaim sebagai juru bicara resmi partai.",
     ].join("\n");
@@ -232,7 +251,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: instructions + "\n\nSNAPSHOT DATA TERKINI (metadata terbatas, tanpa identitas personel):\n" + JSON.stringify(context) },
+          { role: "system", content: instructions + "\n\nSNAPSHOT DATA TERKINI (nama, jabatan individu, nomor kontak, dan email personel tidak disertakan):\n" + JSON.stringify(context) },
           ...messages,
         ],
         temperature: 0.4,
@@ -269,7 +288,7 @@ export async function POST(request: Request) {
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
       reply, engine: "generative", model,
-      sourceNote: "OpenRouter menggunakan metadata Supabase terbatas yang dapat dibaca akun ini; identitas personal tidak dikirim.",
+      sourceNote: "OpenRouter menjawab menggunakan snapshot Supabase terbatas dan pengetahuan umum model; identitas serta kontak personel tidak dikirim.",
       contextUpdatedAt: context.capturedAt,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
