@@ -5,6 +5,7 @@ import Link from "next/link";
 import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, type DemoFieldReport } from "@/lib/demo-dataset";
 import { reportCategories, priorityStyles } from "@/lib/master-data";
 import { Button, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
+import { JakartaOperationalMap } from "@/app/jakarta-operational-map";
 
 type ViewMode = "pengelola" | "saksi";
 type WitnessStatus = "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
@@ -88,11 +89,16 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     const matchesCity = !cityFilter || witness.city === cityFilter;
     return matchesQuery && matchesStatus && matchesCity;
   }), [witnesses, search, statusFilter, cityFilter]);
-  const citySummary = useMemo(() => cities.map((city) => ({
-    city,
-    total: witnesses.filter((witness) => witness.city === city).length,
-    active: witnesses.filter((witness) => witness.city === city && witness.status === "Aktif di TPS").length,
-  })), [witnesses]);
+  const citySummary = useMemo(() => cities.map((city) => {
+    const cityWitnesses = witnesses.filter((witness) => witness.city === city);
+    const cityWitnessIds = new Set(cityWitnesses.map((witness) => witness.id));
+    return {
+      city,
+      total: cityWitnesses.length,
+      active: cityWitnesses.filter((witness) => witness.status === "Aktif di TPS").length,
+      openReports: reports.filter((report) => cityWitnessIds.has(report.witnessId) && report.status !== "Selesai").length,
+    };
+  }), [witnesses, reports]);
 
   function updateWitness(witnessId: string, patch: Partial<Witness>) {
     setWitnesses((current) => current.map((witness) => witness.id === witnessId ? { ...witness, ...patch } : witness));
@@ -301,44 +307,67 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
               <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
   <Panel>
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
-      <div><Eyebrow>Peta operasional</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Peta operasi DKI Jakarta</h2><p className="mt-1 text-xs text-slate-500">Pilih wilayah untuk memfilter direktori saksi.</p></div>
-      <span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">PETA GEOGRAFIS · OPENSTREETMAP</span>
+      <div>
+        <Eyebrow>Peta operasional</Eyebrow>
+        <h2 className="mt-1 text-lg font-bold text-[#10213d]">Wilayah operasi DKI Jakarta</h2>
+        <p className="mt-1 text-xs text-slate-500">Pilih bidang wilayah pada peta untuk menyaring direktori saksi dan melihat rekapnya.</p>
+      </div>
+      <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[9px] font-extrabold tracking-widest text-amber-800">DATA DEMONSTRASI</span>
     </div>
     <div className="p-4 sm:p-5">
-      <div className="jakarta-map-frame">
-        <div className="jakarta-map-heading">
-          <span className="jakarta-map-kicker">PETA GEOGRAFIS · OPENSTREETMAP</span>
-          <a href="https://www.openstreetmap.org/?#map=12/-6.205/106.827" target="_blank" rel="noreferrer">
-            Buka peta penuh ↗
-          </a>
-        </div>
-        <div className="jakarta-map-canvas">
-          <iframe
-            title="Peta geografis Jakarta dari OpenStreetMap"
-            src="https://www.openstreetmap.org/export/embed.html?bbox=106.60%2C-6.40%2C107.02%2C-5.92&layer=mapnik"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
+      <div className="jakarta-ops-layout">
+        <div className="jakarta-ops-map-column">
+          <JakartaOperationalMap
+            citySummary={citySummary}
+            selectedCity={cityFilter}
+            onSelectCity={(city) => setCityFilter((current) => current === city ? "" : city)}
           />
+          <p className="mt-3 text-[10px] leading-5 text-slate-500">
+            Klik wilayah pada peta atau daftar di samping. Daftar saksi di bawah akan mengikuti pilihan tersebut.
+          </p>
         </div>
-        <div className="jakarta-map-caption">
-          <span>Basemap geografis dengan jaringan jalan, kawasan, sungai, dan garis pantai.</span>
-          <span>Belum menampilkan titik TPS atau koordinat saksi.</span>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] leading-5 text-slate-500">Peta dasar menampilkan geografi Jakarta. Filter wilayah menyaring direktori; titik TPS dan koordinat saksi belum tersedia pada dataset demo.</p>
-        <button type="button" onClick={() => setCityFilter("")} disabled={!cityFilter} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">{cityFilter ? "Hapus filter: " + cityFilter : "Semua wilayah"}</button>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {citySummary.map((item) => (
-          <button key={item.city} type="button" onClick={() => setCityFilter((current) => current === item.city ? "" : item.city)} className={"dkimap-region-chip" + (cityFilter === item.city ? " is-selected" : "")}>
-            <span><strong>{item.city}</strong><small>{item.active} aktif · {item.total} saksi</small></span>
-            <span aria-hidden="true">↗</span>
+        <aside className="jakarta-ops-region-panel" aria-label="Ringkasan data per wilayah">
+          <div className="jakarta-ops-region-heading">
+            <strong>Rekap wilayah</strong>
+            <span>{cityFilter ? "1 wilayah dipilih" : "6 wilayah administrasi"}</span>
+          </div>
+          {citySummary.map((item, index) => {
+            const selected = cityFilter === item.city;
+            return (
+              <button
+                key={item.city}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCityFilter((current) => current === item.city ? "" : item.city)}
+                className={"jakarta-ops-region-row" + (selected ? " is-selected" : "")}
+              >
+                <span className="jakarta-ops-region-index">{String(index + 1).padStart(2, "0")}</span>
+                <span className="jakarta-ops-region-main">
+                  <strong>{item.city}</strong>
+                  <small>{item.total} saksi · {item.active} aktif</small>
+                  <small>{item.openReports} laporan belum selesai</small>
+                </span>
+                <span className="jakarta-ops-region-total">{item.total}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="jakarta-ops-reset"
+            onClick={() => setCityFilter("")}
+            disabled={!cityFilter}
+          >
+            Tampilkan seluruh wilayah
           </button>
-        ))}
+          <p className="jakarta-ops-region-note">
+            Angka berasal dari dataset simulasi lokal, bukan data lapangan aktual.
+          </p>
+        </aside>
       </div>
     </div>
-    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] text-slate-400 sm:px-5">Data berasal dari dataset simulasi lokal pada browser ini.</div>
+    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] leading-5 text-slate-500 sm:px-5">
+      Batas administrasi: Badan Informasi Geospasial (BIG). Basemap: © OpenStreetMap contributors. Titik saksi/TPS belum ditampilkan karena dataset belum memiliki koordinat tervalidasi.
+    </div>
   </Panel>
   <Panel>
     <div className="border-b border-slate-100 p-4 sm:p-5"><Eyebrow>Operational readiness</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Kesiapan operasional</h2><p className="mt-1 text-xs text-slate-500">Indikator yang dihitung dari data saksi demo.</p></div>
