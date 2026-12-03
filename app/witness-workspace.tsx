@@ -304,7 +304,9 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
                    </div>
                  </Panel>
                </section>
-               <section className="grid gap-3 md:grid-cols-3">
+              </section>
+
+              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                  <Panel className="p-4"><Eyebrow>Control center</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Audit trail</h3><p className="mt-1 text-xs leading-5 text-slate-500">Perubahan status saksi dan laporan demo dapat diuji dalam sesi browser ini.</p><span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Local activity state</span></Panel>
                  <Panel className="p-4"><Eyebrow>Data integrity</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Validasi tindak lanjut</h3><p className="mt-1 text-xs leading-5 text-slate-500">Pastikan setiap status dan laporan memiliki konteks serta waktu yang jelas.</p><span className="mt-3 inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">Workflow guidance</span></Panel>
                  <Panel className="p-4"><Eyebrow>System health</Eyebrow><h3 className="mt-2 text-sm font-bold text-[#10213d]">Mode simulasi aktif</h3><p className="mt-1 text-xs leading-5 text-slate-500">Perubahan saksi dan laporan disimpan pada localStorage browser, bukan Supabase.</p><span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">DEMO · NOT LIVE DATA</span></Panel>
@@ -315,7 +317,6 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
                   <div className="divide-y divide-slate-100">{reports.slice(0, 4).map((report) => <ReportItem key={report.id} report={report} witness={witnesses.find((w) => w.id === report.witnessId)} onStatus={(status) => setReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item))}/>)}</div>
                   <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3"><span className="text-[10px] text-slate-400">{openReports} laporan belum selesai</span><button type="button" onClick={downloadDemoReport} className="text-xs font-bold text-[#9b7714] hover:underline">Ekspor CSV ↗</button></div>
                 </Panel>
-              </section>
 
               <Panel>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5"><div><Eyebrow>Witness registry</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Manajemen Saksi</h2><p className="mt-1 text-xs text-slate-500">Daftar simulasi pendaftar, verifikasi, dan penempatan TPS.</p></div><button type="button" onClick={() => { setShowWitnessForm(true); setError(""); }} className="rounded-xl bg-[#10213d] px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#1b355d]">＋ Tambah Pendaftar</button></div>
