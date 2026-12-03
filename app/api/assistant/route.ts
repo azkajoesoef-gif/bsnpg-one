@@ -238,13 +238,27 @@ export async function GET() {
     const db = await createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
-    const active = Boolean(process.env.OPENROUTER_API_KEY);
+    const provider = process.env.GROQ_API_KEY
+      ? "groq"
+      : process.env.OPENROUTER_API_KEY
+        ? "openrouter"
+        : "data";
+    const active = provider !== "data";
+    const model = provider === "groq"
+      ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
+      : provider === "openrouter"
+        ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free")
+        : null;
     return NextResponse.json({
       authenticated: true,
       engine: active ? "generative" : "data",
-      provider: active ? "openrouter" : "data",
-      model: active ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free") : null,
-      message: active ? "OpenRouter AI tersedia." : "Asisten Data aktif; OpenRouter belum dikonfigurasi.",
+      provider,
+      model,
+      message: provider === "groq"
+        ? "Groq GPT-OSS tersedia."
+        : provider === "openrouter"
+          ? "OpenRouter tersedia sebagai fallback."
+          : "Asisten Data aktif; API AI belum dikonfigurasi.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Status AI Assistant tidak dapat diperiksa." }, { status: 500 });
@@ -267,15 +281,18 @@ export async function POST(request: Request) {
       Boolean(item && typeof item === "object" &&
         ((item as ChatMessage).role === "user" || (item as ChatMessage).role === "assistant") &&
         typeof (item as ChatMessage).content === "string")
-    ).slice(-10).map((item) => ({
+    ).slice(-8).map((item) => ({
       role: item.role,
-      content: item.content.trim().slice(0, 3000),
+      content: item.content.trim().slice(0, 1800),
     })).filter((item) => item.content.length > 0);
 
     const latest = [...messages].reverse().find((item) => item.role === "user");
     if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
 
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const groqApiKey = process.env.GROQ_API_KEY;
+    const openRouterApiKey = process.env.OPENROUTER_API_KEY;
+    const provider = groqApiKey ? "groq" : openRouterApiKey ? "openrouter" : "data";
+    const apiKey = groqApiKey || openRouterApiKey;
     const usesDatabase = needsLiveDatabaseData(latest.content);
     const context = usesDatabase ? await loadContext(db) : null;
     if (!apiKey) {
@@ -290,59 +307,116 @@ export async function POST(request: Request) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    const model = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
-    const baseUrl = "https://openrouter.ai/api/v1";
+    const isGroq = provider === "groq";
+    const model = isGroq
+      ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
+      : (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free");
+    const baseUrl = isGroq
+      ? "https://api.groq.com/openai/v1"
+      : "https://openrouter.ai/api/v1";
     const instructions = buildAssistantInstructions(context);
+    const compactContext = context ? {
+      ...context,
+      departments: context.departments.slice(0, 40),
+      personnel: context.personnel.slice(0, 160),
+      activities: context.activities.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+        activity_date: item.activity_date, status: item.status,
+      })),
+      reports: context.reports.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+        report_date: item.report_date, status: item.status,
+      })),
+      documents: context.documents.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+      })),
+    } : null;
+    const prompt = compactContext
+      ? instructions + "\\n\\nSNAPSHOT OPERASIONAL (dibatasi untuk menjaga privasi dan kuota model):\\n" + JSON.stringify(compactContext)
+      : instructions;
     const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + apiKey,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://bsnpg-one-production.up.railway.app",
-        "X-Title": "BSNPG ONE",
+        ...(isGroq ? {} : {
+          "HTTP-Referer": "https://bsnpg-one-production.up.railway.app",
+          "X-Title": "BSNPG ONE",
+        }),
       },
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: instructions },
+          { role: "system", content: prompt },
           ...messages,
         ],
-        temperature: 0.3,
-        max_tokens: 1100,
+        temperature: 0.5,
+        ...(isGroq
+          ? {
+              max_completion_tokens: 1200,
+              reasoning_effort: "medium",
+              reasoning_format: "hidden",
+            }
+          : { max_tokens: 1100 }),
         stream: false,
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(60000),
     });
     if (!response.ok) {
       const failurePayload: unknown = await response.json().catch(() => null);
       const failure = failurePayload && typeof failurePayload === "object"
-        ? failurePayload as { error?: { code?: string; type?: string } }
+        ? failurePayload as { error?: { code?: string; type?: string; message?: string } }
         : null;
       const code = failure?.error?.code || failure?.error?.type;
       if (response.status === 401 || code === "invalid_api_key") {
-        return NextResponse.json({ error: "OPENROUTER_API_KEY tidak valid. Periksa key di Railway Variables." }, { status: 503 });
+        return NextResponse.json({
+          error: isGroq
+            ? "GROQ_API_KEY tidak valid. Periksa key di Railway Variables."
+            : "OPENROUTER_API_KEY tidak valid. Periksa key di Railway Variables.",
+        }, { status: 503 });
       }
       if (response.status === 402) {
-        return NextResponse.json({ error: "OpenRouter meminta kredit atau model yang dipilih bukan varian gratis. Pastikan model menggunakan openrouter/free atau akhiran :free." }, { status: 503 });
+        return NextResponse.json({
+          error: isGroq
+            ? "Groq menolak permintaan akun ini. Pastikan akun masih berada di Free Plan dan bukan penggunaan Developer berbayar."
+            : "OpenRouter meminta kredit atau model yang dipilih bukan varian gratis.",
+        }, { status: 503 });
       }
       if (response.status === 403) {
-        return NextResponse.json({ error: "OpenRouter menolak permintaan. Periksa status API key dan akses model." }, { status: 503 });
+        return NextResponse.json({
+          error: isGroq
+            ? "Groq menolak akses model. Periksa akses akun dan nama model GPT-OSS."
+            : "OpenRouter menolak permintaan. Periksa status API key dan akses model.",
+        }, { status: 503 });
       }
       if (response.status === 429) {
-        return NextResponse.json({ error: "Batas penggunaan model gratis OpenRouter tercapai. Coba lagi nanti." }, { status: 503 });
+        const retryAfter = response.headers.get("retry-after");
+        const retryMessage = retryAfter
+          ? " Coba lagi dalam " + retryAfter + " detik."
+          : " Periksa batas permintaan/token pada dashboard provider.";
+        return NextResponse.json({
+          error: isGroq
+            ? "Batas Free Plan Groq tercapai." + retryMessage
+            : "Batas penggunaan model gratis OpenRouter tercapai." + retryMessage,
+        }, { status: 429 });
       }
-      return NextResponse.json({ error: "Layanan model AI gagal merespons. Coba lagi." }, { status: 502 });
+      const providerName = isGroq ? "Groq" : "OpenRouter";
+      return NextResponse.json({
+        error: providerName + " gagal memproses permintaan. Coba lagi atau periksa log provider.",
+      }, { status: 502 });
     }
 
     const result = await response.json();
     const reply = outputText(result);
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
-      reply, engine: "generative", model,
+      reply, engine: "generative", provider, model,
       sourceNote: context
-        ? "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
-        : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum.",
+        ? (isGroq ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
+                  : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
+        : (isGroq ? "Groq GPT-OSS menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."
+                  : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."),
       contextUpdatedAt: context?.capturedAt ?? null,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
