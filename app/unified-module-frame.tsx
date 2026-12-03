@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { BSNPGLogo } from "@/components/bsnpg-logo";
-
+import { signOut } from "@/app/actions/auth";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -19,31 +20,121 @@ const items: { id: UnifiedModule | "command-center" | "portal-saksi"; label: str
   { id: "ai-assistant", label: "AI Assistant", href: "/ai-assistant", icon: "✦" },
 ];
 
-export function UnifiedModuleFrame({ email, activeModule, children, demoMode = false }: { email: string; activeModule: UnifiedModule; children: ReactNode; demoMode?: boolean }) {
+export function UnifiedModuleFrame({
+  email,
+  activeModule,
+  children,
+  demoMode = false,
+}: {
+  email: string;
+  activeModule: UnifiedModule;
+  children: ReactNode;
+  demoMode?: boolean;
+}) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const isAssistant = activeModule === "ai-assistant";
+
+  const navLink = (item: (typeof items)[number], mobile = false) => {
+    const active = item.id === activeModule;
+    return (
+      <Link
+        key={item.id}
+        href={item.href}
+        title={sidebarCollapsed && !mobile ? item.label : undefined}
+        aria-current={active ? "page" : undefined}
+        onClick={() => setDrawerOpen(false)}
+        className={
+          "flex w-full items-center rounded-xl text-sm font-semibold transition " +
+          (sidebarCollapsed && !mobile ? "justify-center px-2 py-3" : "gap-3 px-3 py-3") +
+          (active
+            ? " bg-[#10213d] text-white shadow-sm"
+            : " text-slate-600 hover:bg-white hover:text-[#10213d]")
+        }
+      >
+        <span className="w-6 shrink-0 text-center text-base" aria-hidden="true">{item.icon}</span>
+        {(!sidebarCollapsed || mobile) && <span className="min-w-0 flex-1">{item.label}</span>}
+        {item.id === "ai-assistant" && (!sidebarCollapsed || mobile) && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span>
+        )}
+      </Link>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-[#f4f6fb] text-slate-800">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 md:px-7">
-          <Link href="/" className="flex min-w-0 items-center gap-3">
-            <BSNPGLogo size={44} priority />
-            <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></span><span className="block text-[10px] font-medium tracking-wide text-slate-400">WITNESS OPERATIONS PLATFORM</span></span>
+        <div className="mx-auto flex max-w-[1680px] items-center gap-3 px-3 py-3 sm:px-4 md:px-7">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Buka navigasi"
+            aria-expanded={drawerOpen}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-lg text-[#10213d] hover:bg-slate-50 md:hidden"
+          >
+            ☰
+          </button>
+          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <BSNPGLogo size={42} priority />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></span>
+              <span className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">WITNESS OPERATIONS PLATFORM</span>
+            </span>
           </Link>
-          <div className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className={"h-1.5 w-1.5 rounded-full " + (isAssistant ? "bg-indigo-500" : "bg-emerald-500")} />{demoMode ? "MODE UJI" : isAssistant ? "AI ASSISTANT" : "MODE TERINTEGRASI"}</div>
-          <div className="flex min-w-0 items-center gap-2"><span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span><Link href="/" className="shrink-0 rounded-lg bg-[#10213d] px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#1b355d] sm:text-xs">← Command Center</Link></div>
+          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex">
+            <span className={"h-1.5 w-1.5 rounded-full " + (isAssistant ? "bg-indigo-500" : "bg-emerald-500")} />
+            {demoMode ? "MODE UJI" : isAssistant ? "AI ASSISTANT" : "MODE TERINTEGRASI"}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span>
+            <form action={signOut}>
+              <button type="submit" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Keluar</button>
+            </form>
+          </div>
         </div>
       </header>
-      <div className="mx-auto max-w-[1600px] px-4 pb-5 pt-4 md:px-7 md:pb-7 md:pt-5">
-        <nav aria-label="Navigasi utama" className="mb-4 flex gap-2 overflow-x-auto pb-1 md:hidden">
-          {items.map(item => { const active=item.id===activeModule; return <Link key={item.id} href={item.href} aria-current={active?"page":undefined} className={"flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition "+(active?"bg-[#10213d] text-white shadow-sm":"border border-slate-200 bg-white text-slate-600")}><span>{item.icon}</span>{item.label}</Link>; })}
-        </nav>
-        <div className="grid gap-5 md:grid-cols-[236px_minmax(0,1fr)] md:gap-5">
-          <aside className="hidden md:block"><div className="sticky top-[88px] space-y-5">
-            <section className="rounded-2xl bg-[#10213d] p-4 text-white shadow-xl shadow-slate-900/10"><div className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat Komando</div><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Platform terintegrasi</div></section>
-            <nav aria-label="Menu modul" className="space-y-1">{items.map((item,index)=>{const active=item.id===activeModule;const separated=index===2||index===8;return <div key={item.id}>{separated&&<div className="my-3 border-t border-slate-200"/>}<Link href={item.href} aria-current={active?"page":undefined} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition "+(active?"bg-[#10213d] text-white shadow-md":"text-slate-500 hover:bg-white hover:text-slate-800")}><span className="w-5 shrink-0 text-center">{item.icon}</span><span>{item.label}</span></Link></div>;})}</nav>
-            <section className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div><p className="mt-2 text-xs leading-5 text-slate-500">Modul dikelola dalam satu portal BSNPG ONE. Data dan tindakan mengikuti sumber data serta hak akses akun yang sedang aktif.</p></section>
-          </div></aside>
-          <section className="unified-module-content min-w-0 space-y-5">{demoMode && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"><span><strong>AKUN UJI ·</strong> Data contoh dan simulasi lokal. Database produksi tidak diakses.</span><span className="rounded-full bg-white/80 px-2.5 py-1 font-bold">READ ONLY</span></div>}{children}</section>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/45 backdrop-blur-[2px]" />
+          <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto bg-[#f4f6fb] p-4 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5"><BSNPGLogo size={38}/><div><p className="text-sm font-extrabold text-[#10213d]">BSNPG ONE</p><p className="text-[9px] text-slate-400">NAVIGASI UTAMA</p></div></div>
+              <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg">×</button>
+            </div>
+            <nav aria-label="Navigasi utama mobile" className="space-y-1">
+              {items.map((item,index) => <div key={item.id}>{(index===2||index===8)&&<div className="my-3 border-t border-slate-200"/>}{navLink(item,true)}</div>)}
+            </nav>
+            <div className="mt-auto pt-6"><div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-500">Satu portal BSNPG ONE. Data dan tindakan mengikuti sumber data serta hak akses akun yang sedang aktif.</div></div>
+          </aside>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-[1680px] px-3 pb-5 pt-3 sm:px-4 md:px-7 md:pb-7 md:pt-5">
+        <div className={"grid min-w-0 gap-4 md:gap-5 " + (sidebarCollapsed ? "md:grid-cols-[76px_minmax(0,1fr)]" : "md:grid-cols-[236px_minmax(0,1fr)]")}>
+          <aside className="hidden min-w-0 md:block">
+            <div className="sticky top-[88px] space-y-4">
+              <section className={"rounded-2xl bg-[#10213d] text-white shadow-xl shadow-slate-900/10 " + (sidebarCollapsed ? "p-2.5" : "p-4")}>
+                <div className={"flex items-center " + (sidebarCollapsed ? "justify-center" : "justify-between gap-2")}>
+                  {!sidebarCollapsed && <span className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat Komando</span>}
+                  <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Perluas sidebar" : "Lipat sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Perluas sidebar" : "Lipat sidebar"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-white/80 transition hover:bg-white/10 hover:text-white">{sidebarCollapsed ? "›" : "‹"}</button>
+                </div>
+                {!sidebarCollapsed && <><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Platform terintegrasi</div></>}
+              </section>
+              <nav aria-label="Menu modul desktop" className="space-y-1">
+                {items.map((item,index) => {
+                  const active=item.id===activeModule;
+                  const separated=index===2||index===8;
+                  return <div key={item.id}>{separated&&<div className="my-3 border-t border-slate-200"/>}{navLink(item)}</div>;
+                })}
+              </nav>
+              {!sidebarCollapsed && <section className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div><p className="mt-2 text-xs leading-5 text-slate-500">Modul dikelola dalam satu portal BSNPG ONE. Data dan tindakan mengikuti sumber data serta hak akses akun yang sedang aktif.</p></section>}
+            </div>
+          </aside>
+          <section className="unified-module-content min-w-0 space-y-4 sm:space-y-5">
+            {demoMode && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-950 sm:px-4"><span><strong>AKUN UJI ·</strong> Data contoh dan simulasi lokal. Database produksi tidak diakses.</span><span className="rounded-full bg-white/80 px-2.5 py-1 font-bold">READ ONLY</span></div>}
+            {children}
+          </section>
         </div>
       </div>
     </div>
