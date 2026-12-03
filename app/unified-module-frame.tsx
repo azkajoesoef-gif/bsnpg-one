@@ -123,7 +123,6 @@ export function UnifiedModuleFrame({
               </section>
               <nav aria-label="Menu modul desktop" className="space-y-1">
                 {items.map((item,index) => {
-                  const active=item.id===activeModule;
                   const separated=index===2||index===8;
                   return <div key={item.id}>{separated&&<div className="my-3 border-t border-slate-200"/>}{navLink(item)}</div>;
                 })}
