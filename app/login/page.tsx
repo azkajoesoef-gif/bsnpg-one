@@ -1,5 +1,6 @@
 import { BSNPGLogo } from "@/components/bsnpg-logo";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getVerifiedClaims } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 import { isDemoLoginEnabled } from "@/lib/demo-auth";
@@ -7,6 +8,7 @@ import { isDemoLoginEnabled } from "@/lib/demo-auth";
 export const instant = false;
 
 export default async function LoginPage() {
+  await connection();
   const claims = await getVerifiedClaims();
   if (claims?.sub) redirect("/");
 
