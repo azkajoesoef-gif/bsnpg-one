@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { demoDepartments, demoPersonnelRecords } from "@/lib/prototype-data";
 import { InitialOrganizationSetup } from "./initial-organization-setup";
 import { OrganizationChart } from "./organization-chart";
+import { Button, EmptyState, MetricCard, PageHeader, SectionCard } from "@/components/ui";
 
 type Member = {
   id: string;
@@ -507,234 +508,155 @@ export function OrganizationManager() {
     return null;
   }
 
+  const unitsUnavailable = !loading && departmentsUnavailable;
+  const metricValue = (value: number, unavailable = false) =>
+    loading ? "…" : unavailable ? "—" : value.toLocaleString("id-ID");
+  const unitsWithMembers = departments.filter((department) => (memberCounts.get(department.id) ?? 0) > 0).length;
+  const childUnitCount = departments.filter((department) => Boolean(department.parent_id)).length;
+
   return (
     <div className="space-y-5">
-      <div className="space-y-5">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="mb-2 text-sm text-slate-500">People &amp; Organization</p>
-              <h1 className="text-3xl font-bold tracking-tight">Organization Management</h1>
-              <p className="mt-2 text-sm text-slate-500">
-                Manage organization units and personnel assignments.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">Organization units</p>
-                <p className="text-xl font-bold text-[#101c35]">
-                  {loading
-                    ? "…"
-                    : departmentsUnavailable
-                      ? "—"
-                      : (departmentTotal ?? departments.length).toLocaleString("id-ID")}
-                </p>
+      <PageHeader
+        eyebrow="MANAJEMEN · TATA KELOLA"
+        title="Organisasi"
+        description="Kelola unit kerja, hubungan hierarki, pimpinan unit, dan penempatan personel."
+        actions={activeView === "table" ? <Button onClick={openCreateForm}>＋ Tambah unit</Button> : undefined}
+      />
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <MetricCard label="Unit organisasi" value={metricValue(departmentTotal ?? departments.length, departmentsUnavailable)} detail="Unit yang dapat diakses" tone="navy" />
+        <MetricCard label="Total personel" value={metricValue(memberTotal ?? members.length, membersUnavailable)} detail="Data anggota yang dapat diakses" tone="blue" />
+        <MetricCard label="Unit beranggota" value={metricValue(unitsWithMembers, membersUnavailable)} detail="Memiliki penempatan personel" tone="green" />
+        <MetricCard label="Unit turunan" value={metricValue(childUnitCount, !availableColumns.has("parent_id"))} detail={availableColumns.has("parent_id") ? "Memiliki unit induk" : "Kolom hierarki belum tersedia"} tone="gold" />
+      </div>
+
+      <SectionCard className="p-1.5">
+        <div className="flex min-w-0 gap-1 overflow-x-auto" role="tablist" aria-label="Tampilan organisasi">
+          {([
+            ["table", "Daftar unit"],
+            ["chart", "Bagan organisasi"],
+            ["setup", "Inisialisasi struktur"],
+          ] as const).map(([view, label]) => (
+            <button
+              key={view}
+              type="button"
+              role="tab"
+              aria-selected={activeView === view}
+              onClick={() => setActiveView(view)}
+              className={[
+                "shrink-0 rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm",
+                activeView === view ? "bg-[#10213D] text-white shadow-sm" : "text-[#617086] hover:bg-[#F1F5F9] hover:text-[#17243A]",
+              ].join(" ")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </SectionCard>
+
+      {demoMode && (
+        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <strong>MODE UJI ·</strong> Unit dan personel contoh ditampilkan. Perubahan hanya tersimpan pada sesi browser ini, bukan Supabase.
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>
+      )}
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{loadError}</div>
+      )}
+      {unsupportedOptional.length > 0 && !loading && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Sebagian kolom opsional belum tersedia pada skema saat ini: {unsupportedOptional.map((column) => optionalColumnLabels[column]).join(", ")}.
+        </div>
+      )}
+
+      {activeView === "table" && (
+        <div className="space-y-4">
+          <SectionCard className="p-3 sm:p-4">
+            <label className="block">
+              <span className="sr-only">Cari unit organisasi</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Cari nama unit, deskripsi, pimpinan, atau personel…"
+                className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-2.5 text-sm text-[#17243A] outline-none transition placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]"
+              />
+            </label>
+            {search && (
+              <div className="mt-3 flex items-center justify-between border-t border-[#E3E8EF] pt-3">
+                <span className="text-xs text-[#617086]">{filteredDepartments.length.toLocaleString("id-ID")} unit ditemukan</span>
+                <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setPage(1); }}>Reset pencarian</Button>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">Personnel</p>
-                <p className="text-xl font-bold text-[#101c35]">
-                  {loading
-                    ? "…"
-                    : membersUnavailable
-                      ? "—"
-                      : (memberTotal ?? members.length).toLocaleString("id-ID")}
-                </p>
+            )}
+          </SectionCard>
+
+          <SectionCard>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E8EF] px-4 py-3.5 sm:px-5">
+              <div>
+                <h2 className="text-sm font-semibold text-[#17243A]">Daftar unit organisasi</h2>
+                <p className="mt-0.5 text-xs text-[#8995A6]">Hierarki dan penempatan ditampilkan berdasarkan data yang tersedia.</p>
               </div>
-              {activeView === "table" && (
-                <button
-                  type="button"
-                  onClick={openCreateForm}
-                  className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#1b2d50]"
-                >
-                  + Add Unit
-                </button>
-              )}
+              <span className="text-xs tabular-nums text-[#617086]">{loading ? "Memuat…" : unitsUnavailable ? "Data tidak tersedia" : `${filteredDepartments.length.toLocaleString("id-ID")} unit`}</span>
             </div>
-          </div>
 
-          <div className="mb-5 overflow-x-auto border-b border-slate-200">
-            <div className="flex min-w-max gap-1" role="tablist" aria-label="Organization views">
-              {[
-                ["table", "Table View"],
-                ["chart", "Organization Chart"],
-                ["setup", "Initial Organization Setup"],
-              ].map(([view, label]) => (
-                <button
-                  key={view}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeView === view}
-                  onClick={() => setActiveView(view as "table" | "chart" | "setup")}
-                  className={`border-b-2 px-4 py-3 text-sm font-medium transition ${
-                    activeView === view
-                      ? "border-[#f4c542] text-[#101c35]"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {demoMode && (
-            <div role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              <span className="font-semibold">MODE DEMO.</span> Unit/personel contoh ditampilkan karena database belum dapat dibaca. Perubahan hanya tersimpan di sesi browser ini, bukan Supabase.
-            </div>
-          )}
-          {notice && (
-            <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              {notice}
-            </div>
-          )}
-          {loadError && (
-            <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              {loadError}
-            </div>
-          )}
-          {unsupportedOptional.length > 0 && !loading && (
-            <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Optional organization fields unavailable in the current schema: {unsupportedOptional
-                .map((column) => optionalColumnLabels[column])
-                .join(", ")}.
-            </div>
-          )}
-
-          {activeView === "table" && (
-            <>
-              <div className="mb-5 border-y border-slate-200 bg-white px-4 py-4 md:px-5">
-                <label className="block max-w-xl">
-                  <span className="sr-only">Search organization units</span>
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(event) => {
-                      setSearch(event.target.value);
-                      setPage(1);
-                    }}
-                    placeholder="Search units, descriptions, heads or assigned personnel"
-                    className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#a67c00] focus:ring-2 focus:ring-[#f4c542]/25"
-                  />
-                </label>
-              </div>
-
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             {loading ? (
-              <div className="px-6 py-16 text-center text-sm text-slate-500">
-                Loading organization data…
-              </div>
-            ) : departmentsUnavailable ? (
-              <div className="px-6 py-16 text-center text-sm text-slate-600">
-                Organization units are unavailable. Resolve the access issue and reload the page.
-              </div>
+              <div className="px-6 py-16 text-center text-sm text-[#617086]">Memuat struktur organisasi…</div>
+            ) : unitsUnavailable ? (
+              <div className="p-4 sm:p-6"><EmptyState title="Data organisasi belum dapat dimuat" description="Periksa koneksi dan izin akses akun, lalu muat ulang halaman." /></div>
             ) : departments.length === 0 ? (
-              <div className="px-6 py-16 text-center">
-                <h2 className="font-semibold text-slate-800">No organization units yet</h2>
-                <p className="mt-2 text-sm text-slate-500">
-                  Create the first unit to begin building the organizational structure.
-                </p>
-                <button
-                  type="button"
-                  onClick={openCreateForm}
-                  className="mt-5 rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50]"
-                >
-                  + Add Unit
-                </button>
+              <div className="p-4 sm:p-6">
+                <EmptyState title="Belum ada unit organisasi" description="Buat unit pertama untuk mulai menyusun struktur organisasi." action={<Button size="sm" onClick={openCreateForm}>＋ Tambah unit</Button>} />
               </div>
             ) : filteredDepartments.length === 0 ? (
-              <div className="px-6 py-16 text-center text-sm text-slate-500">
-                No organization units match this search.
-              </div>
+              <div className="p-4 sm:p-6"><EmptyState title="Unit tidak ditemukan" description="Ubah kata kunci pencarian untuk melihat unit lainnya." /></div>
             ) : (
               <>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[980px] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[900px] text-left text-sm">
+                    <thead className="bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-[.12em] text-[#617086]">
                       <tr>
-                        <th className="px-5 py-3 font-semibold">Organization unit</th>
-                        <th className="px-5 py-3 font-semibold">Description</th>
-                        <th className="px-5 py-3 font-semibold">Parent unit</th>
-                        <th className="px-5 py-3 font-semibold">Unit head</th>
-                        <th className="px-5 py-3 font-semibold">Assigned personnel</th>
-                        <th className="px-5 py-3 font-semibold">Actions</th>
+                        <th className="px-5 py-3">Unit organisasi</th>
+                        <th className="px-4 py-3">Unit induk</th>
+                        <th className="px-4 py-3">Pimpinan unit</th>
+                        <th className="px-4 py-3">Personel</th>
+                        <th className="px-5 py-3 text-right">Tindakan</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#E3E8EF]">
                       {pageDepartments.map((department) => {
                         const depth = getDepth(department, departmentById);
-                        const assigned = members.filter(
-                          (member) => member.department_id === department.id
-                        );
-                        const head = department.head_member_id
-                          ? memberById.get(department.head_member_id)
-                          : undefined;
-                        const parent = department.parent_id
-                          ? departmentById.get(department.parent_id)
-                          : undefined;
-
+                        const assigned = members.filter((member) => member.department_id === department.id);
+                        const head = department.head_member_id ? memberById.get(department.head_member_id) : undefined;
+                        const parent = department.parent_id ? departmentById.get(department.parent_id) : undefined;
                         return (
-                          <tr key={department.id} className="align-top hover:bg-slate-50/70">
-                            <td className="px-5 py-4">
-                              <div
-                                className="flex items-center gap-2 font-semibold text-slate-800"
-                                style={{ paddingLeft: `${Math.min(depth, 5) * 18}px` }}
-                              >
-                                {depth > 0 && <span className="text-slate-300">└</span>}
-                                {department.name}
+                          <tr key={department.id} className="align-top transition-colors hover:bg-[#F8FAFC]">
+                            <td className="px-5 py-3.5">
+                              <div className="flex items-start gap-2" style={{ paddingLeft: `${Math.min(depth, 5) * 16}px` }}>
+                                {depth > 0 && <span className="mt-0.5 text-[#B8912B]" aria-hidden="true">↳</span>}
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-[#17243A]">{department.name}</p>
+                                  {department.description && <p className="mt-0.5 max-w-sm truncate text-xs text-[#8995A6]">{department.description}</p>}
+                                  {depth === 0 && department.parent_id && !parent && <p className="mt-1 text-[11px] text-amber-700">Unit induk tidak terlihat pada daftar ini</p>}
+                                </div>
                               </div>
-                              {depth === 0 && department.parent_id && !parent && (
-                                <span className="mt-1 block text-xs text-amber-700">
-                                  Parent unit is not visible
-                                </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-[#475569]">{parent?.name ?? "—"}</td>
+                            <td className="px-4 py-3.5 text-[#475569]">{head?.full_name ?? "—"}</td>
+                            <td className="px-4 py-3.5">
+                              {membersUnavailable ? <span className="text-[#8995A6]">—</span> : (
+                                <>
+                                  <span className="font-semibold tabular-nums text-[#17243A]">{memberCounts.get(department.id) ?? 0}</span>
+                                  {assigned.length > 0 && <p className="mt-0.5 max-w-[180px] truncate text-[11px] text-[#8995A6]">{assigned.slice(0, 3).map((member) => member.full_name).join(", ")}{assigned.length > 3 ? ` +${assigned.length - 3}` : ""}</p>}
+                                </>
                               )}
                             </td>
-                            <td className="max-w-xs px-5 py-4 text-slate-600">
-                              {department.description || "—"}
-                            </td>
-                            <td className="px-5 py-4 text-slate-600">
-                              {parent?.name ?? "—"}
-                            </td>
-                            <td className="px-5 py-4 text-slate-600">
-                              {head?.full_name ?? "—"}
-                            </td>
-                            <td className="px-5 py-4">
-                              <span className="font-semibold text-[#101c35]">
-                                {membersUnavailable
-                                  ? "—"
-                                  : memberCounts.get(department.id) ?? 0}
-                              </span>
-                              {!membersUnavailable && assigned.length > 0 && (
-                                <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
-                                  {assigned
-                                    .slice(0, 3)
-                                    .map((member) => member.full_name)
-                                    .join(", ")}
-                                  {assigned.length > 3 && ` +${assigned.length - 3} more`}
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-5 py-4">
-                              <div className="flex items-center gap-3 whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => setViewing(department)}
-                                  className="font-medium text-[#42536f] hover:text-[#101c35]"
-                                >
-                                  View
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openEditForm(department)}
-                                  className="font-medium text-[#8a6800] hover:text-[#5f4900]"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void deleteDepartment(department)}
-                                  className="font-medium text-red-700 hover:text-red-900"
-                                >
-                                  Delete
-                                </button>
+                            <td className="px-5 py-3.5">
+                              <div className="flex justify-end gap-1">
+                                <Button size="sm" variant="ghost" onClick={() => setViewing(department)}>Detail</Button>
+                                <Button size="sm" variant="ghost" onClick={() => openEditForm(department)}>Edit</Button>
+                                <Button size="sm" variant="danger" onClick={() => void deleteDepartment(department)}>Hapus</Button>
                               </div>
                             </td>
                           </tr>
@@ -743,74 +665,80 @@ export function OrganizationManager() {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-                  <p>
-                    Showing {(currentPage - 1) * pageSize + 1}–
-                    {Math.min(currentPage * pageSize, filteredDepartments.length)} of {filteredDepartments.length}
-                  </p>
+
+                <div className="grid gap-3 p-3 md:hidden">
+                  {pageDepartments.map((department) => {
+                    const depth = getDepth(department, departmentById);
+                    const assigned = members.filter((member) => member.department_id === department.id);
+                    const head = department.head_member_id ? memberById.get(department.head_member_id) : undefined;
+                    const parent = department.parent_id ? departmentById.get(department.parent_id) : undefined;
+                    return (
+                      <article key={department.id} className="rounded-xl border border-[#E3E8EF] bg-white p-3.5">
+                        <div className="flex items-start gap-2">
+                          {depth > 0 && <span className="mt-0.5 text-[#B8912B]" aria-hidden="true">↳</span>}
+                          <p className="break-words text-sm font-semibold text-[#17243A]">{department.name}</p>
+                        </div>
+                        <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[#E3E8EF] pt-3 text-xs">
+                          <div><dt className="text-[#8995A6]">Unit induk</dt><dd className="mt-1 font-medium text-[#475569]">{parent?.name ?? "—"}</dd></div>
+                          <div><dt className="text-[#8995A6]">Pimpinan</dt><dd className="mt-1 font-medium text-[#475569]">{head?.full_name ?? "—"}</dd></div>
+                          <div><dt className="text-[#8995A6]">Personel</dt><dd className="mt-1 font-medium text-[#475569]">{membersUnavailable ? "—" : memberCounts.get(department.id) ?? 0}</dd></div>
+                          <div><dt className="text-[#8995A6]">Bagian</dt><dd className="mt-1 font-medium text-[#475569]">{department.description || "—"}</dd></div>
+                        </dl>
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E3E8EF] pt-3">
+                          <Button size="sm" variant="secondary" onClick={() => setViewing(department)}>Detail</Button>
+                          <Button size="sm" variant="secondary" onClick={() => openEditForm(department)}>Edit</Button>
+                          <Button size="sm" variant="danger" onClick={() => void deleteDepartment(department)}>Hapus</Button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col gap-3 border-t border-[#E3E8EF] px-4 py-3.5 text-xs text-[#617086] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <p>Menampilkan {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredDepartments.length)} dari {filteredDepartments.length.toLocaleString("id-ID")} unit</p>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={currentPage === 1}
-                      onClick={() => setPage((value) => Math.max(1, value - 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <span className="min-w-16 text-center">
-                      {currentPage} / {pageCount}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPage === pageCount}
-                      onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Next
-                    </button>
+                    <Button variant="secondary" size="sm" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Sebelumnya</Button>
+                    <span className="min-w-14 text-center tabular-nums">{currentPage} / {pageCount}</span>
+                    <Button variant="secondary" size="sm" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Berikutnya</Button>
                   </div>
                 </div>
               </>
             )}
-              </section>
-            </>
-          )}
-
-          {activeView === "chart" && (
-            <OrganizationChart
-              departments={departments}
-              members={members}
-              parentColumnAvailable={availableColumns.has("parent_id")}
-              parentColumnMissing={missingColumns.has("parent_id")}
-              headColumnAvailable={availableColumns.has("head_member_id")}
-              headColumnMissing={missingColumns.has("head_member_id")}
-              membersUnavailable={membersUnavailable}
-              loading={loading}
-            />
-          )}
-
-          {activeView === "setup" && (
-            <InitialOrganizationSetup
-              departments={departments}
-              parentColumnAvailable={availableColumns.has("parent_id")}
-              parentColumnMissing={missingColumns.has("parent_id")}
-              demoMode={demoMode}
-              onInitialized={(demoUnits) => {
-                if (demoMode && demoUnits) {
-                  setDepartments(demoUnits.map((unit) => ({
-                    ...unit,
-                    description: null,
-                    head_member_id: null,
-                  })));
-                  setDepartmentTotal(demoUnits.length);
-                } else {
-                  setReloadKey((key) => key + 1);
-                }
-              }}
-            />
-          )}
+          </SectionCard>
         </div>
+      )}
 
+      {activeView === "chart" && (
+        <OrganizationChart
+          departments={departments}
+          members={members}
+          parentColumnAvailable={availableColumns.has("parent_id")}
+          parentColumnMissing={missingColumns.has("parent_id")}
+          headColumnAvailable={availableColumns.has("head_member_id")}
+          headColumnMissing={missingColumns.has("head_member_id")}
+          membersUnavailable={membersUnavailable}
+          loading={loading}
+        />
+      )}
+
+      {activeView === "setup" && (
+        <InitialOrganizationSetup
+          departments={departments}
+          parentColumnAvailable={availableColumns.has("parent_id")}
+          parentColumnMissing={missingColumns.has("parent_id")}
+          demoMode={demoMode}
+          onInitialized={(demoUnits) => {
+            if (demoMode && demoUnits) {
+              setDepartments(demoUnits.map((unit) => ({ ...unit, description: null, head_member_id: null })));
+              setDepartmentTotal(demoUnits.length);
+            } else {
+              setReloadKey((key) => key + 1);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
       {showForm && (
         <DepartmentForm
           key={editing?.id ?? "new"}
