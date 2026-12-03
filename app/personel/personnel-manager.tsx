@@ -319,7 +319,8 @@ export function PersonnelManager({ email }: { email: string }) {
         </div>
         <nav className="space-y-1 px-3">
           {[
-            { name: "Dashboard", icon: "◫", href: "/" },
+            { name: "Command Center", icon: "◈", href: "/" },
+            { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
             { name: "Personel", icon: "♙", href: "/personel" },
             { name: "Organisasi", icon: "♧", href: "/organisasi" },
             { name: "BSNPG Academy", icon: "▣", href: "/academy" },
