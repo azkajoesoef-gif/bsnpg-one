@@ -1,44 +1,47 @@
 "use server";
-
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createDemoSessionToken, DEMO_SESSION_COOKIE, isDemoLoginEnabled, verifyDemoSession } from "@/lib/demo-auth";
 
 type SignInState = { error: string } | undefined;
 
-export async function signIn(
-  _previousState: SignInState,
-  formData: FormData
-): Promise<SignInState> {
-  const email = formData.get("email");
+export async function signIn(_previousState: SignInState, formData: FormData): Promise<SignInState> {
+  const username = formData.get("email");
   const password = formData.get("password");
-
-  if (
-    typeof email !== "string" ||
-    !email.trim() ||
-    typeof password !== "string" ||
-    !password
-  ) {
-    return { error: "Enter your email and password." };
+  if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password) {
+    return { error: "Masukkan email/username dan kata sandi." };
   }
 
+  const loginName = username.trim();
+  const demoUsername = process.env.BSNPG_DEMO_USERNAME || "admin";
+  const demoPassword = process.env.BSNPG_DEMO_PASSWORD || "admin";
+  if (loginName.toLowerCase() === demoUsername.toLowerCase()) {
+    if (!isDemoLoginEnabled() || password !== demoPassword) return { error: "Akun uji tidak aktif atau kredensial tidak sesuai." };
+    const store = await cookies();
+    store.set(DEMO_SESSION_COOKIE, createDemoSessionToken(), {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+      path: "/", maxAge: 60 * 60 * 8,
+    });
+    redirect("/");
+  }
+
+  const store = await cookies();
+  store.delete(DEMO_SESSION_COOKIE);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
-
-  if (error) return { error: "Unable to sign in with those credentials." };
-
+  const { error } = await supabase.auth.signInWithPassword({ email: loginName, password });
+  if (error) return { error: "Email atau kata sandi tidak dapat digunakan untuk masuk." };
   redirect("/");
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signOut();
-
-  if (error) {
-    throw new Error("Unable to sign out. Please try again.");
+  const store = await cookies();
+  const wasDemoSession = verifyDemoSession(store.get(DEMO_SESSION_COOKIE)?.value) !== null;
+  store.delete(DEMO_SESSION_COOKIE);
+  if (!wasDemoSession) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error("Tidak dapat keluar. Silakan coba lagi.");
   }
-
   redirect("/login");
 }

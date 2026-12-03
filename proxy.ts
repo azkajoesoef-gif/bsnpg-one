@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEMO_SESSION_COOKIE, verifyDemoSession } from "@/lib/demo-auth";
 
 function redirectWithCookies(
   request: NextRequest,
@@ -21,6 +22,11 @@ function redirectWithCookies(
 }
 
 export async function proxy(request: NextRequest) {
+  const isLoginPage = request.nextUrl.pathname === "/login";
+  if (verifyDemoSession(request.cookies.get(DEMO_SESSION_COOKIE)?.value)) {
+    if (isLoginPage) return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.next({ request });
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -58,7 +64,7 @@ export async function proxy(request: NextRequest) {
     claims = null;
   }
 
-  const isLoginPage = request.nextUrl.pathname === "/login";
+
   const isApiRequest = request.nextUrl.pathname.startsWith("/api/");
 
   if (!claims?.sub && !isLoginPage) {

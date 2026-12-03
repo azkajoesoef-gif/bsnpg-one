@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -203,21 +205,15 @@ export function OrganizationManager({ email }: { email: string }) {
         if (!active) return;
 
         if (departmentResult.error || memberResult.error) {
-          setDemoMode(true);
-          setDepartments(demoDepartments);
-          setMembers(demoPersonnelRecords.map((record) => ({
-            id: record.id,
-            full_name: record.full_name,
-            position: record.position,
-            department_id: record.department_id,
-          })));
-          setDepartmentTotal(demoDepartments.length);
-          setMemberTotal(demoPersonnelRecords.length);
-          setAvailableColumns(new Set(["description", "parent_id", "head_member_id"]));
-          setMissingColumns(new Set());
-          setDepartmentsUnavailable(false);
-          setMembersUnavailable(false);
-          setLoadError("");
+          setDepartments([]);
+          setMembers([]);
+          setDepartmentTotal(null);
+          setMemberTotal(null);
+          setLoadError(
+            departmentResult.error
+              ? `Failed to load departments: ${departmentResult.error.message}`
+              : `Failed to load members: ${memberResult.error?.message ?? "Unknown error"}`
+          );
           return;
         }
 
@@ -278,23 +274,15 @@ export function OrganizationManager({ email }: { email: string }) {
           }))
         );
         setMembers(memberResult.data ?? []);
-      } catch {
+      } catch (error) {
         if (!active) return;
-        setDemoMode(true);
-        setDepartments(demoDepartments);
-        setMembers(demoPersonnelRecords.map((record) => ({
-          id: record.id,
-          full_name: record.full_name,
-          position: record.position,
-          department_id: record.department_id,
-        })));
-        setDepartmentTotal(demoDepartments.length);
-        setMemberTotal(demoPersonnelRecords.length);
-        setAvailableColumns(new Set(["description", "parent_id", "head_member_id"]));
-        setMissingColumns(new Set());
-        setDepartmentsUnavailable(false);
-        setMembersUnavailable(false);
-        setLoadError("");
+        setDepartments([]);
+        setMembers([]);
+        setDepartmentTotal(null);
+        setMemberTotal(null);
+        setLoadError(
+          error instanceof Error ? error.message : "Unexpected error loading organization."
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -524,13 +512,11 @@ export function OrganizationManager({ email }: { email: string }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fa] text-slate-800">
+    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
       <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f4c542] text-xl font-black text-[#101c35]">
-              B
-            </div>
+            <BSNPGLogo size={48} priority />
             <div>
               <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
               <p className="text-xs text-slate-400">Management System</p>
@@ -542,7 +528,8 @@ export function OrganizationManager({ email }: { email: string }) {
         </div>
         <nav className="space-y-1 px-3">
           {[
-            { name: "Dashboard", icon: "◫", href: "/" },
+            { name: "Command Center", icon: "◈", href: "/" },
+            { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
             { name: "Personel", icon: "♙", href: "/personel" },
             { name: "Organisasi", icon: "♧", href: "/organisasi" },
             { name: "BSNPG Academy", icon: "▣", href: "/academy" },

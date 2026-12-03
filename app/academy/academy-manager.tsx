@@ -1,5 +1,7 @@
 "use client";
 
+import { BSNPGLogo } from "@/components/bsnpg-logo";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -70,7 +72,8 @@ type QueryResult = {
 const pageSize = 10;
 const apiPageSize = 500;
 const tableNames = [
-  { name: "Dashboard", icon: "◫", href: "/" },
+  { name: "Command Center", icon: "◈", href: "/" },
+  { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
   { name: "Personel", icon: "♙", href: "/personel" },
   { name: "Organisasi", icon: "♧", href: "/organisasi" },
   { name: "BSNPG Academy", icon: "▣", href: "/academy" },
@@ -807,17 +810,15 @@ export function AcademyManager({ email }: { email: string }) {
           : { rows: [], count: 0, error: "No recognized program fields are exposed by the training schema." };
         if (!active) return;
         if (programResult.error) {
-          setDemoMode(true);
-          setSchemaError("");
-          setDemoReason(programResult.error);
+          // Keep the detected live schema and never disguise a failed live query as demo data.
+          setPrograms([]);
+          setProgramTotal(0);
+          setProgramError(programResult.error);
           setSchemaWarnings([]);
-          setProgramTable(demoTrainingTable);
-          setPrograms(demoTrainings as unknown as Row[]);
-          setProgramTotal(demoTrainings.length);
-          setProgramError("");
         } else {
           setPrograms(programResult.rows);
           setProgramTotal(programResult.count);
+          setProgramError("");
         }
 
         if (enrollment) {
@@ -912,6 +913,19 @@ export function AcademyManager({ email }: { email: string }) {
         if (!active) return;
         logSchemaProbeError("Academy schema discovery", error);
         setSchemaError(safeSchemaErrorMessage("Academy schema discovery", error));
+        setPrograms([]);
+        setProgramTotal(0);
+        setEnrollments([]);
+        setEnrollmentCount(null);
+        setMembers([]);
+        setEvaluationRows([]);
+        setCertificateRows([]);
+        setActivityRows([]);
+        setProgramError("Academy data could not be loaded.");
+        setEnrollmentError("Enrollment data could not be loaded.");
+        setEvaluationError("Evaluation data could not be loaded.");
+        setCertificateError("Certificate data could not be loaded.");
+        setActivityError("Activity data could not be loaded.");
       } finally {
         if (active) setLoading(false);
       }
@@ -1116,13 +1130,11 @@ export function AcademyManager({ email }: { email: string }) {
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fa] text-slate-800">
+    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
       <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f4c542] text-xl font-black text-[#101c35]">
-              B
-            </div>
+            <BSNPGLogo size={48} priority />
             <div>
               <h1 className="text-lg font-bold tracking-wide">BSNPG ONE</h1>
               <p className="text-xs text-slate-400">Management System</p>

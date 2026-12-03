@@ -1,216 +1,158 @@
+import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
+import { demoPersonel, demoTrainingPrograms, demoFieldReports, demoWitnesses } from "@/lib/demo-dataset";
+
 export type DemoActivity = {
-  id: string;
-  title: string;
-  category: string;
-  date: string;
-  location: string;
-  status: "Direncanakan" | "Berlangsung" | "Selesai";
-  summary: string;
+  id: string; title: string; category: string; date: string; location: string;
+  status: "Direncanakan" | "Berlangsung" | "Selesai"; summary: string;
 };
-
 export type DemoReport = {
-  id: string;
-  title: string;
-  category: string;
-  date: string;
-  status: "Draft" | "Ditinjau" | "Final";
-  summary: string;
+  id: string; title: string; category: string; date: string;
+  status: "Diterima" | "Ditinjau" | "Perlu informasi" | "Ditindaklanjuti" | "Selesai"; summary: string;
+  priority: string; reporter: string; region: string; tps: string;
 };
-
 export type DemoDocument = {
-  id: string;
-  title: string;
-  category: string;
-  date: string;
-  description: string;
-  fileName: string;
+  id: string; title: string; category: string; date: string; description: string; fileName: string;
 };
-
 export type DemoPersonnelRecord = {
-  id: string;
-  full_name: string;
-  email: string | null;
-  phone: string | null;
-  position: string | null;
-  department_id: string | null;
-  status: string | null;
-  created_at: string;
-  department_name: string | null;
+  id: string; full_name: string; email: string | null; phone: string | null;
+  position: string | null; department_id: string | null; status: string | null;
+  created_at: string; department_name: string | null;
 };
-
 export type DemoDepartment = {
-  id: string;
-  name: string;
-  description: string | null;
-  parent_id: string | null;
-  head_member_id: string | null;
+  id: string; name: string; description: string | null; parent_id: string | null; head_member_id: string | null;
 };
 
 export const demoDepartments: DemoDepartment[] = [
   {
-    id: "demo-department-coordination",
-    name: "Unit Koordinasi Demo",
-    description: "Contoh unit untuk demonstrasi organisasi.",
+    id: "demo-department-root",
+    name: "BSNPG DKI Jakarta",
+    description: "Akar struktur simulasi organisasi.",
     parent_id: null,
     head_member_id: null,
   },
-  {
-    id: "demo-department-training",
-    name: "Unit Pelatihan Demo",
-    description: "Contoh unit pelatihan dalam mode demonstrasi.",
-    parent_id: "demo-department-coordination",
+  ...organizationBureaus.flatMap((bureau, index) => {
+    const bureauId = "demo-department-bureau-" + String(index + 1).padStart(2, "0");
+    return [
+      {
+        id: bureauId, name: bureau.name,
+        description: "Unit contoh dalam struktur demo; bukan pengesahan jabatan.",
+        parent_id: "demo-department-root", head_member_id: null,
+      },
+      ...bureau.sections.map((section, sectionIndex) => ({
+        id: bureauId + "-section-" + (sectionIndex + 1),
+        name: section,
+        description: "Bagian simulasi di bawah " + bureau.name + ".",
+        parent_id: bureauId,
+        head_member_id: null,
+      })),
+    ];
+  }),
+  ...additionalOrganizationUnits.map((name, index) => ({
+    id: "demo-department-additional-" + (index + 1),
+    name,
+    description: "Unit pendukung pada konfigurasi demo.",
+    parent_id: "demo-department-root",
     head_member_id: null,
-  },
+  })),
 ];
 
-export const demoPersonnelRecords: DemoPersonnelRecord[] = [
-  {
-    id: "demo-member-001",
-    full_name: "Personel Demonstrasi 001",
-    email: "personel001@example.test",
-    phone: null,
-    position: "Koordinator Simulasi",
-    department_id: "demo-department-coordination",
-    status: "Aktif",
-    created_at: "2026-08-01T00:00:00.000Z",
-    department_name: "Unit Koordinasi Demo",
-  },
-  {
-    id: "demo-member-002",
-    full_name: "Personel Demonstrasi 002",
-    email: "personel002@example.test",
-    phone: null,
-    position: "Peserta Pelatihan",
-    department_id: "demo-department-training",
-    status: "Aktif",
-    created_at: "2026-08-02T00:00:00.000Z",
-    department_name: "Unit Pelatihan Demo",
-  },
-  {
-    id: "demo-member-003",
-    full_name: "Personel Demonstrasi 003",
-    email: "personel003@example.test",
-    phone: null,
-    position: "Staf Simulasi",
-    department_id: null,
-    status: "Perlu Verifikasi",
-    created_at: "2026-08-03T00:00:00.000Z",
-    department_name: null,
-  },
-];
+export const demoPersonnelRecords: DemoPersonnelRecord[] = demoPersonel.map((person, index) => {
+  const sectionDepartments = demoDepartments.filter((unit) => unit.parent_id?.startsWith("demo-department-bureau-") && unit.id.includes("-section-"));
+  const assignedDepartment = sectionDepartments[index % sectionDepartments.length];
+  return {
+    id: person.id,
+    full_name: person.name,
+    email: person.email,
+    phone: person.phone,
+    position: person.position,
+    department_id: assignedDepartment.id,
+    status: person.status,
+    created_at: person.joinedAt,
+    department_name: assignedDepartment.name,
+  };
+});
 
 export type DemoTraining = {
-  id: string;
-  title: string;
-  description: string;
-  training_date: string;
-  created_at: string;
+  id: string; title: string; description: string; training_date: string; created_at: string;
 };
+export const demoTrainings: DemoTraining[] = demoTrainingPrograms.map((program, index) => ({
+  id: program.id,
+  title: program.title,
+  description: program.type + " · " + program.people + " peserta simulasi · progres " + program.progress + "%.",
+  training_date: program.date,
+  created_at: new Date(Date.UTC(2026, 8, 1 + index)).toISOString(),
+}));
 
-export const demoTrainings: DemoTraining[] = [
-  {
-    id: "demo-training-001",
-    title: "Bimbingan Teknis Pelaporan Saksi",
-    description: "Materi simulasi untuk demonstrasi BSNPG Academy.",
-    training_date: "2026-12-15",
-    created_at: "2026-09-01T00:00:00.000Z",
-  },
-  {
-    id: "demo-training-002",
-    title: "Orientasi Administrasi Pemilu",
-    description: "Contoh program pelatihan; bukan data live.",
-    training_date: "2026-11-18",
-    created_at: "2026-08-15T00:00:00.000Z",
-  },
-  {
-    id: "demo-training-003",
-    title: "Komunikasi dan Koordinasi Wilayah",
-    description: "Program contoh untuk navigasi dan preview Academy.",
-    training_date: "2027-01-20",
-    created_at: "2026-08-10T00:00:00.000Z",
-  },
-];
+const activityTemplates = [
+  ["Rapat koordinasi persiapan operasional wilayah","Koordinasi","Jakarta Pusat","Pembahasan daftar tugas, alur pelaporan, dan pembagian tindak lanjut per wilayah."],
+  ["Verifikasi administrasi personel dan saksi","Administrasi","Jakarta Selatan","Pemeriksaan kelengkapan berkas, kontak, dan status verifikasi pada dataset demo."],
+  ["Bimbingan teknis penggunaan portal saksi","Pelatihan","Jakarta Timur","Simulasi alur masuk, pemilihan profil, checklist, dan pelaporan melalui portal."],
+  ["Konsolidasi koordinator tingkat kecamatan","Koordinasi","Jakarta Barat","Penyelarasan jadwal briefing dan daftar koordinator wilayah simulasi."],
+  ["Uji coba dashboard pemantauan","Teknologi","Jakarta Utara","Pengujian ringkasan status, sebaran penugasan, dan tampilan monitoring."],
+  ["Evaluasi dokumentasi kegiatan","Evaluasi","Kepulauan Seribu","Pemeriksaan contoh lampiran, daftar hadir, dan format notulensi."],
+  ["Simulasi eskalasi laporan lapangan","Simulasi","Jakarta Pusat","Latihan klasifikasi prioritas laporan dan alur penanggung jawab."],
+  ["Penyusunan bahan pembekalan","Pengembangan SDM","Jakarta Selatan","Penyiapan materi singkat terkait prosedur administrasi dan komunikasi."],
+  ["Pemeriksaan daftar titik penugasan","Operasional","Jakarta Timur","Pemeriksaan konsistensi kode TPS demo dan penempatan per kelurahan."],
+  ["Sesi orientasi koordinator baru","Orientasi","Jakarta Barat","Pengenalan struktur unit dan mekanisme koordinasi internal."],
+  ["Workshop tata kelola dokumen","Administrasi","Jakarta Utara","Simulasi pemberian kategori, versi, dan metadata dokumen organisasi."],
+  ["Rapat tinjauan tindak lanjut laporan","Evaluasi","Jakarta Pusat","Peninjauan status laporan terbuka dan kebutuhan informasi tambahan."],
+  ["Pelatihan integritas dan kepatuhan","Pelatihan","Jakarta Selatan","Pembahasan prinsip integritas, netralitas prosedural, dan dokumentasi faktual."],
+  ["Simulasi komunikasi lintas wilayah","Simulasi","Jakarta Timur","Latihan koordinasi berjenjang menggunakan skenario contoh."],
+  ["Pembaruan katalog materi Academy","Pengembangan SDM","Jakarta Barat","Peninjauan deskripsi program, jadwal, kapasitas, dan progres pelatihan."],
+  ["Uji penerimaan pengguna portal","Teknologi","Jakarta Utara","Pengumpulan catatan UX dan pemeriksaan konsistensi navigasi aplikasi."],
+  ["Rekap bulanan administrasi organisasi","Administrasi","Kepulauan Seribu","Penyusunan contoh rekap bulanan untuk kebutuhan presentasi prototipe."],
+  ["Briefing kesiapan operasional","Koordinasi","Jakarta Selatan","Simulasi briefing dan pengecekan kesiapan personel koordinator wilayah."],
+] as const;
+const activityStatuses: DemoActivity["status"][] = ["Selesai","Selesai","Berlangsung","Direncanakan","Selesai","Berlangsung"];
+export const demoActivities: DemoActivity[] = activityTemplates.map((item, index) => ({
+  id: "DEMO-AKT-" + String(index + 1).padStart(4, "0"),
+  title: item[0], category: item[1],
+  date: new Date(Date.UTC(2026, 8 + Math.floor(index / 5), 3 + (index * 2) % 23)).toISOString().slice(0, 10),
+  location: item[2],
+  status: activityStatuses[index % activityStatuses.length],
+  summary: item[3],
+}));
 
-export const demoActivities: DemoActivity[] = [
-  {
-    id: "demo-activity-001",
-    title: "Bimbingan Teknis Pelaporan Saksi",
-    category: "Pelatihan",
-    date: "2026-10-12",
-    location: "Jakarta Pusat",
-    status: "Direncanakan",
-    summary: "Contoh agenda bimbingan teknis untuk demonstrasi modul.",
-  },
-  {
-    id: "demo-activity-002",
-    title: "Konsolidasi Koordinator Wilayah",
-    category: "Koordinasi",
-    date: "2026-09-20",
-    location: "Jakarta Selatan",
-    status: "Berlangsung",
-    summary: "Contoh kegiatan koordinasi internal dengan data simulasi.",
-  },
-  {
-    id: "demo-activity-003",
-    title: "Simulasi Orientasi Saksi",
-    category: "Simulasi",
-    date: "2026-08-28",
-    location: "Jakarta Timur",
-    status: "Selesai",
-    summary: "Contoh simulasi alur orientasi dan pembekalan.",
-  },
-];
+export const demoReports: DemoReport[] = demoFieldReports.map((report) => {
+  const witness = demoWitnesses.find((item) => item.id === report.witnessId);
+  return {
+    id: report.id,
+    title: report.category + " — " + report.id,
+    category: report.category,
+    date: report.createdAt.slice(0, 10),
+    status: report.status,
+    summary: report.description,
+    priority: report.priority,
+    reporter: witness?.name || "Saksi demo",
+    region: [witness?.city, witness?.district, witness?.village].filter(Boolean).join(" / "),
+    tps: witness?.tps || "—",
+  };
+});
 
-export const demoReports: DemoReport[] = [
-  {
-    id: "demo-report-001",
-    title: "Ringkasan Kegiatan Wilayah",
-    category: "Kegiatan",
-    date: "2026-10-01",
-    status: "Ditinjau",
-    summary: "Ringkasan demonstrasi untuk agenda dan tindak lanjut wilayah.",
-  },
-  {
-    id: "demo-report-002",
-    title: "Laporan Evaluasi Pelatihan",
-    category: "Academy",
-    date: "2026-09-14",
-    status: "Draft",
-    summary: "Contoh format evaluasi pelatihan; bukan data hasil nyata.",
-  },
-  {
-    id: "demo-report-003",
-    title: "Rekapitulasi Administrasi Bulanan",
-    category: "Administrasi",
-    date: "2026-08-31",
-    status: "Final",
-    summary: "Contoh dokumen rekap administrasi untuk demonstrasi.",
-  },
-];
-
-export const demoDocuments: DemoDocument[] = [
-  {
-    id: "demo-document-001",
-    title: "Template Notulensi Rapat",
-    category: "Template",
-    date: "2026-09-05",
-    description: "Template contoh untuk mencatat hasil rapat.",
-    fileName: "DEMO-template-notulensi.txt",
-  },
-  {
-    id: "demo-document-002",
-    title: "Panduan Administrasi Kegiatan",
-    category: "Panduan",
-    date: "2026-08-18",
-    description: "Contoh panduan alur administrasi kegiatan.",
-    fileName: "DEMO-panduan-administrasi.txt",
-  },
-  {
-    id: "demo-document-003",
-    title: "Formulir Evaluasi Pelatihan",
-    category: "Formulir",
-    date: "2026-07-22",
-    description: "Formulir demo untuk catatan evaluasi.",
-    fileName: "DEMO-formulir-evaluasi.txt",
-  },
-];
+const documentTemplates = [
+  ["Pedoman Administrasi Kegiatan","Pedoman","Alur pengajuan, persetujuan, pelaksanaan, dan pelaporan kegiatan.","PDF"],
+  ["Template Notulensi Rapat","Template","Format catatan agenda, pembahasan, keputusan, dan tindak lanjut.","DOCX"],
+  ["Formulir Verifikasi Personel","Formulir","Contoh checklist verifikasi identitas kontak dan dokumen pendukung.","XLSX"],
+  ["Panduan Penggunaan Portal Saksi","Panduan","Panduan demonstrasi login, profil tugas, checklist, dan laporan.","PDF"],
+  ["Format Rekapitulasi Wilayah","Template","Struktur rekapitulasi data per kota, kecamatan, kelurahan, dan TPS demo.","XLSX"],
+  ["Materi Orientasi Koordinator","Materi Academy","Bahan pengantar tugas koordinasi dan tata kelola data.","PDF"],
+  ["Formulir Evaluasi Pelatihan","Formulir","Contoh evaluasi materi, instruktur, fasilitas, dan tindak lanjut.","DOCX"],
+  ["SOP Eskalasi Kendala Operasional","SOP","Alur klasifikasi, pencatatan, disposisi, dan penyelesaian kendala.","PDF"],
+  ["Daftar Periksa Kesiapan Kegiatan","Checklist","Checklist tempat, perangkat, materi, peserta, dan dokumentasi.","XLSX"],
+  ["Template Laporan Kegiatan Wilayah","Template","Format ringkasan pelaksanaan dan lampiran bukti kegiatan.","DOCX"],
+  ["Panduan Klasifikasi Laporan","Panduan","Contoh kategori prioritas dan status penanganan laporan.","PDF"],
+  ["Register Dokumen Organisasi","Register","Contoh indeks dokumen, pemilik, tanggal, dan status versi.","XLSX"],
+  ["Materi Integritas dan Kepatuhan","Materi Academy","Modul pembelajaran etika dan pelaksanaan tugas sesuai prosedur.","PDF"],
+  ["Berita Acara Simulasi Internal","Berita Acara","Contoh struktur berita acara untuk skenario uji internal.","DOCX"],
+  ["Ringkasan Pengujian Aplikasi","Teknis","Daftar skenario uji, temuan, dan rekomendasi perbaikan prototipe.","PDF"],
+  ["Kalender Program Pembekalan","Kalender","Jadwal contoh pelatihan dan konsolidasi periode Desember–Januari.","XLSX"],
+  ["Formulir Permintaan Informasi","Formulir","Template pencatatan permintaan data dan respons unit terkait.","DOCX"],
+  ["Laporan Evaluasi Bulanan","Laporan","Format ringkasan KPI, isu terbuka, dan rencana tindak lanjut.","PDF"],
+] as const;
+export const demoDocuments: DemoDocument[] = documentTemplates.map((item, index) => ({
+  id: "DEMO-DOC-" + String(index + 1).padStart(4, "0"),
+  title: item[0], category: item[1],
+  date: new Date(Date.UTC(2026, 7 + Math.floor(index / 5), 4 + index)).toISOString().slice(0, 10),
+  description: item[2],
+  fileName: "DEMO-" + String(index + 1).padStart(3, "0") + "-" + item[0].toLowerCase().replace(/[^a-z0-9]+/g, "-") + "." + item[3].toLowerCase(),
+}));
