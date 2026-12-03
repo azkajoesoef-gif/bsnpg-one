@@ -259,7 +259,6 @@ export function JakartaOperationalMap({
         });
       }
     }
-    if (!selectedCity) setSelectedArea("");
   }, [citySummary, selectedCity]);
 
   function showAllRegions() {
@@ -273,7 +272,7 @@ export function JakartaOperationalMap({
   return (
     <div className="jakarta-map-module">
       <div className="jakarta-map-status">
-        <span><i />{selectedArea ? "Area dipilih: " + selectedArea : status}</span>
+        <span><i />{selectedCity && selectedArea ? "Area dipilih: " + selectedArea : status}</span>
         <button type="button" onClick={showAllRegions} disabled={!selectedCity}>Tampilkan semua DKI</button>
       </div>
       <div className="jakarta-map-canvas jakarta-leaflet-canvas" ref={mapElement} aria-label="Peta interaktif batas kelurahan DKI Jakarta" />
