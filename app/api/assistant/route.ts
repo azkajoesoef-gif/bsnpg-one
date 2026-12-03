@@ -135,7 +135,7 @@ function dataAnswer(question: string, c: AssistantContext) {
       "", "Portal Saksi masih berupa data simulasi lokal.",
     ].join("\n");
   }
-  return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, tambahkan QWEN_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
+  return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, tambahkan OPENROUTER_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
 }
 
 function outputText(payload: unknown) {
@@ -161,13 +161,13 @@ export async function GET() {
     const db = await createClient();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
-    const active = Boolean(process.env.QWEN_API_KEY);
+    const active = Boolean(process.env.OPENROUTER_API_KEY);
     return NextResponse.json({
       authenticated: true,
       engine: active ? "generative" : "data",
-      provider: active ? "qwen" : "data",
-      model: active ? (process.env.QWEN_MODEL || "qwen3.5-flash") : null,
-      message: active ? "Qwen AI tersedia." : "Asisten Data aktif; Qwen belum dikonfigurasi.",
+      provider: active ? "openrouter" : "data",
+      model: active ? (process.env.OPENROUTER_MODEL || "openrouter/free") : null,
+      message: active ? "OpenRouter AI tersedia." : "Asisten Data aktif; OpenRouter belum dikonfigurasi.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Status AI Assistant tidak dapat diperiksa." }, { status: 500 });
@@ -199,7 +199,7 @@ export async function POST(request: Request) {
     if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
 
     const context = await loadContext(db);
-    const apiKey = process.env.QWEN_API_KEY;
+    const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
       return NextResponse.json({
         reply: dataAnswer(latest.content, context),
@@ -209,8 +209,8 @@ export async function POST(request: Request) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    const model = process.env.QWEN_MODEL || "qwen3.5-flash";
-    const baseUrl = process.env.QWEN_BASE_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+    const model = process.env.OPENROUTER_MODEL || "openrouter/free";
+    const baseUrl = "https://openrouter.ai/api/v1";
     const instructions = [
       "Anda adalah BSNPG AI Assistant, asisten operasional internal BSNPG ONE DKI Jakarta.",
       "Jawab dalam Bahasa Indonesia yang profesional, jelas, dan praktis.",
@@ -223,7 +223,12 @@ export async function POST(request: Request) {
     ].join("\n");
     const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
-      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://bsnpg-one-production.up.railway.app",
+        "X-Title": "BSNPG ONE",
+      },
       body: JSON.stringify({
         model,
         messages: [
@@ -245,16 +250,16 @@ export async function POST(request: Request) {
         : null;
       const code = failure?.error?.code || failure?.error?.type;
       if (response.status === 401 || code === "invalid_api_key") {
-        return NextResponse.json({ error: "QWEN_API_KEY tidak valid. Pastikan key berasal dari region Singapore." }, { status: 503 });
+        return NextResponse.json({ error: "OPENROUTER_API_KEY tidak valid. Periksa key di Railway Variables." }, { status: 503 });
       }
-      if (response.status === 403 && code === "AllocationQuota.FreeTierOnly") {
-        return NextResponse.json({ error: "Kuota gratis Qwen untuk model ini habis atau kedaluwarsa. Periksa Free Quota di Model Studio." }, { status: 503 });
+      if (response.status === 402) {
+        return NextResponse.json({ error: "OpenRouter meminta kredit atau model yang dipilih bukan varian gratis. Pastikan model menggunakan openrouter/free atau akhiran :free." }, { status: 503 });
       }
       if (response.status === 403) {
-        return NextResponse.json({ error: "Akses Qwen ditolak. Pastikan API key dan endpoint berasal dari region Singapore yang sama." }, { status: 503 });
+        return NextResponse.json({ error: "OpenRouter menolak permintaan. Periksa status API key dan akses model." }, { status: 503 });
       }
       if (response.status === 429) {
-        return NextResponse.json({ error: "Batas penggunaan atau rate limit Qwen tercapai. Coba lagi nanti." }, { status: 503 });
+        return NextResponse.json({ error: "Batas penggunaan model gratis OpenRouter tercapai. Coba lagi nanti." }, { status: 503 });
       }
       return NextResponse.json({ error: "Layanan model AI gagal merespons. Coba lagi." }, { status: 502 });
     }
@@ -264,7 +269,7 @@ export async function POST(request: Request) {
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
       reply, engine: "generative", model,
-      sourceNote: "Qwen menggunakan metadata Supabase terbatas yang dapat dibaca akun ini; identitas personal tidak dikirim.",
+      sourceNote: "OpenRouter menggunakan metadata Supabase terbatas yang dapat dibaca akun ini; identitas personal tidak dikirim.",
       contextUpdatedAt: context.capturedAt,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
