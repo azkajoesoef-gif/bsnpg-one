@@ -5,51 +5,20 @@ import { BSNPGLogo } from "@/components/bsnpg-logo";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
+import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, type DemoFieldReport } from "@/lib/demo-dataset";
 
 type ViewMode = "pengelola" | "saksi";
 type WitnessStatus = "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
 type ReportStatus = "Diterima" | "Ditinjau" | "Perlu informasi" | "Ditindaklanjuti" | "Selesai";
 type Priority = "Rendah" | "Sedang" | "Tinggi" | "Mendesak";
 
-type Witness = {
-  id: string;
-  name: string;
-  phone: string;
-  city: string;
-  district: string;
-  village: string;
-  tps: string;
-  status: WitnessStatus;
-  checkinAt: string | null;
-};
+type Witness = DemoWitness;
+type FieldReport = DemoFieldReport;
 
-type FieldReport = {
-  id: string;
-  witnessId: string;
-  category: string;
-  priority: Priority;
-  description: string;
-  createdAt: string;
-  status: ReportStatus;
-  attachmentName: string | null;
-};
+const STORE_KEY = "bsnpg-one-witness-demo-" + demoSeedVersion;
 
-const STORE_KEY = "bsnpg-one-witness-demo-v1";
-
-const seedWitnesses: Witness[] = [
-  { id: "w-001", name: "Saksi Simulasi 01", phone: "08•• •••• 0141", city: "Jakarta Selatan", district: "Cilandak", village: "Pondok Labu", tps: "DEMO-017", status: "Aktif di TPS", checkinAt: "2026-12-03T07:05:00+07:00" },
-  { id: "w-002", name: "Saksi Simulasi 02", phone: "08•• •••• 0182", city: "Jakarta Selatan", district: "Kebayoran Baru", village: "Gandaria Utara", tps: "DEMO-022", status: "Belum check-in", checkinAt: null },
-  { id: "w-003", name: "Saksi Simulasi 03", phone: "08•• •••• 0127", city: "Jakarta Timur", district: "Duren Sawit", village: "Pondok Bambu", tps: "DEMO-031", status: "Ditugaskan", checkinAt: null },
-  { id: "w-004", name: "Saksi Simulasi 04", phone: "08•• •••• 0194", city: "Jakarta Pusat", district: "Menteng", village: "Pegangsaan", tps: "DEMO-006", status: "Terverifikasi", checkinAt: null },
-  { id: "w-005", name: "Saksi Simulasi 05", phone: "08•• •••• 0165", city: "Jakarta Barat", district: "Kebon Jeruk", village: "Kedoya Selatan", tps: "DEMO-013", status: "Perlu verifikasi", checkinAt: null },
-  { id: "w-006", name: "Saksi Simulasi 06", phone: "08•• •••• 0158", city: "Jakarta Utara", district: "Tanjung Priok", village: "Sunter Agung", tps: "DEMO-009", status: "Selesai", checkinAt: "2026-12-03T06:52:00+07:00" },
-];
-
-const seedReports: FieldReport[] = [
-  { id: "r-001", witnessId: "w-001", category: "Kendala logistik", priority: "Sedang", description: "Perlengkapan dokumentasi pada titik simulasi perlu dilengkapi.", createdAt: "2026-12-03T07:18:00+07:00", status: "Ditinjau", attachmentName: "foto-perlengkapan-demo.jpg" },
-  { id: "r-002", witnessId: "w-002", category: "Kendala kehadiran", priority: "Tinggi", description: "Koordinasi kehadiran pada titik simulasi belum terkonfirmasi.", createdAt: "2026-12-03T07:32:00+07:00", status: "Diterima", attachmentName: null },
-  { id: "r-003", witnessId: "w-003", category: "Lainnya", priority: "Rendah", description: "Meminta konfirmasi ulang jadwal briefing.", createdAt: "2026-12-03T06:45:00+07:00", status: "Selesai", attachmentName: null },
-];
+const seedWitnesses: Witness[] = demoWitnesses;
+const seedReports: FieldReport[] = demoFieldReports;
 
 const cities = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
 const statusStyles: Record<WitnessStatus, string> = {
