@@ -343,7 +343,7 @@ export async function POST(request: Request) {
       sourceNote: context
         ? "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
         : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum.",
-      contextUpdatedAt: context.capturedAt,
+      contextUpdatedAt: context?.capturedAt ?? null,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
