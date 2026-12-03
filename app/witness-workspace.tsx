@@ -301,8 +301,8 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
               <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
   <Panel>
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
-      <div><Eyebrow>Situational map</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Peta operasi DKI Jakarta</h2><p className="mt-1 text-xs text-slate-500">Pilih wilayah untuk memfilter direktori saksi.</p></div>
-      <span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">PETA SKEMATIK · SIMULASI</span>
+      <div><Eyebrow>Peta operasional</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Peta operasi DKI Jakarta</h2><p className="mt-1 text-xs text-slate-500">Pilih wilayah untuk memfilter direktori saksi.</p></div>
+      <span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">PETA GEOGRAFIS · OPENSTREETMAP</span>
     </div>
     <div className="p-4 sm:p-5">
       <div className="jakarta-map-frame">
@@ -326,7 +326,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] leading-5 text-slate-500">Titik hanya penanda skematik antarwilayah, bukan batas administratif, lokasi TPS, atau koordinat GPS.</p>
+        <p className="text-[10px] leading-5 text-slate-500">Peta dasar menampilkan geografi Jakarta. Filter wilayah menyaring direktori; titik TPS dan koordinat saksi belum tersedia pada dataset demo.</p>
         <button type="button" onClick={() => setCityFilter("")} disabled={!cityFilter} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">{cityFilter ? "Hapus filter: " + cityFilter : "Semua wilayah"}</button>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
