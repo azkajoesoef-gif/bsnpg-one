@@ -14,7 +14,7 @@ export default async function OrganizationPage() {
   const demoMode = claims.demo === true;
   return (
     <UnifiedModuleFrame email={email} activeModule="organisasi" demoMode={demoMode}>
-      {demoMode ? <DemoAdminPreview module="organisasi" /> : <OrganizationManager email={email} />}
+      {demoMode ? <DemoAdminPreview module="organisasi" /> : <OrganizationManager />}
     </UnifiedModuleFrame>
   );
 }
