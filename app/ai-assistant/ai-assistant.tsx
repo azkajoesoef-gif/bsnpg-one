@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
 type EngineStatus = { engine: "generative" | "data"; model: string | null; message: string };
@@ -11,6 +11,63 @@ const suggestions = [
   { title: "Status laporan", prompt: "Ringkas laporan yang masih perlu ditinjau dan tindak lanjutnya." },
   { title: "Kesiapan saksi", prompt: "Apa yang dibutuhkan agar pemantauan saksi dan TPS berjalan secara riil?" },
 ];
+
+function renderInlineMarkdown(value: string): ReactNode[] {
+  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const parts = value.split(pattern);
+  return parts.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={index} className="font-semibold text-slate-900">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return <em key={index}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function AssistantMarkdown({ content }: { content: string }) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line) { index += 1; continue; }
+    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    if (heading) {
+      const level = heading[1].length;
+      const className = level === 1 ? "mt-3 text-base font-bold text-[#10213d]" : level === 2 ? "mt-3 text-sm font-bold text-[#10213d]" : "mt-2 text-sm font-semibold text-slate-800";
+      blocks.push(<div key={blocks.length} className={className}>{renderInlineMarkdown(heading[2])}</div>);
+      index += 1;
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^\s*[-*]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*[-*]\s+/, ""));
+        index += 1;
+      }
+      blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5">{items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInlineMarkdown(item)}</li>)}</ul>);
+      continue;
+    }
+    if (/^\d+[.)]\s+/.test(line)) {
+      const items: string[] = [];
+      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*\d+[.)]\s+/, ""));
+        index += 1;
+      }
+      blocks.push(<ol key={blocks.length} className="my-2 list-decimal space-y-1 pl-5">{items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInlineMarkdown(item)}</li>)}</ol>);
+      continue;
+    }
+    const paragraph: string[] = [];
+    while (index < lines.length && lines[index].trim() && !/^(#{1,3}\s+|[-*]\s+|\d+[.)]\s+)/.test(lines[index].trim())) {
+      paragraph.push(lines[index].trim());
+      index += 1;
+    }
+    blocks.push(<p key={blocks.length} className="my-2 whitespace-pre-wrap leading-6">{renderInlineMarkdown(paragraph.join(" "))}</p>);
+  }
+  return <div className="text-sm leading-6">{blocks}</div>;
+}
 
 export function AIAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -143,7 +200,7 @@ export function AIAssistant() {
               <div key={index} className={"flex " + (message.role === "user" ? "justify-end" : "justify-start")}>
                 <div className={"max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm md:max-w-[85%] " + (message.role === "user" ? "rounded-br-md bg-[#10213d] text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-700")}>
                   <div className={"mb-2 text-[9px] font-extrabold uppercase tracking-[.16em] " + (message.role === "user" ? "text-slate-300" : "text-[#b18a1b]")}>{message.role === "user" ? "Anda" : "BSNPG AI"}</div>
-                  <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  <div className="break-words">{message.role === "assistant" ? <AssistantMarkdown content={message.content} /> : <p className="whitespace-pre-wrap">{message.content}</p>}</div>
                 </div>
               </div>
             ))}
@@ -179,7 +236,7 @@ export function AIAssistant() {
           <section className="rounded-2xl border border-slate-200 bg-[#10213d] p-5 text-white">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#f0cb68]">Sumber jawaban</p>
             <p className="mt-2 text-sm font-semibold">Database BSNPG ONE</p>
-            <p className="mt-2 text-xs leading-5 text-slate-300">Snapshot database diperbarui setiap kali bertanya. Untuk pertanyaan umum, model memakai pengetahuan bawaannya; tidak ada pencarian web langsung.</p>
+            <p className="mt-2 text-xs leading-5 text-slate-300">Pertanyaan umum dijawab memakai knowledge base BSNPG. Pertanyaan tentang data operasional menggunakan snapshot Supabase sesuai hak akses akun.</p>
           </section>
         </aside>
       </div>
