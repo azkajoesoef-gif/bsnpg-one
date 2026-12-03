@@ -77,7 +77,7 @@ export function UnifiedModuleFrame({
         <span className="w-6 shrink-0 text-center text-base" aria-hidden="true">{item.icon}</span>
         {(!sidebarCollapsed || mobile) && <span className="min-w-0 flex-1">{item.label}</span>}
         {item.id === "ai-assistant" && (!sidebarCollapsed || mobile) && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span>
+          <span className="rounded-full border border-[#806B39] bg-[#40371F] px-2 py-0.5 text-[9px] font-extrabold text-[#E9D08A]">AI</span>
         )}
       </Link>
     );
@@ -99,7 +99,7 @@ export function UnifiedModuleFrame({
           <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <BSNPGLogo size={42} priority />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#EEF3FA]">BSNPG <span className="text-[#ba8d17]">ONE</span></span>
+              <span className="block truncate text-sm font-extrabold tracking-[.08em] text-[#EEF3FA]">BSNPG <span className="text-[#D7B653]">ONE</span></span>
               <span className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">SISTEM OPERASI SAKSI · DKI JAKARTA</span>
             </span>
           </Link>
