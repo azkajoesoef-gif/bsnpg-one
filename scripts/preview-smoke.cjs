@@ -57,7 +57,7 @@ async function main() {
     const openMenu = page.getByRole("button", { name: "Buka navigasi" });
     await openMenu.waitFor({ timeout: 10000 });
     await openMenu.click();
-    await page.getByRole("navigation", { name: "Navigasi utama" }).waitFor();
+    await page.locator(".command-sidebar.is-open").waitFor({ timeout: 10000 });
     await page.getByRole("link", { name: "Organisasi" }).click();
     await page.waitForURL(/\/organisasi$/);
     await page.getByRole("heading", { name: "Struktur Organisasi", exact: true }).waitFor();
