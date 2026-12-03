@@ -8,6 +8,7 @@ type EngineStatus = {
   provider?: "groq" | "openrouter" | "data";
   model: string | null;
   message: string;
+  webSearch?: boolean;
 };
 
 const suggestions = [
@@ -18,9 +19,13 @@ const suggestions = [
 ];
 
 function renderInlineMarkdown(value: string): ReactNode[] {
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const pattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   const parts = value.split(pattern);
   return parts.map((part, index) => {
+    const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
+    if (link) {
+      return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">{link[1]}</a>;
+    }
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={index} className="font-semibold text-slate-900">{part.slice(2, -2)}</strong>;
     }
@@ -122,6 +127,7 @@ export function AIAssistant() {
         engine: payload.engine || current?.engine || "data",
         model: payload.model || current?.model || null,
         provider: payload.provider || current?.provider || "data",
+        webSearch: Boolean(payload.webSearch),
         message: payload.engine === "generative" ? "Model AI generatif aktif." : "Asisten Data aktif.",
       }));
     } catch (issue) {
@@ -214,7 +220,7 @@ export function AIAssistant() {
                 </div>
               </div>
             ))}
-            {loading && <div className="flex justify-start"><div className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 animate-pulse rounded-full bg-[#ba8d17]" />Menganalisis data BSNPG...</span></div></div>}
+            {loading && <div className="flex justify-start"><div className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 animate-pulse rounded-full bg-[#ba8d17]" />Memeriksa sumber dan menyusun jawaban...</span></div></div>}
           </div>
 
           {error && <div role="alert" className="mx-4 mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-6">{error}</div>}
@@ -245,8 +251,10 @@ export function AIAssistant() {
           </section>
           <section className="rounded-2xl border border-slate-200 bg-[#10213d] p-5 text-white">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#f0cb68]">Sumber jawaban</p>
-            <p className="mt-2 text-sm font-semibold">{engine?.provider === "groq" ? "Groq · GPT-OSS 120B" : engine?.provider === "openrouter" ? "OpenRouter" : "Knowledge Base BSNPG"}</p>
-            <p className="mt-2 text-xs leading-5 text-slate-300">Pertanyaan umum dijawab memakai knowledge base BSNPG. Pertanyaan tentang data operasional menggunakan snapshot Supabase sesuai hak akses akun.</p>
+            <p className="mt-2 text-sm font-semibold">{engine?.provider === "groq"
+              ? (engine.webSearch ? "Groq · GPT-OSS 120B · Web Search" : "Groq · GPT-OSS 120B")
+              : engine?.provider === "openrouter" ? "OpenRouter" : "Knowledge Base BSNPG"}</p>
+            <p className="mt-2 text-xs leading-5 text-slate-300">Pertanyaan tentang tokoh, fakta publik, sejarah, dan regulasi dapat memakai pencarian web. Data operasional tetap menggunakan snapshot Supabase sesuai hak akses akun.</p>
           </section>
         </aside>
       </div>
