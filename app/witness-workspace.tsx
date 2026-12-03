@@ -305,47 +305,25 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
       <span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">PETA SKEMATIK · SIMULASI</span>
     </div>
     <div className="p-4 sm:p-5">
-      <div className="dkimap-shell" role="group" aria-label="Pilih wilayah pada peta skematik DKI Jakarta">
-        <svg className="dkimap-lines" viewBox="0 0 600 360" aria-hidden="true">
-          <defs>
-            <linearGradient id="dkimap-path" x1="0" x2="1">
-              <stop offset="0" stopColor="#5a7e9f" stopOpacity=".2"/>
-              <stop offset=".5" stopColor="#d7b653" stopOpacity=".5"/>
-              <stop offset="1" stopColor="#5a7e9f" stopOpacity=".2"/>
-            </linearGradient>
-          </defs>
-          <path d="M74 170 C135 105 210 114 270 150 S397 214 520 128" fill="none" stroke="url(#dkimap-path)" strokeWidth="3" strokeDasharray="6 9"/>
-          <path d="M90 190 C170 250 225 260 300 214 S420 150 500 214" fill="none" stroke="#5a7e9f" strokeOpacity=".28" strokeWidth="2" strokeDasharray="4 8"/>
-          <path d="M260 152 C265 195 304 212 350 220" fill="none" stroke="#d7b653" strokeOpacity=".3" strokeWidth="2"/>
-          <circle cx="300" cy="185" r="128" fill="none" stroke="#5a7e9f" strokeOpacity=".10"/>
-          <circle cx="300" cy="185" r="86" fill="none" stroke="#5a7e9f" strokeOpacity=".08"/>
-        </svg>
-        {[
-          {city:"Kepulauan Seribu",x:76,y:10,sub:"Utara"},
-          {city:"Jakarta Utara",x:48,y:28,sub:"Pesisir utara"},
-          {city:"Jakarta Barat",x:20,y:49,sub:"Barat"},
-          {city:"Jakarta Pusat",x:49,y:49,sub:"Pusat"},
-          {city:"Jakarta Timur",x:78,y:49,sub:"Timur"},
-          {city:"Jakarta Selatan",x:51,y:79,sub:"Selatan"},
-        ].map((node) => {
-          const data = citySummary.find((item) => item.city === node.city);
-          const active = cityFilter === node.city;
-          return (
-            <button
-              key={node.city}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCityFilter((current) => current === node.city ? "" : node.city)}
-              className={"dkimap-node" + (active ? " is-selected" : "")}
-              style={{left: node.x + "%", top: node.y + "%"}}
-              title={"Filter " + node.city}
-            >
-              <span className="dkimap-node-dot"><span /></span>
-              <span className="dkimap-node-label">{node.city}</span>
-              <span className="dkimap-node-count">{data?.total ?? 0} saksi</span>
-            </button>
-          );
-        })}
+      <div className="jakarta-map-frame">
+        <div className="jakarta-map-heading">
+          <span className="jakarta-map-kicker">PETA GEOGRAFIS · OPENSTREETMAP</span>
+          <a href="https://www.openstreetmap.org/?#map=12/-6.205/106.827" target="_blank" rel="noreferrer">
+            Buka peta penuh ↗
+          </a>
+        </div>
+        <div className="jakarta-map-canvas">
+          <iframe
+            title="Peta geografis Jakarta dari OpenStreetMap"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=106.60%2C-6.40%2C107.02%2C-5.92&layer=mapnik"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </div>
+        <div className="jakarta-map-caption">
+          <span>Basemap geografis dengan jaringan jalan, kawasan, sungai, dan garis pantai.</span>
+          <span>Belum menampilkan titik TPS atau koordinat saksi.</span>
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[10px] leading-5 text-slate-500">Titik hanya penanda skematik antarwilayah, bukan batas administratif, lokasi TPS, atau koordinat GPS.</p>
