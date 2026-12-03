@@ -1,10 +1,7 @@
 "use client";
 
-import { BSNPGLogo } from "@/components/bsnpg-logo";
-
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { signOut } from "@/app/actions/auth";
 import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, type DemoFieldReport } from "@/lib/demo-dataset";
 import { reportCategories, reportStatusStyles, priorityStyles } from "@/lib/master-data";
 
@@ -42,10 +39,8 @@ function initials(value: string) {
   return value.split(" ").slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
 }
 
-export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: string; initialMode?: ViewMode }) {
-  const [mode, setMode] = useState<ViewMode>(initialMode);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: ViewMode }) {
+  const mode = initialMode;
   const [witnesses, setWitnesses] = useState<Witness[]>(seedWitnesses);
   const [reports, setReports] = useState<FieldReport[]>(seedReports);
   const [hydrated, setHydrated] = useState(false);
@@ -182,64 +177,8 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-800">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-3 py-3 sm:px-4 md:px-7">
-          <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Buka navigasi" aria-expanded={drawerOpen} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-lg text-[#10213d] hover:bg-slate-50 md:hidden">☰</button>
-          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-            <BSNPGLogo size={42} priority />
-            <div className="min-w-0"><div className="truncate text-sm font-extrabold tracking-[.08em] text-[#10213d]">BSNPG <span className="text-[#ba8d17]">ONE</span></div><div className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">WITNESS OPERATIONS PLATFORM</div></div>
-          </Link>
-          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>MODE DEMO</div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span>
-            <form action={signOut}><button type="submit" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Keluar</button></form>
-          </div>
-        </div>
-      </header>
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/45 backdrop-blur-[2px]" />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto bg-[#f4f6fb] p-4 shadow-2xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5"><BSNPGLogo size={38}/><div><p className="text-sm font-extrabold text-[#10213d]">BSNPG ONE</p><p className="text-[9px] text-slate-400">NAVIGASI UTAMA</p></div></div>
-              <button type="button" aria-label="Tutup navigasi" onClick={() => setDrawerOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg">×</button>
-            </div>
-            <nav aria-label="Navigasi utama mobile" className="space-y-1">
-              <button type="button" onClick={() => { setMode("pengelola"); setDrawerOpen(false); setNotice(""); setError(""); }} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold "+(mode==="pengelola"?"bg-[#10213d] text-white":"text-slate-600 hover:bg-white")}><span className="w-6 text-center">◈</span>Command Center</button>
-              <button type="button" onClick={() => { setMode("saksi"); setDrawerOpen(false); setNotice(""); setError(""); }} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold "+(mode==="saksi"?"bg-[#10213d] text-white":"text-slate-600 hover:bg-white")}><span className="w-6 text-center">⌖</span>Portal Saksi Lapangan</button>
-              <div className="my-3 border-t border-slate-200"/>
-              {[{label:"Personel",href:"/personel",icon:"♙"},{label:"Organisasi",href:"/organisasi",icon:"⌘"},{label:"BSNPG Academy",href:"/academy",icon:"▣"},{label:"Kegiatan",href:"/kegiatan",icon:"◷"},{label:"Laporan",href:"/laporan",icon:"▤"},{label:"Dokumen",href:"/dokumen",icon:"▱"}].map(item=><Link key={item.href} href={item.href} onClick={()=>setDrawerOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-white"><span className="w-6 text-center">{item.icon}</span>{item.label}</Link>)}
-              <div className="my-3 border-t border-slate-200"/>
-              <Link href="/ai-assistant" onClick={()=>setDrawerOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#10213d] hover:bg-white"><span className="w-6 text-center">✦</span>AI Assistant <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span></Link>
-            </nav>
-            <div className="mt-auto pt-6"><div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-500">Data saksi dan laporan pada akun demo adalah data simulasi lokal.</div></div>
-          </aside>
-        </div>
-      )}
-      <div className={"mx-auto grid max-w-[1600px] gap-4 px-3 py-4 sm:px-4 md:gap-5 md:px-7 md:py-7 " + (sidebarCollapsed ? "md:grid-cols-[76px_minmax(0,1fr)]" : "md:grid-cols-[236px_minmax(0,1fr)]")}>
-        <aside className="hidden min-w-0 md:block">
-          <div className="sticky top-[88px] space-y-4">
-            <div className={"rounded-2xl bg-[#10213d] text-white shadow-xl shadow-slate-900/10 "+(sidebarCollapsed?"p-2.5":"p-4")}>
-              <div className={"flex items-center "+(sidebarCollapsed?"justify-center":"justify-between gap-2")}>
-                {!sidebarCollapsed&&<span className="text-[9px] font-bold uppercase tracking-[.2em] text-[#e7c35e]">Pusat komando</span>}
-                <button type="button" onClick={()=>setSidebarCollapsed(value=>!value)} aria-label={sidebarCollapsed?"Perluas sidebar":"Lipat sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Perluas sidebar":"Lipat sidebar"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-white/80 transition hover:bg-white/10 hover:text-white">{sidebarCollapsed?"›":"‹"}</button>
-              </div>
-              {!sidebarCollapsed&&<><div className="mt-2 text-lg font-bold leading-tight">Operasi Saksi<br/>DKI Jakarta</div><div className="mt-3 flex items-center gap-2 text-[10px] text-slate-300"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Prototype interaktif</div></>}
-            </div>
-            <nav aria-label="Menu modul desktop" className="space-y-1">
-              <button type="button" title={sidebarCollapsed?"Command Center":undefined} onClick={()=>{setMode("pengelola");setNotice("");setError("");}} className={"flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")+(mode==="pengelola"?" bg-[#10213d] text-white shadow-md":" text-slate-500 hover:bg-white hover:text-slate-800")}><span className="w-6 shrink-0 text-center">◈</span>{!sidebarCollapsed&&"Command Center"}</button>
-              <button type="button" title={sidebarCollapsed?"Portal Saksi Lapangan":undefined} onClick={()=>{setMode("saksi");setNotice("");setError("");}} className={"flex w-full items-center rounded-xl py-3 text-left text-sm font-semibold transition "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")+(mode==="saksi"?" bg-[#10213d] text-white shadow-md":" text-slate-500 hover:bg-white hover:text-slate-800")}><span className="w-6 shrink-0 text-center">⌖</span>{!sidebarCollapsed&&"Portal Saksi Lapangan"}</button>
-              <div className="my-3 border-t border-slate-200"/>
-              {[{label:"Personel",href:"/personel",icon:"♙"},{label:"Organisasi",href:"/organisasi",icon:"⌘"},{label:"BSNPG Academy",href:"/academy",icon:"▣"},{label:"Kegiatan",href:"/kegiatan",icon:"◷"},{label:"Laporan",href:"/laporan",icon:"▤"},{label:"Dokumen",href:"/dokumen",icon:"▱"}].map(item=><Link key={item.href} href={item.href} title={sidebarCollapsed?item.label:undefined} className={"flex items-center rounded-xl py-3 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-slate-800 "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")}><span className="w-6 shrink-0 text-center">{item.icon}</span>{!sidebarCollapsed&&item.label}</Link>)}
-              <div className="my-3 border-t border-slate-200"/>
-              <Link href="/ai-assistant" title={sidebarCollapsed?"AI Assistant":undefined} className={"flex items-center rounded-xl py-3 text-sm font-semibold text-[#10213d] transition hover:bg-white "+(sidebarCollapsed?"justify-center px-2":"gap-3 px-3")}><span className="w-6 shrink-0 text-center">✦</span>{!sidebarCollapsed&&<>AI Assistant <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">AI</span></>}</Link>
-            </nav>
-            {!sidebarCollapsed&&<div className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan data</div><p className="mt-2 text-xs leading-5 text-slate-500">Seluruh nama, penugasan TPS, check-in, dan laporan pada halaman ini adalah data simulasi untuk demonstrasi.</p></div>}
-          </div>
-        </aside>
-
-        <main className="min-w-0 space-y-5">
+    <div className="space-y-5">
+      <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-[#9b7714]">{mode === "pengelola" ? "Operational command interface" : "Field witness interface"} · DKI Jakarta</div><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#10213d] md:text-3xl">{mode === "pengelola" ? "Command Center Saksi" : "Portal Saksi Lapangan"}</h1><p className="mt-1 max-w-2xl text-sm text-slate-500">{mode === "pengelola" ? "Pantau proses seleksi, penempatan, kesiapan, kehadiran, dan laporan saksi pada satu ruang kendali." : "Akses penugasan Anda, lakukan check-in, dan sampaikan laporan lapangan melalui satu portal."}</p></div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500"></span>{hydrated ? "Demo aktif di browser ini" : "Menyiapkan data demo…"}</div>
@@ -351,12 +290,11 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
               </Panel>
             </section>
           )}
-        </main>
-      </div>
+      </section>
 
       {showWitnessForm && <Modal title="Pendaftaran Saksi Demo" onClose={() => setShowWitnessForm(false)}><form onSubmit={createWitness} className="grid gap-3 sm:grid-cols-2"><Field label="Nama saksi" name="name" required/><Field label="Nomor kontak" name="phone" placeholder="Opsional"/><label className="block text-xs font-semibold text-slate-600 sm:col-span-2">Kota/Kabupaten Administrasi<select name="city" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm">{cities.map((city) => <option key={city}>{city}</option>)}</select></label><Field label="Kecamatan" name="district" required/><Field label="Kelurahan" name="village" required/><Field label="Nomor/ID TPS" name="tps" required placeholder="Mis. DEMO-001"/><div className="flex justify-end gap-2 border-t border-slate-100 pt-4 sm:col-span-2"><button type="button" onClick={() => setShowWitnessForm(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold">Batal</button><button type="submit" className="rounded-lg bg-[#10213d] px-4 py-2.5 text-xs font-bold text-white">Simpan pendaftar demo</button></div></form></Modal>}
       {showReportForm && selectedWitness && <Modal title="Laporan Lapangan Demo" onClose={() => setShowReportForm(false)}><form onSubmit={submitReport} className="space-y-3"><div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Profil: <strong>{selectedWitness.name}</strong> · TPS {selectedWitness.tps}</div><label className="block text-xs font-semibold text-slate-600">Kategori<select value={reportCategory} onChange={(event) => setReportCategory(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm">{reportCategories.map((category) => <option key={category}>{category}</option>)}</select></label><label className="block text-xs font-semibold text-slate-600">Prioritas<select value={reportPriority} onChange={(event) => setReportPriority(event.target.value as Priority)} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm">{(["Rendah","Sedang","Tinggi","Mendesak"] as Priority[]).map((priority) => <option key={priority}>{priority}</option>)}</select></label><label className="block text-xs font-semibold text-slate-600">Keterangan<textarea name="description" required minLength={8} rows={4} placeholder="Tuliskan kejadian atau kendala secara faktual…" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal"/></label><label className="block text-xs font-semibold text-slate-600">Lampiran (opsional)<input type="file" accept="image/*,.pdf" onChange={(event) => setAttachmentName(event.target.files?.[0]?.name || "")} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"/></label><p className="rounded-lg bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-900">Mode demo: hanya nama file yang dicatat di browser. File belum diunggah ke penyimpanan server.</p><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setShowReportForm(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold">Batal</button><button type="submit" className="rounded-lg bg-[#10213d] px-4 py-2.5 text-xs font-bold text-white">Kirim laporan demo</button></div></form></Modal>}
-      <footer className="mx-auto max-w-[1600px] px-4 pb-7 pt-1 text-center text-[10px] leading-5 text-slate-400 md:px-7">BSNPG ONE · Prototype pemantauan saksi · Data simulasi lokal, bukan data penugasan atau laporan resmi.</footer>
+      <footer className="pt-2 text-center text-[10px] leading-5 text-slate-400">BSNPG ONE · Prototype pemantauan saksi · Data simulasi lokal, bukan data penugasan atau laporan resmi.</footer>
     </div>
   );
 }
