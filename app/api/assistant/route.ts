@@ -34,7 +34,7 @@ async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promis
     db.from("reports").select("id", { count: "exact", head: true }),
     db.from("documents").select("id", { count: "exact", head: true }),
     db.from("trainings").select("id", { count: "exact", head: true }),
-    db.from("members").select("id,status,department_id").limit(500),
+    db.from("members").select("status,department_id").limit(500),
     db.from("departments").select("id,name").order("name").limit(80),
     db.from("activities").select("title,category,activity_date,status").order("activity_date", { ascending: false }).limit(20),
     db.from("reports").select("title,category,report_date,status").order("report_date", { ascending: false }).limit(20),
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
     }
 
     const model = process.env.QWEN_MODEL || "qwen3.5-flash";
-    const baseUrl = (process.env.QWEN_BASE_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1").replace(/\\/+$/, "");
+    const baseUrl = process.env.QWEN_BASE_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
     const instructions = [
       "Anda adalah BSNPG AI Assistant, asisten operasional internal BSNPG ONE DKI Jakarta.",
       "Jawab dalam Bahasa Indonesia yang profesional, jelas, dan praktis.",
