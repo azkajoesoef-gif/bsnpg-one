@@ -62,10 +62,6 @@ declare global {
 
 const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-const JAKARTA_BOUNDARY_QUERY =
-  "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" +
-  "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
-
 const cityColors: Record<string, string> = {
   "Kepulauan Seribu": "#a9c9d2",
   "Jakarta Utara": "#a9c4d7",
@@ -170,10 +166,10 @@ export function JakartaOperationalMap({
         L.control.zoom({ position: "topright" }).addTo(map);
         map.setView([-6.18, 106.83], 10);
 
-        const response = await fetch(JAKARTA_BOUNDARY_QUERY, {
+        const response = await fetch("/map-data/jakarta-boundaries", {
           headers: { Accept: "application/geo+json, application/json" },
         });
-        if (!response.ok) throw new Error("Portal GIS DKI Jakarta merespons HTTP " + response.status + ".");
+        if (!response.ok) throw new Error("Layanan peta internal merespons HTTP " + response.status + ".");
         const collection = await response.json() as FeatureCollectionLike;
         const features = (collection.features ?? []).filter((feature) => Boolean(resolveCity(feature.properties)));
         const loadedCities = new Set(features.map((feature) => resolveCity(feature.properties)));
