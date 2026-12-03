@@ -6,7 +6,7 @@ import { signOut } from "@/app/actions/auth";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export type UnifiedModule = "personel" | "organisasi" | "academy" | "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
+export type UnifiedModule = "command-center" | "portal-saksi" | "personel" | "organisasi" | "academy" | "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
 
 const items: { id: UnifiedModule | "command-center" | "portal-saksi"; label: string; href: string; icon: string }[] = [
   { id: "command-center", label: "Command Center", href: "/", icon: "◈" },
