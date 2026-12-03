@@ -94,25 +94,29 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
   const [attachmentName, setAttachmentName] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { witnesses?: Witness[]; reports?: FieldReport[] };
-        if (Array.isArray(parsed.witnesses)) setWitnesses(parsed.witnesses);
-        if (Array.isArray(parsed.reports)) setReports(parsed.reports);
+    const restoreDemo = () => {
+      try {
+        const raw = window.localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { witnesses?: Witness[]; reports?: FieldReport[] };
+          if (Array.isArray(parsed.witnesses)) setWitnesses(parsed.witnesses);
+          if (Array.isArray(parsed.reports)) setReports(parsed.reports);
+        }
+      } catch (restoreError) {
+        console.warn("BSNPG demo data could not be restored.", restoreError);
       }
-    } catch {
-      setError("Data demo di browser tidak dapat dibaca. Data contoh awal digunakan.");
-    }
-    setHydrated(true);
+      setHydrated(true);
+    };
+    const timer = window.setTimeout(restoreDemo, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify({ witnesses, reports }));
-    } catch {
-      setError("Penyimpanan lokal browser penuh atau tidak tersedia. Perubahan hanya bertahan selama halaman terbuka.");
+    } catch (storageError) {
+      console.warn("BSNPG demo data could not be saved in this browser.", storageError);
     }
   }, [hydrated, witnesses, reports]);
 
