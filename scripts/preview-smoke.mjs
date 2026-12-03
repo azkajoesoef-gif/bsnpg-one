@@ -61,7 +61,7 @@ async function main() {
       throw new Error("No clickable administrative boundary polygons were rendered on the Jakarta map.");
     }
     const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
-      (element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length,
+      (element) => getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
     );
     if (commandGridColumns !== 1) {
       throw new Error("Command Center is still leaving an unused context-rail column.");
