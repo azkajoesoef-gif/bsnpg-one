@@ -5,10 +5,11 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 type Message = { role: "user" | "assistant"; content: string };
 type EngineStatus = {
   engine: "generative" | "data";
-  provider?: "groq" | "openrouter" | "data";
+  provider?: "groq" | "gemini" | "openrouter" | "data";
   model: string | null;
   message: string;
   webSearch?: boolean;
+  fallbackUsed?: boolean;
 };
 
 const suggestions = [
@@ -128,6 +129,7 @@ export function AIAssistant() {
         model: payload.model || current?.model || null,
         provider: payload.provider || current?.provider || "data",
         webSearch: Boolean(payload.webSearch),
+        fallbackUsed: Boolean(payload.fallbackUsed),
         message: payload.engine === "generative" ? "Model AI generatif aktif." : "Asisten Data aktif.",
       }));
     } catch (issue) {
@@ -175,7 +177,11 @@ export function AIAssistant() {
               <span className={"h-2 w-2 rounded-full " + (generative ? "bg-emerald-300" : "bg-amber-300")} />
               {engine
                 ? (generative
-                    ? (engine.provider === "groq" ? "Groq GPT-OSS aktif" : "OpenRouter aktif")
+                    ? (engine.provider === "groq"
+                    ? "Groq GPT-OSS aktif"
+                    : engine.provider === "gemini"
+                      ? "Gemini 3.6 Flash" + (engine.fallbackUsed ? " · Cadangan" : "")
+                      : "OpenRouter aktif")
                     : "Asisten Data aktif")
                 : "Memeriksa koneksi..."}
             </span>
@@ -186,7 +192,7 @@ export function AIAssistant() {
 
       {!generative && engine && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <strong>Mode Asisten Data.</strong> Asisten membaca data Supabase sesuai hak akses akun. Untuk AI generatif, administrator perlu memasang <code>GROQ_API_KEY</code> sebagai secret di Railway. Jangan masukkan kunci API ke percakapan.
+          <strong>Mode Asisten Data.</strong> Asisten membaca data Supabase sesuai hak akses akun. Untuk AI generatif, administrator perlu memasang setidaknya satu API Key provider di Railway Variables. Jangan masukkan kunci API ke percakapan.
         </div>
       )}
 
@@ -247,14 +253,20 @@ export function AIAssistant() {
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#b18a1b]">Prinsip keamanan</p>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Data diambil di server menggunakan sesi login dan mengikuti aturan akses Supabase. Snapshot yang dikirim ke model tidak menyertakan nama, jabatan individu, nomor telepon, atau email personel. Kunci model hanya dibaca di server.</p>
+            <p className="mt-2 text-xs leading-5 text-slate-500">Data diambil di server menggunakan sesi login dan mengikuti aturan akses Supabase. Snapshot tidak menyertakan nama, jabatan individu, nomor telepon, atau email personel. Gemini Free hanya dipakai untuk pertanyaan umum dan hanya menerima pertanyaan terakhir; Google dapat menggunakan konten Free Tier untuk peningkatan produk. Jangan masukkan data rahasia atau pribadi. Kunci model hanya dibaca di server.</p>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-[#10213d] p-5 text-white">
             <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#f0cb68]">Sumber jawaban</p>
             <p className="mt-2 text-sm font-semibold">{engine?.provider === "groq"
-              ? (engine.webSearch ? "Groq · GPT-OSS 120B · Web Search" : "Groq · GPT-OSS 120B")
-              : engine?.provider === "openrouter" ? "OpenRouter" : "Knowledge Base BSNPG"}</p>
-            <p className="mt-2 text-xs leading-5 text-slate-300">Pertanyaan tentang tokoh, fakta publik, sejarah, dan regulasi dapat memakai pencarian web. Data operasional tetap menggunakan snapshot Supabase sesuai hak akses akun.</p>
+              ? (engine.model === "openai/gpt-oss-20b"
+                  ? "Groq · GPT-OSS 20B" + (engine.fallbackUsed ? " · Cadangan" : "")
+                  : (engine.webSearch ? "Groq · GPT-OSS 120B · Web Search" : "Groq · GPT-OSS 120B"))
+              : engine?.provider === "gemini"
+                ? "Gemini · 3.6 Flash" + (engine.fallbackUsed ? " · Cadangan" : "")
+                : engine?.provider === "openrouter" ? "OpenRouter" : "Knowledge Base BSNPG"}</p>
+            <p className="mt-2 text-xs leading-5 text-slate-300">{engine?.provider === "gemini"
+              ? "Provider cadangan untuk pertanyaan umum. Tidak ada pencarian web, riwayat percakapan, atau snapshot internal yang dikirim ke Gemini Free."
+              : "Pertanyaan tentang tokoh, fakta publik, sejarah, dan regulasi dapat memakai pencarian web melalui Groq. Data operasional tetap memakai snapshot Supabase sesuai hak akses akun."}</p>
           </section>
         </aside>
       </div>
