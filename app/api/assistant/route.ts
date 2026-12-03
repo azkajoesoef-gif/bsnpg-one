@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { additionalOrganizationUnits, coreLeadershipPositions, organizationBureaus } from "@/lib/organization-structure";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type MetricValue = { count: number | null; available: boolean; note: string };
@@ -154,6 +155,66 @@ function dataAnswer(question: string, c: AssistantContext) {
   return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, tambahkan OPENROUTER_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
 }
 
+function needsLiveDatabaseData(question: string) {
+  return /\b(data|database|supabase|dashboard|di aplikasi|di sistem|terdaftar|yang tercatat|berdasarkan snapshot|berdasarkan database|saat ini|berapa|jumlah|total|statistik|status|terbaru|personel|pengurus|anggota|pegawai|ketua|sekretaris|bendahara|kepala biro|nama pimpinan|kegiatan|aktivitas|agenda|laporan|dokumen|arsip|berkas|pelatihan|academy|saksi|tps|check.?in|penugasan|penempatan)\b/i.test(question);
+}
+
+function buildOrganizationKnowledge() {
+  const bureaus = organizationBureaus.map((bureau) => "- " + bureau.name + ": " + bureau.sections.join("; ")).join("\n");
+  return [
+    "IDENTITAS ORGANISASI",
+    "BSNPG adalah singkatan dari Badan Saksi Nasional Partai Golkar. Jangan menyamakan BSNPG (organisasi) dengan BSNPG ONE (aplikasi).",
+    "Dalam konteks proyek ini, BSNPG ONE adalah platform digital yang sedang dikembangkan untuk mendukung operasional BSNPG DKI Jakarta.",
+    "",
+    "KONTEKS PLATFORM BSNPG ONE",
+    "Modul aplikasi: Command Center, Portal Saksi Lapangan, Personel, Organisasi, BSNPG Academy, Kegiatan, Laporan, Dokumen, dan AI Assistant.",
+    "Tujuan produk: membantu pengelolaan data organisasi/personel, koordinasi dan administrasi saksi, pelatihan, kegiatan, laporan, dokumen, dan pemantauan operasional.",
+    "Portal Saksi Lapangan saat ini masih berupa simulasi lokal browser. Jangan menyatakan data saksi, penugasan TPS, GPS, check-in, atau hasil pemantauan telah berjalan secara riil.",
+    "",
+    "KONFIGURASI STRUKTUR DI APLIKASI",
+    "Konfigurasi aplikasi memuat " + organizationBureaus.length + " biro dan " + organizationBureaus.reduce((sum, bureau) => sum + bureau.sections.length, 0) + " bagian:",
+    bureaus,
+    "Unit pendukung tambahan pada konfigurasi: " + additionalOrganizationUnits.join(", ") + ".",
+    "Posisi pimpinan yang dikonfigurasi: " + coreLeadershipPositions.join(", ") + ".",
+    "PENTING: daftar ini adalah konfigurasi struktur yang ada di kode aplikasi. Jangan menyebutnya sebagai struktur resmi yang telah disahkan atau masih berlaku tanpa dokumen keputusan organisasi yang menjadi sumber.",
+    "",
+    "BATAS INFORMASI",
+    "Nama Ketua/Kepala, nama pengurus aktif, nomor SK, tanggal pembentukan, dasar hukum, kewenangan formal, dan masa jabatan belum didukung oleh dokumen resmi yang dimuat dalam knowledge base ini.",
+    "Jangan mengarang nama pejabat atau nomor/tanggal peraturan. Untuk pertanyaan tentang kewenangan atau dasar hukum formal, jelaskan bahwa dokumen resmi perlu diperiksa.",
+  ].join("\n");
+}
+
+function buildAssistantInstructions(context: AssistantContext | null) {
+  const common = [
+    "Anda adalah BSNPG AI, asisten pengetahuan dan operasional untuk Badan Saksi Nasional Partai Golkar (BSNPG) dan platform BSNPG ONE DKI Jakarta.",
+    "Selalu jawab dalam Bahasa Indonesia yang alami, profesional, langsung menjawab pertanyaan, dan tidak kaku.",
+    "Bedakan dengan jelas BSNPG (organisasi) dan BSNPG ONE (platform digital). Jika pengguna bertanya apa itu BSNPG atau jelaskan tentang BSNPG, jawab tentang organisasi BSNPG terlebih dahulu; jangan mengubahnya menjadi laporan snapshot database.",
+    "Untuk pertanyaan umum, penjelasan konsep, penyusunan tulisan, ide, atau pembahasan organisasi, gunakan pengetahuan model ditambah knowledge base di bawah. Jangan membahas metrik database kecuali diminta.",
+    "Untuk fakta internal yang tidak tercantum di knowledge base atau snapshot, katakan bahwa informasi belum tersedia dan jangan menebak.",
+    "Jangan mengklaim telah melakukan pencarian web langsung. Fakta publik terbaru atau dasar hukum harus dinyatakan belum diverifikasi kecuali ada sumber resmi yang diberikan.",
+    "Jawab secara proporsional: pertanyaan sederhana cukup 1-3 paragraf; gunakan judul dan bullet hanya bila membantu. Hindari disclaimer yang tidak relevan.",
+    "Gunakan Markdown standar yang valid untuk penekanan, judul, dan daftar. Jangan menampilkan markup yang tidak perlu.",
+    "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
+    "Pisahkan fakta, konteks konfigurasi aplikasi, dan saran. Jangan mengklaim sebagai juru bicara resmi partai.",
+    "",
+    "KNOWLEDGE BASE BSNPG:",
+    buildOrganizationKnowledge(),
+  ];
+  if (!context) {
+    common.push("", "MODE JAWABAN: pertanyaan umum/pengetahuan organisasi. Tidak ada snapshot Supabase yang dilampirkan untuk pertanyaan ini. Jangan menyebut angka database.");
+  } else {
+    common.push(
+      "",
+      "MODE JAWABAN: pertanyaan tentang data atau kondisi operasional BSNPG ONE.",
+      "Untuk angka, status, daftar, dan kondisi terkini aplikasi, gunakan snapshot Supabase berikut sebagai sumber fakta. Jangan mengarang dan jangan menyamakan data yang tidak dapat diakses dengan nol.",
+      "Snapshot sengaja tidak menyertakan nama, jabatan individu, nomor kontak, atau email personel. Jangan menebak nama Ketua/pimpinan. Jika daftar personel dibatasi RLS, jelaskan secara eksplisit.",
+      "SNAPSHOT SUPABASE TERKINI:",
+      JSON.stringify(context)
+    );
+  }
+  return common.join("\n");
+}
+
 function outputText(payload: unknown) {
   if (!payload || typeof payload !== "object") return "";
   const response = payload as {
@@ -214,32 +275,24 @@ export async function POST(request: Request) {
     const latest = [...messages].reverse().find((item) => item.role === "user");
     if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
 
-    const context = await loadContext(db);
     const apiKey = process.env.OPENROUTER_API_KEY;
+    const usesDatabase = needsLiveDatabaseData(latest.content);
+    const context = usesDatabase ? await loadContext(db) : null;
     if (!apiKey) {
+      const reply = context
+        ? dataAnswer(latest.content, context)
+        : "BSNPG adalah singkatan dari Badan Saksi Nasional Partai Golkar. Dalam konteks proyek ini, BSNPG ONE merupakan platform digital untuk mendukung pengelolaan organisasi dan operasional saksi BSNPG DKI Jakarta. Rincian dasar hukum, kewenangan formal, dan nama pengurus aktif harus merujuk pada dokumen resmi organisasi.";
       return NextResponse.json({
-        reply: dataAnswer(latest.content, context),
+        reply,
         engine: "data",
-        sourceNote: "Jawaban berdasarkan data Supabase yang dapat diakses akun ini.",
-        contextUpdatedAt: context.capturedAt,
+        sourceNote: context ? "Jawaban berdasarkan data Supabase yang dapat diakses akun ini." : "Jawaban berdasarkan knowledge base aplikasi.",
+        contextUpdatedAt: context?.capturedAt ?? null,
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    const model = process.env.OPENROUTER_MODEL || "openrouter/free";
+    const model = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
     const baseUrl = "https://openrouter.ai/api/v1";
-    const instructions = [
-      "Anda adalah BSNPG AI Assistant, asisten operasional internal BSNPG ONE DKI Jakarta.",
-      "Jawab dalam Bahasa Indonesia yang profesional, jelas, dan praktis.",
-      "Untuk fakta internal BSNPG ONE, gunakan hanya snapshot database yang diberikan. Jangan mengarang angka, nama, jabatan, status, struktur, kecamatan, kelurahan, TPS, atau temuan.",
-      "Jika fakta internal tidak ada di snapshot atau dibatasi RLS, katakan dengan jelas apa yang belum dapat dibaca. Jangan menyamakan data tidak tersedia dengan nol atau menyimpulkan jabatan kosong.",
-      "Snapshot personel saat ini sengaja tidak menyertakan nama dan jabatan individu untuk privasi. Jangan menebak nama Ketua atau pimpinan dari pengetahuan umum.",
-      "Untuk pertanyaan umum di luar data internal (definisi, penjelasan konsep, penulisan, ide, dan pengetahuan umum), jawab dengan pengetahuan model secara wajar. Bedakan pengetahuan umum dari fakta database, dan jangan mengaku melakukan pencarian web langsung.",
-      "Untuk fakta publik yang sangat terkini atau yang belum pasti, jelaskan bahwa jawaban belum diverifikasi dengan sumber live dan minta sumber resmi bila perlu.",
-      "Portal Saksi masih menggunakan simulasi lokal browser, bukan data saksi, penugasan TPS, atau check-in resmi.",
-      "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengirim atau mengulang informasi kontak.",
-      "Anda hanya membaca dan menganalisis. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
-      "Pisahkan fakta dari saran operasional. Jangan mengklaim sebagai juru bicara resmi partai.",
-    ].join("\n");
+    const instructions = buildAssistantInstructions(context);
     const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
       headers: {
@@ -251,17 +304,16 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: instructions + "\n\nSNAPSHOT DATA TERKINI (nama, jabatan individu, nomor kontak, dan email personel tidak disertakan):\n" + JSON.stringify(context) },
+          { role: "system", content: instructions },
           ...messages,
         ],
-        temperature: 0.4,
-        max_tokens: 900,
+        temperature: 0.3,
+        max_tokens: 1100,
         stream: false,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(45000),
     });
-
     if (!response.ok) {
       const failurePayload: unknown = await response.json().catch(() => null);
       const failure = failurePayload && typeof failurePayload === "object"
@@ -288,7 +340,9 @@ export async function POST(request: Request) {
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
       reply, engine: "generative", model,
-      sourceNote: "OpenRouter menjawab menggunakan snapshot Supabase terbatas dan pengetahuan umum model; identitas serta kontak personel tidak dikirim.",
+      sourceNote: context
+        ? "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
+        : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum.",
       contextUpdatedAt: context.capturedAt,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
