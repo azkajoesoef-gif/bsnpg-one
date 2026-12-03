@@ -125,7 +125,7 @@ export function WitnessWorkspace({ email, initialMode = "pengelola" }: { email: 
       setError("Lengkapi nama dan wilayah penugasan yang diperlukan.");
       return;
     }
-    const item: Witness = { id: id(), name, phone: phone ? phone.replace(/\d(?=\d{3})/g, "•") : "Belum diisi", city, district, village, tps: tps.toUpperCase(), status: "Perlu verifikasi", checkinAt: null };
+    const item: Witness = { id: id(), name, phone: phone ? phone.replace(/\d(?=\d{3})/g, "•") : "Belum diisi", city, district, village, tps: tps.toUpperCase(), status: "Perlu verifikasi", checkinAt: null, coordinator: "Koordinator Demo Baru" };
     setWitnesses((current) => [item, ...current]);
     setSelectedWitnessId(item.id);
     setShowWitnessForm(false);
