@@ -64,7 +64,7 @@ export async function proxy(request: NextRequest) {
     claims = null;
   }
 
-  const isLoginPage = request.nextUrl.pathname === "/login";
+
   const isApiRequest = request.nextUrl.pathname.startsWith("/api/");
 
   if (!claims?.sub && !isLoginPage) {
