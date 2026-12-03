@@ -241,6 +241,67 @@ function buildAssistantInstructions(context: AssistantContext | null, webSearchE
   return common.join("\n");
 }
 
+
+function geminiOutputText(payload: unknown) {
+  if (!payload || typeof payload !== "object") return "";
+  const response = payload as {
+    candidates?: { content?: { parts?: { text?: unknown }[] } }[];
+  };
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .filter((part) => typeof part.text === "string")
+    .map((part) => part.text as string)
+    .join("\\n")
+    .trim();
+}
+
+function buildGeminiFreeTierInstructions() {
+  return [
+    "Anda adalah asisten umum BSNPG ONE. Jawab dalam Bahasa Indonesia yang jelas, natural, profesional, dan langsung menjawab.",
+    "Anda sedang berjalan sebagai provider cadangan Gemini Free. Tidak ada Google Search, browsing langsung, atau snapshot database internal pada permintaan ini.",
+    "Anda boleh menjawab pengetahuan umum dan informasi stabil. Untuk profil/jabatan terkini, berita terbaru, tanggal terbaru, atau regulasi yang berubah, jangan mengaku telah memverifikasi secara live; jelaskan bahwa sumber terkini perlu dicek.",
+    "Jangan membuat sitasi, judul berita, nomor keputusan, URL, atau sumber yang tidak benar-benar Anda miliki. Jangan menebak nama pejabat atau jabatan yang masih berlaku.",
+    "Konteks publik minimal: BSNPG adalah Badan Saksi Nasional Partai Golkar. Hasil Munas XI Partai Golkar 2024 Pasal 38 mengatur BSN pada tingkat DPP dan fungsi perekrutan, pelatihan, pengembangan kapasitas serta penempatan saksi; pengamanan hasil perolehan suara; dan sistem kontrol digital hasil perolehan suara.",
+    "Jangan meminta atau menampilkan data rahasia, nomor identitas, nomor telepon, email, kata sandi, atau data internal organisasi.",
+    "Jawaban sederhana cukup 1 sampai 4 paragraf atau daftar singkat bila membantu.",
+  ].join("\\n");
+}
+
+async function callGeminiFreeTier(apiKey: string, model: string, question: string) {
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: buildGeminiFreeTierInstructions() }],
+        },
+        contents: [{
+          role: "user",
+          parts: [{ text: question.slice(0, 1800) }],
+        }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 900,
+        },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(45000),
+    }
+  );
+
+  const payload: unknown = await response.json().catch(() => null);
+  return {
+    response,
+    reply: response.ok ? geminiOutputText(payload) : "",
+    payload,
+  };
+}
+
 function outputText(payload: unknown) {
   if (!payload || typeof payload !== "object") return "";
   const response = payload as {
@@ -266,25 +327,31 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
     const provider = process.env.GROQ_API_KEY
       ? "groq"
-      : process.env.OPENROUTER_API_KEY
-        ? "openrouter"
-        : "data";
+      : process.env.GEMINI_API_KEY
+        ? "gemini"
+        : process.env.OPENROUTER_API_KEY
+          ? "openrouter"
+          : "data";
     const active = provider !== "data";
     const model = provider === "groq"
       ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
-      : provider === "openrouter"
-        ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free")
-        : null;
+      : provider === "gemini"
+        ? (process.env.GEMINI_MODEL || "gemini-3.6-flash")
+        : provider === "openrouter"
+          ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free")
+          : null;
     return NextResponse.json({
       authenticated: true,
       engine: active ? "generative" : "data",
       provider,
       model,
       message: provider === "groq"
-        ? "Groq GPT-OSS tersedia."
-        : provider === "openrouter"
-          ? "OpenRouter tersedia sebagai fallback."
-          : "Asisten Data aktif; API AI belum dikonfigurasi.",
+        ? "Groq GPT-OSS tersedia; Gemini siap sebagai fallback untuk pertanyaan umum."
+        : provider === "gemini"
+          ? "Gemini 3.6 Flash tersedia sebagai provider cadangan."
+          : provider === "openrouter"
+            ? "OpenRouter tersedia sebagai fallback."
+            : "Asisten Data aktif; API AI belum dikonfigurasi.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Status AI Assistant tidak dapat diperiksa." }, { status: 500 });
@@ -316,10 +383,21 @@ export async function POST(request: Request) {
     if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
 
     const groqApiKey = process.env.GROQ_API_KEY;
+    const geminiApiKey = process.env.GEMINI_API_KEY;
     const openRouterApiKey = process.env.OPENROUTER_API_KEY;
-    const provider = groqApiKey ? "groq" : openRouterApiKey ? "openrouter" : "data";
-    const apiKey = groqApiKey || openRouterApiKey;
     const usesDatabase = needsLiveDatabaseData(latest.content);
+    const provider = groqApiKey
+      ? "groq"
+      : !usesDatabase && geminiApiKey
+        ? "gemini"
+        : openRouterApiKey
+          ? "openrouter"
+          : "data";
+    const apiKey = provider === "groq"
+      ? groqApiKey
+      : provider === "gemini"
+        ? geminiApiKey
+        : openRouterApiKey;
     const webSearchEnabled = provider === "groq" && needsPublicWebSearch(latest.content);
     const context = usesDatabase ? await loadContext(db) : null;
     if (!apiKey) {
@@ -331,6 +409,31 @@ export async function POST(request: Request) {
         engine: "data",
         sourceNote: context ? "Jawaban berdasarkan data Supabase yang dapat diakses akun ini." : "Jawaban berdasarkan knowledge base aplikasi.",
         contextUpdatedAt: context?.capturedAt ?? null,
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (provider === "gemini" && geminiApiKey) {
+      const geminiModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+      const gemini = await callGeminiFreeTier(geminiApiKey, geminiModel, latest.content);
+      if (!gemini.response.ok) {
+        const errorStatus = gemini.response.status;
+        const errorMessage = errorStatus === 429
+          ? "Kuota atau rate limit Gemini Free tercapai. Coba lagi nanti."
+          : errorStatus === 401 || errorStatus === 403
+            ? "GEMINI_API_KEY tidak valid atau tidak memiliki akses ke Gemini API."
+            : "Gemini gagal memproses pertanyaan. Periksa status API key dan model di Google AI Studio.";
+        return NextResponse.json({ error: errorMessage }, { status: errorStatus === 429 ? 429 : 503 });
+      }
+      if (!gemini.reply) return NextResponse.json({ error: "Gemini tidak mengembalikan teks jawaban." }, { status: 502 });
+      return NextResponse.json({
+        reply: gemini.reply,
+        engine: "generative",
+        provider: "gemini",
+        model: geminiModel,
+        fallbackUsed: false,
+        webSearch: false,
+        sourceNote: "Gemini Free menjawab hanya dari pertanyaan terakhir dan pengetahuan model; tidak ada pencarian web atau snapshot internal. Jangan gunakan untuk data rahasia.",
+        contextUpdatedAt: null,
       }, { headers: { "Cache-Control": "no-store" } });
     }
 
@@ -399,7 +502,9 @@ export async function POST(request: Request) {
     };
     let response = await fetch(baseUrl + "/chat/completions", requestOptions);
     let usedModel = model;
+    let usedProvider = provider;
     let usedFallback = false;
+    let usedWebSearch = webSearchEnabled;
     if (isGroq && response.status === 429 && model !== "openai/gpt-oss-20b") {
       const fallbackBody = { ...requestBody, model: "openai/gpt-oss-20b" };
       response = await fetch(baseUrl + "/chat/completions", {
@@ -410,6 +515,29 @@ export async function POST(request: Request) {
       if (response.ok) {
         usedModel = "openai/gpt-oss-20b";
         usedFallback = true;
+      }
+    }
+
+    // Gemini Free is a fallback for general questions only. Never send the Supabase snapshot or
+    // previous conversation turns to this tier because Google may use free-tier content to improve products.
+    if (isGroq && !response.ok && response.status === 429 && !context && geminiApiKey) {
+      try {
+        const geminiModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+        const gemini = await callGeminiFreeTier(geminiApiKey, geminiModel, latest.content);
+        if (gemini.response.ok && gemini.reply) {
+          return NextResponse.json({
+            reply: gemini.reply,
+            engine: "generative",
+            provider: "gemini",
+            model: geminiModel,
+            fallbackUsed: true,
+            webSearch: false,
+            sourceNote: "Groq mencapai rate limit. Gemini Free menjawab hanya dari pertanyaan terakhir dan pengetahuan model; tidak ada pencarian web, riwayat chat, atau snapshot internal yang dikirim.",
+            contextUpdatedAt: null,
+          }, { headers: { "Cache-Control": "no-store" } });
+        }
+      } catch {
+        // Keep the original provider error and continue to other configured fallbacks.
       }
     }
     if (!response.ok) {
@@ -467,13 +595,15 @@ export async function POST(request: Request) {
     const reply = outputText(result);
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
-      reply, engine: "generative", provider, model: usedModel,
-      fallbackUsed: usedFallback, webSearch: webSearchEnabled,
+      reply, engine: "generative", provider: usedProvider, model: usedModel,
+      fallbackUsed: usedFallback, webSearch: usedWebSearch,
       sourceNote: context
-        ? (isGroq ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
-                  : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
-        : (isGroq ? "Groq GPT-OSS menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."
-                  : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."),
+        ? (usedProvider === "groq"
+            ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
+            : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
+        : (usedProvider === "groq"
+            ? "Groq GPT-OSS menjawab berdasarkan knowledge base BSNPG dan pengetahuan model."
+            : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model."),
       contextUpdatedAt: context?.capturedAt ?? null,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
