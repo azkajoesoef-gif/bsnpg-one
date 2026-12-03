@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedClaims } from "@/lib/auth";
 import { additionalOrganizationUnits, coreLeadershipPositions, organizationBureaus } from "@/lib/organization-structure";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -360,9 +361,8 @@ function outputText(payload: unknown) {
 
 export async function GET() {
   try {
-    const db = await createClient();
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
+    const claims = await getVerifiedClaims();
+    if (!claims?.sub) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
     const provider = process.env.GROQ_API_KEY
       ? "groq"
       : process.env.GEMINI_API_KEY
@@ -398,9 +398,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const db = await createClient();
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sesi login berakhir. Masuk kembali." }, { status: 401 });
+    const claims = await getVerifiedClaims();
+    if (!claims?.sub) return NextResponse.json({ error: "Sesi login berakhir. Masuk kembali." }, { status: 401 });
+    const isDemoSession = claims.demo === true;
+    const db = isDemoSession ? null : await createClient();
 
     let body: { messages?: unknown };
     try { body = await request.json(); } catch {
@@ -437,7 +438,16 @@ export async function POST(request: Request) {
         ? geminiApiKey
         : openRouterApiKey;
     const webSearchEnabled = provider === "groq" && needsPublicWebSearch(latest.content);
-    const context = usesDatabase ? await loadContext(db) : null;
+    if (isDemoSession && usesDatabase) {
+      return NextResponse.json({
+        reply: "Akun uji admin hanya menggunakan knowledge base BSNPG ONE dan data simulasi di browser. Akses ke database organisasi, identitas personel, laporan internal, dan dokumen Supabase sengaja tidak diberikan. Untuk analisis data riil, masuk menggunakan akun organisasi yang telah memiliki izin.",
+        engine: "data",
+        provider: "data",
+        sourceNote: "Sesi akun uji terbatas; tidak ada data Supabase yang dibaca atau dikirim ke model.",
+        contextUpdatedAt: null,
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const context = usesDatabase && db ? await loadContext(db) : null;
     if (!apiKey) {
       const reply = context
         ? dataAnswer(latest.content, context)
