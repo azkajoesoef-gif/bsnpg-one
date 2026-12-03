@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, type DemoFieldReport } from "@/lib/demo-dataset";
 import { reportCategories, reportStatusStyles, priorityStyles } from "@/lib/master-data";
+import { MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 type ViewMode = "pengelola" | "saksi";
 type WitnessStatus = "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
@@ -179,10 +180,12 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   return (
     <div className="space-y-5">
       <section className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-[#9b7714]">{mode === "pengelola" ? "Operational command interface" : "Field witness interface"} · DKI Jakarta</div><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#10213d] md:text-3xl">{mode === "pengelola" ? "Command Center Saksi" : "Portal Saksi Lapangan"}</h1><p className="mt-1 max-w-2xl text-sm text-slate-500">{mode === "pengelola" ? "Pantau proses seleksi, penempatan, kesiapan, kehadiran, dan laporan saksi pada satu ruang kendali." : "Akses penugasan Anda, lakukan check-in, dan sampaikan laporan lapangan melalui satu portal."}</p></div>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500"></span>{hydrated ? "Demo aktif di browser ini" : "Menyiapkan data demo…"}</div>
-          </div>
+          <PageHeader
+            eyebrow={mode === "pengelola" ? "OPERASI SAKSI · DKI JAKARTA" : "FIELD OPERATIONS · DKI JAKARTA"}
+            title={mode === "pengelola" ? "Command Center Saksi" : "Portal Saksi Lapangan"}
+            description={mode === "pengelola" ? "Pantau proses verifikasi, penempatan, kesiapan, kehadiran, dan tindak lanjut laporan pada satu ruang kendali." : "Akses penugasan, lakukan checklist persiapan dan check-in, serta kirim laporan lapangan."}
+            actions={<span className="inline-flex items-center gap-2 rounded-full border border-[#E3E8EF] bg-white px-3 py-2 text-[11px] font-medium text-[#617086]"><span className="h-2 w-2 rounded-full bg-emerald-500"></span>{hydrated ? "Data demo siap" : "Menyiapkan data…"}</span>}
+          />
 
           {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
           {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
@@ -300,20 +303,20 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
 }
 
 function Metric({ icon, label, value, detail, tone }: { icon: string; label: string; value: number; detail: string; tone: string }) {
-  const tones: Record<string, string> = { blue: "bg-sky-50 text-sky-800", violet: "bg-violet-50 text-violet-800", green: "bg-emerald-50 text-emerald-800", gold: "bg-amber-50 text-amber-800" };
-  return <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[10px] font-medium leading-snug text-slate-500 sm:text-xs">{label}</div><div className="mt-1.5 text-2xl font-extrabold tabular-nums tracking-tight text-[#10213d] sm:text-3xl">{value.toLocaleString("id-ID")}</div><div className="mt-1 text-[9px] leading-snug text-slate-400 sm:text-[10px]">{detail}</div></div><div className={"hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base sm:flex " + (tones[tone] || tones.blue)}>{icon}</div></div></div>;
+  const semanticTone = tone === "violet" ? "violet" : tone === "green" ? "green" : tone === "gold" ? "gold" : "blue";
+  return <MetricCard icon={<span aria-hidden="true">{icon}</span>} label={label} value={value.toLocaleString("id-ID")} detail={detail} tone={semanticTone}/>;
 }
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <div className="text-[9px] font-extrabold uppercase tracking-[.19em] text-[#a17c19]">{children}</div>;
 }
 function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={"overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_5px_24px_rgba(15,23,42,.035)] " + className}>{children}</section>;
+  return <SectionCard className={className}>{children}</SectionCard>;
 }
 function Empty({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-xs text-slate-400">{text}</div>;
 }
 function StatusPill({ status }: { status: WitnessStatus }) {
-  return <span className={"inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[9px] font-bold ring-1 ring-inset " + statusStyles[status]}>{status}</span>;
+  return <StatusBadge status={status} />;
 }
 function InfoBox({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-slate-50 p-3"><div className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{label}</div><div className="mt-1 text-sm font-bold text-[#10213d]">{value}</div></div>;
