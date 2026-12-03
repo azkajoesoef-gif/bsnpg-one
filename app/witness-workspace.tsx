@@ -168,6 +168,13 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     URL.revokeObjectURL(url);
   }
 
+  const readinessPercent = witnesses.length ? Math.round((verifiedCount / witnesses.length) * 100) : 0;
+  const readinessMetrics = [
+    { label: "Verifikasi", value: verifiedCount, total: witnesses.length, tone: "bg-[#d7b653]" },
+    { label: "Penugasan", value: assignedCount, total: witnesses.length, tone: "bg-[#9b8bd3]" },
+    { label: "Check-in", value: activeCount, total: witnesses.length, tone: "bg-[#54c8a4]" },
+  ];
+
   return (
     <div className="space-y-5">
       <section className="space-y-5">
@@ -196,14 +203,89 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
 
           {mode === "pengelola" ? (
             <>
-              <section className="relative overflow-hidden rounded-3xl bg-[#10213d] p-5 text-white shadow-xl shadow-slate-900/10 md:p-7">
-                <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full border-[38px] border-white/[.035]"></div>
-                <div className="relative grid gap-5 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
-                  <div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#f4c542]/30 bg-[#f4c542]/10 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[.18em] text-[#f4c542]">National witness coordination · DKI</div><h2 className="max-w-xl text-2xl font-extrabold leading-tight md:text-3xl">Satu kendali untuk kesiapan saksi di setiap wilayah.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Kelola pendaftaran, verifikasi, penempatan, check-in, dan tindak lanjut laporan lapangan dengan alur yang dapat ditelusuri.</p></div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-2xl border border-white/10 bg-white/[.06] p-4"><div className="text-[10px] text-slate-400">Saksi terdaftar</div><div className="mt-1 text-3xl font-extrabold">{witnesses.length.toLocaleString("id-ID")}</div><div className="mt-1 text-[10px] text-slate-400">Data simulasi</div></div>
-                    <div className="rounded-2xl border border-white/10 bg-white/[.06] p-4"><div className="text-[10px] text-slate-400">Laporan terbuka</div><div className="mt-1 text-3xl font-extrabold">{openReports.toLocaleString("id-ID")}</div><div className="mt-1 text-[10px] text-slate-400">Perlu tindak lanjut</div></div>
+              <section className="relative overflow-hidden rounded-3xl border border-[#213b60] bg-[#10213d] text-white shadow-xl shadow-[#10213d]/10">
+                <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border-[44px] border-white/[.035]" />
+                <div className="pointer-events-none absolute -bottom-32 left-[38%] h-64 w-64 rounded-full border border-[#d7b653]/15" />
+                <div className="relative grid lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)]">
+                  <div className="min-w-0 p-5 sm:p-7 lg:p-8">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-[#d7b653]/35 bg-[#d7b653]/10 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[.18em] text-[#e8c969]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#e8c969]" />
+                        Ruang kendali operasional
+                      </span>
+                      <span className="rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-300">Data simulasi</span>
+                    </div>
+                    <h2 className="mt-5 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-[2.15rem]">
+                      Kesiapan saksi DKI Jakarta, dalam satu pandangan.
+                    </h2>
+                    <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
+                      Pantau alur pendaftaran, verifikasi, penugasan, kehadiran, dan laporan lapangan tanpa berpindah ruang kerja.
+                    </p>
+
+                    <div className="mt-6 grid max-w-lg grid-cols-2 gap-3">
+                      <div className="rounded-2xl border border-white/10 bg-white/[.07] p-4">
+                        <div className="text-[10px] font-medium text-slate-300">Saksi terdaftar</div>
+                        <div className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">{witnesses.length.toLocaleString("id-ID")}</div>
+                        <div className="mt-1 text-[10px] text-slate-400">Seluruh wilayah demo</div>
+                      </div>
+                      <div className="rounded-2xl border border-white/10 bg-white/[.07] p-4">
+                        <div className="text-[10px] font-medium text-slate-300">Laporan terbuka</div>
+                        <div className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">{openReports.toLocaleString("id-ID")}</div>
+                        <div className="mt-1 text-[10px] text-slate-400">Menunggu tindak lanjut</div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => { setShowWitnessForm(true); setError(""); }} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#d7b653] px-4 py-2.5 text-xs font-extrabold text-[#10213d] transition hover:bg-[#e7c96e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3d77c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10213d]">
+                        + Tambah pendaftar
+                      </button>
+                      <button type="button" onClick={downloadDemoReport} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-white/15 bg-white/[.06] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/[.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                        ↓ Ekspor laporan
+                      </button>
+                    </div>
                   </div>
+
+                  <aside className="m-3 rounded-2xl border border-white/10 bg-[#1a3457] p-4 sm:m-4 sm:p-5 lg:my-4 lg:mr-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#e3c365]">Operational readiness</div>
+                        <h3 className="mt-1 text-sm font-bold text-white">Indeks kesiapan demo</h3>
+                      </div>
+                      <span className="rounded-full border border-[#e3c365]/25 bg-[#e3c365]/10 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-[#e3c365]">SIMULASI</span>
+                    </div>
+
+                    <div className="mt-5 flex items-center gap-4">
+                      <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(#d7b653 ${readinessPercent}%, rgba(255,255,255,.12) 0)` }}>
+                        <div className="flex h-[4.35rem] w-[4.35rem] items-center justify-center rounded-full bg-[#1a3457] text-lg font-extrabold tabular-nums text-white">{readinessPercent}%</div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white">Verifikasi saksi</div>
+                        <p className="mt-1 text-xs leading-5 text-slate-300">{verifiedCount.toLocaleString("id-ID")} dari {witnesses.length.toLocaleString("id-ID")} saksi tercatat lolos verifikasi pada data simulasi.</p>
+                        <p className="mt-2 text-[10px] leading-4 text-slate-400">Indikator dihitung otomatis dari status data demo.</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 space-y-4">
+                      {readinessMetrics.map((item) => {
+                        const percent = item.total ? Math.round((item.value / item.total) * 100) : 0;
+                        return (
+                          <div key={item.label}>
+                            <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px]">
+                              <span className="font-semibold text-slate-200">{item.label}</span>
+                              <span className="font-bold tabular-nums text-white">{percent}% <span className="font-medium text-slate-400">· {item.value}/{item.total}</span></span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                              <div className={`h-full rounded-full ${item.tone}`} style={{ width: percent + "%" }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-[10px] leading-4 text-slate-400">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                      Ringkasan tersimpan lokal di browser ini
+                    </div>
+                  </aside>
                 </div>
               </section>
 
