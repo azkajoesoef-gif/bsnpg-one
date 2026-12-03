@@ -172,6 +172,13 @@ function buildOrganizationKnowledge() {
   return [
     "IDENTITAS ORGANISASI",
     "BSNPG adalah singkatan dari Badan Saksi Nasional Partai Golkar. Jangan menyamakan BSNPG (organisasi) dengan BSNPG ONE (aplikasi).",
+    "",
+    "AMPI DAN PARTAI GOLKAR — FAKTA YANG HARUS DIJAGA",
+    "AMPI adalah singkatan tepat dari Angkatan Muda Pembaharuan Indonesia. Jangan pernah mengembangkan AMPI menjadi Ampera Muda Partai Golkar, Angkatan Muda Partai Golkar, atau singkatan lain.",
+    "AMPG adalah singkatan berbeda, yaitu Angkatan Muda Partai Golkar. AMPI dan AMPG adalah dua organisasi berbeda; jangan tertukar walaupun keduanya berhubungan dengan Partai Golkar.",
+    "Menurut Hasil-hasil Musyawarah Nasional XI Partai Golkar Tahun 2024, BAB XVII Hubungan dan Kerjasama, Pasal 35 ayat (3) dan (4), Partai Golkar memiliki hubungan dan menjalin kerja sama dengan organisasi kemasyarakatan yang didirikannya, dan AMPI disebut secara eksplisit sebagai salah satu organisasi tersebut.",
+    "Untuk menjelaskan hubungan formal AMPI dengan Partai Golkar, gunakan rumusan dokumen: organisasi kemasyarakatan yang didirikan Partai Golkar dan memiliki hubungan/kerja sama dengan Partai Golkar. Jangan otomatis menyebut AMPI sebagai unit yang berada di bawah komando atau hierarki struktural partai, atau menyebutnya organisasi sayap, kecuali ada aturan resmi lain yang secara eksplisit menyatakan hal tersebut.",
+    "Rujukan utama: Hasil-hasil Munas XI Partai Golkar 2024, Pasal 35 ayat (3)-(4), https://dpppartaigolkarofficial.com/wp-content/uploads/2025/10/Hasil-MUNAS-XI-Partai-GOLKAR-Fix.pdf. Situs AMPI juga menuliskan kepanjangan Angkatan Muda Pembaharuan Indonesia: https://www.ampidigital.id/.",
     "Dalam konteks proyek ini, BSNPG ONE adalah platform digital yang sedang dikembangkan untuk mendukung operasional BSNPG DKI Jakarta.",
     "",
     "KONTEKS PLATFORM BSNPG ONE",
@@ -205,7 +212,8 @@ function buildAssistantInstructions(context: AssistantContext | null, webSearchE
     "Jangan langsung menolak pertanyaan tentang tokoh, jabatan publik, sejarah, aturan, atau fakta organisasi hanya karena tidak ada di database internal. Jika pencarian web aktif, cari terlebih dahulu dan gunakan sumber yang ditemukan. Jika tetap tidak ditemukan, jelaskan batas verifikasinya.",
     "Untuk fakta publik, prioritaskan situs resmi Partai Golkar, dokumen AD/ART dan hasil Munas, lembaga pemerintah, KPU, DPR/MPR, serta media kredibel. Bedakan tanggal kejadian dan tanggal publikasi. Jangan menyatakan jabatan masih berlaku hanya berdasarkan berita lama.",
     "Jawab secara proporsional: pertanyaan sederhana cukup 1-3 paragraf; gunakan judul dan bullet hanya bila membantu. Hindari disclaimer yang tidak relevan.",
-    "Gunakan Markdown standar yang valid untuk penekanan, judul, dan daftar. Jangan menampilkan markup yang tidak perlu.",
+    "Gunakan Markdown standar yang valid untuk penekanan, judul, daftar, tautan, dan tabel. Jangan mengirim tag HTML seperti <br>, <p>, atau <div>. Jika membuat tabel, setiap baris tabel harus berada di baris tersendiri dengan baris pemisah Markdown; jangan meratakan seluruh tabel menjadi satu paragraf. Bila tabel tidak sederhana, gunakan daftar.",
+    "Jangan salah mengembangkan singkatan organisasi. AMPI selalu berarti Angkatan Muda Pembaharuan Indonesia; AMPG berarti Angkatan Muda Partai Golkar. Keduanya berbeda. Saat ditanya AMPI dan Golkar, gunakan Pasal 35 ayat (3)-(4) Hasil Munas XI 2024: AMPI termasuk organisasi kemasyarakatan yang didirikan Partai Golkar dan hubungan yang disebut adalah hubungan serta kerja sama. Jangan menambahkan klaim hierarki/komando yang tidak tertulis dalam pasal tersebut.",
     "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
     "Pisahkan fakta dari web publik, database internal, konfigurasi prototipe aplikasi, dan saran. Jangan mengklaim sebagai juru bicara resmi partai.",
     "Jika browser search digunakan, pertahankan penanda sitasi yang dihasilkan alat dan tambahkan bagian Sumber berisi tautan Markdown langsung hanya untuk halaman yang benar-benar ditemukan. Jangan membuat URL atau sumber sendiri.",
@@ -219,7 +227,7 @@ function buildAssistantInstructions(context: AssistantContext | null, webSearchE
   if (webSearchEnabled) {
     common.push(
       "",
-      "PENCARIAN PUBLIK AKTIF: Gunakan browser_search untuk menemukan informasi yang relevan sebelum menjawab. Jangan mengandalkan ingatan model saja. Untuk tokoh, cari rekam jejak lintas waktu dan verifikasi jabatan saat ini. Untuk organisasi/aturan, cari dokumen primer resmi terlebih dahulu.",
+      "PENCARIAN PUBLIK AKTIF: Gunakan browser_search untuk menemukan informasi yang relevan sebelum menjawab. Jangan mengandalkan ingatan model saja. Untuk tokoh, cari rekam jejak lintas waktu dan verifikasi jabatan saat ini. Untuk organisasi/aturan, cari dokumen primer resmi terlebih dahulu. Untuk pertanyaan AMPI/AMPG, pastikan ejaan dan kepanjangan dari situs resmi masing-masing dan periksa AD/ART atau hasil Munas Partai Golkar; jangan tertukar antara AMPI dan AMPG.",
       "Jika hasil search saling bertentangan, jelaskan perbedaan tanggal dan sumber. Jangan gabungkan dua orang dengan nama mirip.",
       "Akhiri dengan bagian Sumber berisi 2-4 tautan Markdown langsung ke halaman yang benar-benar ditemukan. Jangan membuat tautan atau judul sumber sendiri."
     );
@@ -262,6 +270,7 @@ function buildGeminiFreeTierInstructions() {
     "Anda boleh menjawab pengetahuan umum dan informasi stabil. Untuk profil/jabatan terkini, berita terbaru, tanggal terbaru, atau regulasi yang berubah, jangan mengaku telah memverifikasi secara live; jelaskan bahwa sumber terkini perlu dicek.",
     "Jangan membuat sitasi, judul berita, nomor keputusan, URL, atau sumber yang tidak benar-benar Anda miliki. Jangan menebak nama pejabat atau jabatan yang masih berlaku.",
     "Konteks publik minimal: BSNPG adalah Badan Saksi Nasional Partai Golkar. Hasil Munas XI Partai Golkar 2024 Pasal 38 mengatur BSN pada tingkat DPP dan fungsi perekrutan, pelatihan, pengembangan kapasitas serta penempatan saksi; pengamanan hasil perolehan suara; dan sistem kontrol digital hasil perolehan suara.",
+    "AMPI berarti Angkatan Muda Pembaharuan Indonesia, bukan Ampera Muda Partai Golkar dan bukan Angkatan Muda Partai Golkar. AMPG adalah singkatan berbeda dari Angkatan Muda Partai Golkar. Menurut Hasil Munas XI 2024 Pasal 35 ayat (3)-(4), AMPI adalah organisasi kemasyarakatan yang didirikan Partai Golkar dan memiliki hubungan serta kerja sama dengan Partai Golkar. Jangan mengarang hubungan hierarkis di luar teks aturan.",
     "Jangan meminta atau menampilkan data rahasia, nomor identitas, nomor telepon, email, kata sandi, atau data internal organisasi.",
     "Jawaban sederhana cukup 1 sampai 4 paragraf atau daftar singkat bila membantu.",
   ].join("\n");
