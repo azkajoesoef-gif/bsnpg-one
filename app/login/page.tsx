@@ -13,22 +13,69 @@ export default async function LoginPage() {
   if (claims?.sub) redirect("/");
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f6fa] px-5 py-10 text-slate-800">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
-        <div className="mb-8 flex items-center gap-3">
-          <BSNPGLogo size={52} priority />
+    <main className="min-h-screen bg-[#F4F6FA] text-[#17243A] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(440px,560px)]">
+      <section className="relative hidden min-h-screen overflow-hidden bg-[#0D1B33] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-14">
+        <div className="pointer-events-none absolute -right-44 top-1/4 h-[620px] w-[620px] rounded-full border border-white/[.07]" />
+        <div className="pointer-events-none absolute -right-24 top-[32%] h-[460px] w-[460px] rounded-full border border-[#D7B653]/[.18]" />
+        <div className="pointer-events-none absolute -right-3 top-[39%] h-[300px] w-[300px] rounded-full border border-white/[.06]" />
+        <div className="relative flex items-center gap-4">
+          <BSNPGLogo size={58} priority />
           <div>
-            <p className="font-bold tracking-wide text-[#101c35]">BSNPG ONE</p>
-            <p className="text-xs text-slate-500">Management System</p>
+            <p className="text-lg font-extrabold tracking-[.09em]">BSNPG <span className="text-[#D7B653]">ONE</span></p>
+            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">Badan Saksi Nasional · DKI Jakarta</p>
           </div>
         </div>
 
-        <h1 className="text-2xl font-bold text-[#101c35]">Sign in</h1>
-        <p className="mb-7 mt-2 text-sm text-slate-500">
-          Use your provisioned organizational account.
-        </p>
+        <div className="relative max-w-2xl pb-14">
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#D7B653]/30 bg-[#D7B653]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-[#E8CA78]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D7B653]" />
+            Integrated Operations Platform
+          </p>
+          <h1 className="mt-6 max-w-xl text-4xl font-bold leading-[1.12] tracking-[-.035em] xl:text-5xl">
+            Satu platform untuk koordinasi dan kesiapan operasional.
+          </h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-slate-300">
+            Kelola personel, organisasi, pengembangan kapasitas, kegiatan, laporan, dan dukungan operasional dalam satu ruang kerja terpadu.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-2">
+            {["Manajemen organisasi","Operasi saksi","Analisis data"].map((label) => (
+              <span key={label} className="rounded-lg border border-white/10 bg-white/[.05] px-3 py-2 text-xs text-slate-300">{label}</span>
+            ))}
+          </div>
+        </div>
 
-        <LoginForm demoEnabled={isDemoLoginEnabled()} />
+        <div className="relative flex items-center justify-between gap-4 border-t border-white/10 pt-5 text-[10px] text-slate-400">
+          <span>BSNPG ONE · DKI Jakarta</span>
+          <span>Platform internal organisasi</span>
+        </div>
+      </section>
+
+      <section className="flex min-h-screen flex-col justify-center px-5 py-8 sm:px-8 lg:px-10 xl:px-14">
+        <div className="mx-auto w-full max-w-[420px]">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <BSNPGLogo size={46} priority />
+            <div>
+              <p className="font-extrabold tracking-[.08em] text-[#10213D]">BSNPG <span className="text-[#B8912B]">ONE</span></p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[.14em] text-[#8995A6]">DKI Jakarta</p>
+            </div>
+          </div>
+          <div className="rounded-[20px] border border-[#E3E8EF] bg-white p-6 shadow-[0_12px_40px_rgba(13,27,51,.06)] sm:p-9">
+            <div className="mb-7 hidden items-center gap-3 lg:flex">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBF7E9] text-lg text-[#8A6B1D]">◈</div>
+              <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A6B1D]">Secure workspace access</span>
+            </div>
+            <h2 className="text-[26px] font-bold tracking-[-.025em] text-[#17243A]">Selamat datang kembali</h2>
+            <p className="mt-2 text-sm leading-6 text-[#617086]">
+              Masuk menggunakan akun organisasi yang telah diberikan administrator.
+            </p>
+            <div className="mt-7">
+              <LoginForm demoEnabled={isDemoLoginEnabled()} />
+            </div>
+          </div>
+          <p className="mt-6 text-center text-[11px] leading-5 text-[#8995A6]">
+            Akses terbatas untuk akun yang telah terdaftar. Penggunaan data mengikuti hak akses akun.
+          </p>
+        </div>
       </section>
     </main>
   );
