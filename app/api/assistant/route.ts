@@ -302,6 +302,35 @@ async function callGeminiFreeTier(apiKey: string, model: string, question: strin
   };
 }
 
+
+async function callOpenRouterFree(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: ChatMessage[]
+) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://bsnpg-one-production.up.railway.app",
+      "X-Title": "BSNPG ONE",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "system", content: systemPrompt }, ...messages],
+      temperature: 0.4,
+      max_tokens: 900,
+      stream: false,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(45000),
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  return { response, reply: response.ok ? outputText(payload) : "" };
+}
+
 function outputText(payload: unknown) {
   if (!payload || typeof payload !== "object") return "";
   const response = payload as {
@@ -416,12 +445,30 @@ export async function POST(request: Request) {
       const geminiModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
       const gemini = await callGeminiFreeTier(geminiApiKey, geminiModel, latest.content);
       if (!gemini.response.ok) {
+        if (openRouterApiKey) {
+          const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
+          const openRouterPrompt = buildAssistantInstructions(null, false) +
+            "\\n\\nMODE CADANGAN: tidak ada pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa data belum diverifikasi secara live.";
+          const openRouter = await callOpenRouterFree(openRouterApiKey, openRouterModel, openRouterPrompt, [latest]);
+          if (openRouter.response.ok && openRouter.reply) {
+            return NextResponse.json({
+              reply: openRouter.reply,
+              engine: "generative",
+              provider: "openrouter",
+              model: openRouterModel,
+              fallbackUsed: true,
+              webSearch: false,
+              sourceNote: "Gemini Free tidak tersedia; OpenRouter menjawab pertanyaan terakhir tanpa pencarian web langsung.",
+              contextUpdatedAt: null,
+            }, { headers: { "Cache-Control": "no-store" } });
+          }
+        }
         const errorStatus = gemini.response.status;
         const errorMessage = errorStatus === 429
-          ? "Kuota atau rate limit Gemini Free tercapai. Coba lagi nanti."
+          ? "Kuota Gemini Free tercapai dan provider cadangan tidak tersedia. Coba lagi nanti."
           : errorStatus === 401 || errorStatus === 403
             ? "GEMINI_API_KEY tidak valid atau tidak memiliki akses ke Gemini API."
-            : "Gemini gagal memproses pertanyaan. Periksa status API key dan model di Google AI Studio.";
+            : "Gemini gagal memproses pertanyaan dan provider cadangan tidak tersedia.";
         return NextResponse.json({ error: errorMessage }, { status: errorStatus === 429 ? 429 : 503 });
       }
       if (!gemini.reply) return NextResponse.json({ error: "Gemini tidak mengembalikan teks jawaban." }, { status: 502 });
@@ -537,7 +584,36 @@ export async function POST(request: Request) {
           }, { headers: { "Cache-Control": "no-store" } });
         }
       } catch {
-        // Keep the original provider error and continue to other configured fallbacks.
+        // Gemini fallback is best-effort; continue to OpenRouter if configured.
+      }
+    }
+
+    if (isGroq && !response.ok && openRouterApiKey) {
+      const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free";
+      const openRouterPrompt = buildAssistantInstructions(context, false) +
+        "\\n\\nMODE CADANGAN: provider ini tidak melakukan pencarian web langsung. Untuk fakta publik terkini, nyatakan bahwa jawaban belum diverifikasi secara live.";
+      const openRouterMessages = context ? messages : [latest];
+      const openRouter = await callOpenRouterFree(
+        openRouterApiKey,
+        openRouterModel,
+        context
+          ? openRouterPrompt + "\\n\\nSNAPSHOT OPERASIONAL (metadata terbatas):\\n" + JSON.stringify(compactContext)
+          : openRouterPrompt,
+        openRouterMessages
+      );
+      if (openRouter.response.ok && openRouter.reply) {
+        return NextResponse.json({
+          reply: openRouter.reply,
+          engine: "generative",
+          provider: "openrouter",
+          model: openRouterModel,
+          fallbackUsed: true,
+          webSearch: false,
+          sourceNote: context
+            ? "Groq mencapai rate limit. OpenRouter menjawab berdasarkan snapshot Supabase terbatas; identitas dan kontak personel tidak dikirim."
+            : "Groq/Gemini mencapai limit. OpenRouter menjawab tanpa pencarian web langsung dan hanya menerima pertanyaan terakhir.",
+          contextUpdatedAt: context?.capturedAt ?? null,
+        }, { headers: { "Cache-Control": "no-store" } });
       }
     }
     if (!response.ok) {
@@ -585,7 +661,7 @@ export async function POST(request: Request) {
             : "Batas penggunaan model gratis OpenRouter tercapai." + retryMessage,
         }, { status: 429 });
       }
-      const providerName = isGroq ? "Groq" : "OpenRouter";
+      const providerName = usedProvider === "groq" ? "Groq" : "OpenRouter";
       return NextResponse.json({
         error: providerName + " gagal memproses permintaan. Coba lagi atau periksa log provider.",
       }, { status: 502 });
