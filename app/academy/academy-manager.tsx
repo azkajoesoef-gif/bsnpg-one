@@ -1117,13 +1117,13 @@ export function AcademyManager() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Dashboard" },
-    { id: "programs", label: "Programs" },
-    { id: "participants", label: "Participants" },
-    { id: "materials", label: "Learning Materials" },
-    { id: "evaluations", label: "Evaluations" },
-    { id: "certificates", label: "Certificates" },
-    { id: "analytics", label: "Analytics" },
+    { id: "overview", label: "Ringkasan" },
+    { id: "programs", label: "Program" },
+    { id: "participants", label: "Peserta" },
+    { id: "materials", label: "Materi" },
+    { id: "evaluations", label: "Evaluasi" },
+    { id: "certificates", label: "Sertifikat" },
+    { id: "analytics", label: "Analitik" },
   ];
 
   return (
@@ -1542,21 +1542,14 @@ function ProgramsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-xl font-bold text-[#101c35]">Training programs</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {table ? `${programs.length.toLocaleString("id-ID")} loaded program records.` : "Training schema unavailable."}
+          <h2 className="text-lg font-bold text-[#17243A]">Program pelatihan</h2>
+          <p className="mt-1 text-xs text-[#617086]">
+            {table ? `${programs.length.toLocaleString("id-ID")} catatan program dimuat.` : "Skema program pelatihan belum tersedia."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!canWrite}
-          className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          + Create program
-        </button>
+        <Button onClick={onAdd} disabled={!canWrite}>＋ Buat program</Button>
       </div>
 
       {error && (
@@ -1647,12 +1640,12 @@ function ProgramsPanel({
                     {categoryField && <td className="px-5 py-4 text-slate-600">{valueAsText(program[categoryField.column.name])}</td>}
                     {fields.find((field) => field.key === "startDate") && <td className="px-5 py-4 text-slate-600">{formatDate(program[fields.find((field) => field.key === "startDate")!.column.name])}</td>}
                     {fields.find((field) => field.key === "endDate") && <td className="px-5 py-4 text-slate-600">{formatDate(program[fields.find((field) => field.key === "endDate")!.column.name])}</td>}
-                    {statusField && <td className="px-5 py-4"><span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700">{valueAsText(program[statusField.column.name])}</span></td>}
+                    {statusField && <td className="px-5 py-4"><StatusBadge status={valueAsText(program[statusField.column.name])} /></td>}
                     <td className="px-5 py-4">
                       <div className="flex gap-3 whitespace-nowrap">
-                        <button type="button" onClick={() => onDetails(program)} className="font-medium text-[#42536f] hover:text-[#101c35]">View</button>
-                        <button type="button" disabled={!canWrite} onClick={() => onEdit(program)} className="font-medium text-[#8a6800] disabled:opacity-40">Edit</button>
-                        <button type="button" disabled={!table?.primaryKey} onClick={() => onDelete(program)} className="font-medium text-red-700 disabled:opacity-40">Delete</button>
+                        <Button size="sm" variant="ghost" onClick={() => onDetails(program)}>Detail</Button>
+                        <Button size="sm" variant="ghost" disabled={!canWrite} onClick={() => onEdit(program)}>Edit</Button>
+                        <Button size="sm" variant="danger" disabled={!table?.primaryKey} onClick={() => onDelete(program)}>Hapus</Button>
                       </div>
                     </td>
                   </tr>
@@ -1669,7 +1662,7 @@ function ProgramsPanel({
               <article key={String((pk && program[pk]) ?? index)} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-bold text-[#101c35]">{titleColumn ? valueAsText(program[titleColumn]) : "Training program"}</h3>
-                  {statusField && <span className="shrink-0 rounded-full bg-[#f4c542]/20 px-2.5 py-1 text-xs text-[#101c35]">{valueAsText(program[statusField.column.name])}</span>}
+                  {statusField && <StatusBadge status={valueAsText(program[statusField.column.name])} />}
                 </div>
                 {categoryField && <p className="mt-2 text-xs font-medium uppercase tracking-wide text-[#8a6800]">{valueAsText(program[categoryField.column.name])}</p>}
                 {fields.find((field) => field.key === "description") && <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{valueAsText(program[fields.find((field) => field.key === "description")!.column.name])}</p>}
@@ -1677,9 +1670,9 @@ function ProgramsPanel({
                   {fields.filter((field) => field.key === "startDate" || field.key === "location").map((field) => <span key={field.key}>{field.label}: {field.key === "startDate" ? formatDate(program[field.column.name]) : valueAsText(program[field.column.name])}</span>)}
                 </div>
                 <div className="mt-5 flex gap-3 border-t border-slate-100 pt-4 text-sm">
-                  <button type="button" onClick={() => onDetails(program)} className="font-medium text-[#42536f]">Details</button>
-                  <button type="button" disabled={!canWrite} onClick={() => onEdit(program)} className="font-medium text-[#8a6800] disabled:opacity-40">Edit</button>
-                  <button type="button" disabled={!table?.primaryKey} onClick={() => onDelete(program)} className="font-medium text-red-700 disabled:opacity-40">Delete</button>
+                  <Button size="sm" variant="ghost" onClick={() => onDetails(program)}>Detail</Button>
+                  <Button size="sm" variant="ghost" disabled={!canWrite} onClick={() => onEdit(program)}>Edit</Button>
+                  <Button size="sm" variant="danger" disabled={!table?.primaryKey} onClick={() => onDelete(program)}>Hapus</Button>
                 </div>
               </article>
             ))}
@@ -1706,9 +1699,9 @@ function ProgramPagination({
     <div className="flex flex-col justify-between gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center">
       <span>{total} program records</span>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={page === 1} onClick={() => onPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous</button>
+        <Button size="sm" variant="secondary" disabled={page === 1} onClick={() => onPage((current) => Math.max(1, current - 1))}>Sebelumnya</Button>
         <span className="min-w-16 text-center">{page} / {pageCount}</span>
-        <button type="button" disabled={page === pageCount} onClick={() => onPage((current) => Math.min(pageCount, current + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next</button>
+        <Button size="sm" variant="secondary" disabled={page === pageCount} onClick={() => onPage((current) => Math.min(pageCount, current + 1))}>Berikutnya</Button>
       </div>
     </div>
   );
@@ -1846,7 +1839,7 @@ function ProgramForm({
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
             <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={saving || !canSave} className="rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:opacity-50">{saving ? "Saving…" : record ? "Save changes" : "Create program"}</button>
+            <button type="submit" disabled={saving || !canSave} className="rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:opacity-50">{saving ? "Menyimpan…" : record ? "Simpan perubahan" : "Buat program"}</button>
           </div>
         </form>
       </section>
