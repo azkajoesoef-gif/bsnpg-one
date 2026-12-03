@@ -366,7 +366,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
       </div>
     </div>
     <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-[10px] leading-5 text-slate-500 sm:px-5">
-      Batas wilayah administrasi: Badan Informasi Geospasial (BIG), RBI BATAS_DESAKEL_AR. Basemap: © OpenStreetMap contributors. Titik saksi/TPS belum ditampilkan karena dataset belum memiliki koordinat tervalidasi.
+      Batas kelurahan: Portal GIS Pemprov DKI Jakarta. Kepulauan Seribu: geoBoundaries ADM2 (data 2020; BPS/WFP/OCHA). Basemap: © OpenStreetMap contributors. Titik saksi/TPS belum ditampilkan karena dataset belum memiliki koordinat tervalidasi.
     </div>
   </Panel>
   <Panel>
