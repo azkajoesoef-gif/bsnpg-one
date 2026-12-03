@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type MetricValue = { count: number | null; available: boolean; note: string };
 type AssistantContext = {
