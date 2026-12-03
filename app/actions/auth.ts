@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createDemoSessionToken, DEMO_SESSION_COOKIE, isDemoLoginEnabled } from "@/lib/demo-auth";
+import { createDemoSessionToken, DEMO_SESSION_COOKIE, isDemoLoginEnabled, verifyDemoSession } from "@/lib/demo-auth";
 
 type SignInState = { error: string } | undefined;
 
@@ -36,9 +36,12 @@ export async function signIn(_previousState: SignInState, formData: FormData): P
 
 export async function signOut() {
   const store = await cookies();
+  const wasDemoSession = verifyDemoSession(store.get(DEMO_SESSION_COOKIE)?.value) !== null;
   store.delete(DEMO_SESSION_COOKIE);
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw new Error("Tidak dapat keluar. Silakan coba lagi.");
+  if (!wasDemoSession) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error("Tidak dapat keluar. Silakan coba lagi.");
+  }
   redirect("/login");
 }
