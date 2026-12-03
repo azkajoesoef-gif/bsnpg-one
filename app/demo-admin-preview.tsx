@@ -12,7 +12,7 @@ const titles:Record<PreviewModule,{eyebrow:string;title:string;description:strin
   academy:{eyebrow:"Learning operations",title:"BSNPG Academy",description:"Katalog program pelatihan beserta jadwal, kapasitas, status pendaftaran, dan progres pembelajaran."}
 };
 function Stat({label,value,detail}:{label:string;value:string;detail:string}) {
-  return <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-2 text-3xl font-extrabold tracking-tight text-[#10213d]">{value}</p><p className="mt-1 text-[11px] text-slate-400">{detail}</p><div className="mt-4 h-1.5 rounded-full bg-gradient-to-r from-[#17365f] to-[#d4aa36]"/></article>;
+  return <article className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-4"><p className="text-[10px] leading-snug font-medium text-slate-500 sm:text-xs">{label}</p><p className="mt-1.5 text-2xl font-extrabold tabular-nums tracking-tight text-[#10213d] sm:mt-2 sm:text-3xl">{value}</p><p className="mt-1 text-[10px] leading-snug text-slate-400 sm:text-[11px]">{detail}</p></article>;
 }
 export function DemoAdminPreview({module}:{module:PreviewModule}) {
   const [search,setSearch]=useState("");
@@ -58,7 +58,7 @@ export function DemoAdminPreview({module}:{module:PreviewModule}) {
     </div>
 
     {module==="personel"&&<>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Stat label="Total personel contoh" value={String(demoPersonel.length)} detail="Direktori sintetis"/>
         <Stat label="Aktif" value={String(statusCounts.active)} detail="Status pada profil demo"/>
         <Stat label="Perlu verifikasi" value={String(statusCounts.review)} detail="Memerlukan pemeriksaan"/>
@@ -97,7 +97,7 @@ export function DemoAdminPreview({module}:{module:PreviewModule}) {
     </>}
 
     {module==="organisasi"&&<>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Stat label="Biro dikonfigurasi" value={String(organizationBureaus.length)} detail="Konfigurasi prototipe"/>
         <Stat label="Bagian" value={String(organizationBureaus.reduce((n,b)=>n+b.sections.length,0))} detail="Unit turunan"/>
         <Stat label="Personel contoh" value={String(demoPersonel.length)} detail="Distribusi sintetis"/>
@@ -127,7 +127,7 @@ export function DemoAdminPreview({module}:{module:PreviewModule}) {
     </>}
 
     {module==="academy"&&<>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Stat label="Program contoh" value={String(demoTrainingPrograms.length)} detail="Katalog demo"/>
         <Stat label="Kapasitas peserta" value={totalParticipants.toLocaleString("id-ID")} detail="Akumulasi kapasitas simulasi"/>
         <Stat label="Rata-rata progres" value={averageProgress+"%"} detail="Rata-rata semua program"/>
