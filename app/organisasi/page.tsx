@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
 import { OrganizationManager } from "./organization-manager";
 
@@ -9,8 +10,8 @@ export default async function OrganizationPage() {
   if (!claims?.sub) redirect("/login");
 
   return (
-    <OrganizationManager
-      email={typeof claims.email === "string" ? claims.email : ""}
-    />
+    <UnifiedModuleFrame email={typeof claims.email === "string" ? claims.email : ""} activeModule="organisasi">
+      <OrganizationManager email={typeof claims.email === "string" ? claims.email : ""} />
+    </UnifiedModuleFrame>
   );
 }

@@ -1,0 +1,485 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { additionalOrganizationUnits, coreLeadershipPositions, organizationBureaus } from "@/lib/organization-structure";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+type MetricValue = { count: number | null; available: boolean; note: string };
+type AssistantContext = {
+  capturedAt: string;
+  source: string;
+  metrics: Record<string, MetricValue>;
+  departments: { name: string; personnelCount: number | null }[];
+  personnel: { status: string | null; department: string | null }[];
+  personnelRecords: { available: boolean; note: string };
+  activities: { title: string; category: string; activity_date: string | null; status: string | null }[];
+  reports: { title: string; category: string; report_date: string; status: string | null }[];
+  documents: { title: string; category: string }[];
+  issues: string[];
+  witnessPortal: string;
+};
+
+function errorLabel(error: { code?: string } | null) {
+  if (!error) return "";
+  if (error.code === "42501" || error.code === "PGRST301") return "Akses dibatasi oleh kebijakan akun.";
+  if (error.code === "PGRST205" || error.code === "42P01") return "Tabel belum tersedia pada Data API.";
+  return "Layanan data tidak dapat diakses.";
+}
+
+async function loadContext(db: Awaited<ReturnType<typeof createClient>>): Promise<AssistantContext> {
+  const [
+    membersCount, departmentsCount, activitiesCount, reportsCount, documentsCount, trainingsCount,
+    members, departments, activities, reports, documents,
+  ] = await Promise.all([
+    db.from("members").select("id", { count: "exact", head: true }),
+    db.from("departments").select("id", { count: "exact", head: true }),
+    db.from("activities").select("id", { count: "exact", head: true }),
+    db.from("reports").select("id", { count: "exact", head: true }),
+    db.from("documents").select("id", { count: "exact", head: true }),
+    db.from("trainings").select("id", { count: "exact", head: true }),
+    db.from("members").select("status,department_id").limit(500),
+    db.from("departments").select("id,name").order("name").limit(80),
+    db.from("activities").select("title,category,activity_date,status").order("activity_date", { ascending: false }).limit(20),
+    db.from("reports").select("title,category,report_date,status").order("report_date", { ascending: false }).limit(20),
+    db.from("documents").select("title,category").order("created_at", { ascending: false }).limit(20),
+  ]);
+
+  const metric = (result: { count: number | null; error: { code?: string } | null }) => ({
+    count: result.error ? null : (result.count ?? 0),
+    available: !result.error,
+    note: errorLabel(result.error),
+  });
+  const unitName = new Map((departments.data ?? []).map((unit) => [unit.id, unit.name]));
+  const personnelByUnit = new Map<string, number>();
+  for (const person of members.data ?? []) {
+    const unit = person.department_id ? unitName.get(person.department_id) : null;
+    if (unit) personnelByUnit.set(unit, (personnelByUnit.get(unit) ?? 0) + 1);
+  }
+
+  return {
+    capturedAt: new Date().toISOString(),
+    source: "Snapshot Supabase untuk sesi login saat ini; hasil mengikuti Row Level Security.",
+    metrics: {
+      personnel: metric(membersCount), departments: metric(departmentsCount),
+      activities: metric(activitiesCount), reports: metric(reportsCount),
+      documents: metric(documentsCount), trainings: metric(trainingsCount),
+    },
+    departments: departments.error ? [] : (departments.data ?? []).map((u) => ({
+      name: u.name,
+      personnelCount: members.error ? null : (personnelByUnit.get(u.name) ?? 0),
+    })),
+    personnel: members.error ? [] : (members.data ?? []).map((p) => ({
+      status: p.status,
+      department: p.department_id ? unitName.get(p.department_id) ?? null : null,
+    })),
+    personnelRecords: {
+      available: !members.error,
+      note: errorLabel(members.error),
+    },
+    activities: activities.error ? [] : activities.data ?? [],
+    reports: reports.error ? [] : reports.data ?? [],
+    documents: documents.error ? [] : documents.data ?? [],
+    issues: [
+      ["Personel", members.error], ["Organisasi", departments.error],
+      ["Kegiatan", activities.error], ["Laporan", reports.error],
+      ["Dokumen", documents.error], ["Academy", trainingsCount.error],
+    ].filter((entry) => Boolean(entry[1])).map((entry) => entry[0] + ": " + errorLabel(entry[1] as { code?: string })),
+    witnessPortal: "Portal Saksi masih memakai data simulasi lokal browser; belum ada data saksi, penugasan TPS, atau check-in riil yang dapat dibaca dari Supabase.",
+  };
+}
+
+function metricText(context: AssistantContext, key: keyof AssistantContext["metrics"], label: string) {
+  const value = context.metrics[key];
+  return label + ": " + (value?.available ? Number(value.count ?? 0).toLocaleString("id-ID") : "belum dapat diakses");
+}
+
+function distribution(rows: Array<{ status?: string | null }>) {
+  const counts = new Map<string, number>();
+  rows.forEach((row) => {
+    const status = row.status?.trim() || "Tidak ditentukan";
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  });
+  return [...counts.entries()].map(([status, count]) => status + ": " + count).join(", ") || "Belum ada data";
+}
+
+function dataAnswer(question: string, c: AssistantContext) {
+  const q = question.toLocaleLowerCase("id-ID");
+  if (/saksi|tps|check.?in|penugasan|petugas lapangan/.test(q)) {
+    return c.witnessPortal + "\n\nAgar pemantauan nyata berjalan, data saksi, penugasan per kecamatan/kelurahan/TPS, check-in, dan laporan lapangan harus disimpan pada tabel operasional, bukan hanya simulasi browser.";
+  }
+  if (/ketua|ketua umum|pimpinan|kepala bsnpg|siapa.*(?:memimpin|pemimpin)/.test(q)) {
+    if (!c.personnelRecords.available) {
+      return "Saya belum dapat memverifikasi nama pimpinan BSNPG dari database. Akses ke daftar personel dibatasi oleh kebijakan akun (" + c.personnelRecords.note + "). Ini tidak berarti jabatan tersebut kosong. Minta administrator memeriksa izin baca tabel members dan data jabatan pimpinan.";
+    }
+    return "Nama Ketua/pimpinan BSNPG belum tersedia dalam konteks yang diberikan kepada AI. Untuk menjaga privasi, snapshot saat ini hanya memuat status dan hubungan unit; nama serta jabatan individu tidak dikirim ke model. Ini bukan bukti bahwa BSNPG tidak memiliki ketua. Data pimpinan perlu dimasukkan ke direktori kepengurusan yang dapat dibaca akun ini.";
+  }
+  if (/personel|pengurus|anggota|pegawai/.test(q)) {
+    if (!c.metrics.personnel.available) return "Metrik personel belum dapat dibaca: " + c.metrics.personnel.note;
+    if (!c.personnelRecords.available) {
+      return metricText(c, "personnel", "Total personel yang terhitung") + "\n\nNamun daftar personel dan distribusinya tidak dapat dibaca karena: " + c.personnelRecords.note + ". Angka per unit tidak akan ditampilkan sebagai nol karena datanya belum dapat diverifikasi.";
+    }
+    const byStatus = distribution(c.personnel);
+    const byDepartment = c.departments.map((unit) => "- " + unit.name + ": " + (unit.personnelCount === null ? "belum dapat diverifikasi" : unit.personnelCount + " personel")).join("\n");
+    return metricText(c, "personnel", "Total personel") + "\nDistribusi status: " + byStatus + "\n\nDistribusi per unit:\n" + (byDepartment || "Belum ada rincian unit.") + "\n\nNama, jabatan individual, nomor telepon, dan email tidak dikirim ke model AI.";
+  }
+  if (/organisasi|struktur|unit|biro|departemen/.test(q)) {
+    const list = c.departments.map((u) => "- " + u.name + ": " + (u.personnelCount === null ? "jumlah personel belum dapat diverifikasi" : u.personnelCount + " personel terhubung")).join("\n");
+    const detailStatus = c.personnelRecords.available ? "Jumlah dihitung dari relasi department_id yang cocok dengan daftar unit." : "Daftar anggota tidak dapat dibaca oleh akun ini (" + c.personnelRecords.note + "); angka per unit tidak disamakan dengan nol.";
+    return metricText(c, "departments", "Unit organisasi") + "\n" + metricText(c, "personnel", "Total personel") + "\n\n" + (list || "Belum ada rincian unit yang dapat dibaca.") + "\n\n" + detailStatus;
+  }
+  if (/kegiatan|aktivitas|agenda/.test(q)) {
+    const list = c.activities.slice(0, 10).map((a) => "- " + a.title + " — " + a.status + "; " + (a.activity_date || "tanggal belum diisi")).join("\n");
+    return metricText(c, "activities", "Total kegiatan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.activities) + "\n\nKegiatan terbaru:\n" + (list || "Belum ada catatan kegiatan.");
+  }
+  if (/laporan|report|temuan|kendala/.test(q)) {
+    const list = c.reports.slice(0, 10).map((r) => "- " + r.title + " — " + r.status + "; " + r.category + "; " + r.report_date).join("\n");
+    return metricText(c, "reports", "Total laporan") + "\nDistribusi status pada catatan terbaru: " + distribution(c.reports) + "\n\nLaporan terbaru:\n" + (list || "Belum ada catatan laporan.");
+  }
+  if (/dokumen|berkas|arsip|file/.test(q)) {
+    const list = c.documents.slice(0, 12).map((d) => "- " + d.title + " — " + d.category).join("\n");
+    return metricText(c, "documents", "Total dokumen") + "\n\nMetadata dokumen terbaru:\n" + (list || "Belum ada metadata dokumen.") + "\n\nIsi file belum diekstrak untuk pencarian.";
+  }
+  if (/academy|pelatihan|training|pendidikan/.test(q)) {
+    return metricText(c, "trainings", "Program pelatihan") + "\n\nData peserta, evaluasi, dan sertifikat belum dapat disimpulkan dari sumber yang tersedia. Modul Academy masih perlu perbaikan relasi/skema untuk analisis peserta.";
+  }
+  if (/ringkas|ringkasan|overview|dashboard|ikhtisar|kondisi|status keseluruhan|berapa|jumlah|total/.test(q)) {
+    return [
+      "Ringkasan BSNPG ONE berdasarkan data yang bisa diakses akun ini:",
+      metricText(c, "personnel", "Personel"), metricText(c, "departments", "Unit organisasi"),
+      metricText(c, "activities", "Kegiatan"), metricText(c, "reports", "Laporan"),
+      metricText(c, "documents", "Dokumen"), metricText(c, "trainings", "Program Academy"),
+      "", "Status kegiatan terbaru: " + distribution(c.activities),
+      "Status laporan terbaru: " + distribution(c.reports),
+      "", "Portal Saksi masih berupa data simulasi lokal.",
+    ].join("\n");
+  }
+  return "Asisten Data aktif dan terhubung ke snapshot Supabase akun ini. Anda bisa bertanya:\n\n- Berapa jumlah personel dan unit organisasi?\n- Tampilkan kegiatan terbaru dan statusnya.\n- Ringkas laporan yang masih perlu ditinjau.\n- Dokumen apa saja yang terdaftar?\n- Apa yang dibutuhkan agar pemantauan saksi/TPS menjadi riil?\n\nUntuk percakapan generatif bebas, tambahkan OPENROUTER_API_KEY sebagai secret pada Railway. Jangan membagikan kunci API di chat.";
+}
+
+function needsLiveDatabaseData(question: string) {
+  const q = question.toLocaleLowerCase("id-ID");
+  const explicitlyInternal = /\b(database|supabase|snapshot|di aplikasi|di sistem|data yang tersimpan|yang terdaftar|yang tercatat|data internal|di portal|di bsnpg one)\b/i.test(q);
+  const operationalAction = /\b(berapa|hitung|ringkas|tampilkan|daftar|cek|analisis|bandingkan|rekap|monitor|pantau)\b/i.test(q);
+  const operationalSubject = /\b(personel|anggota|pengurus internal|kegiatan|aktivitas|agenda|laporan|dokumen|arsip|berkas|pelatihan|academy|saksi|tps|check.?in|penugasan|penempatan|unit organisasi|biro)\b/i.test(q);
+  return explicitlyInternal || (operationalAction && operationalSubject);
+}
+
+function needsPublicWebSearch(question: string) {
+  return /\b(siapa|profil|biografi|riwayat|tokoh|figur|politisi|jabatan|ketua umum|ketua bsnpg|struktur|kepengurusan|tugas|fungsi|peran|mandat|apa itu|jelaskan tentang|sejarah|asal usul|latar belakang|dasar hukum|tugas dan fungsi|ad\s*\/?\s*art|peraturan|regulasi|undang.?undang|putusan|pasal|berita|terbaru|terkini|hari ini|sekarang|saat ini|kapan|dimana|di mana|hasil pemilu|hasil pilkada)\b/i.test(question);
+}
+
+function buildOrganizationKnowledge() {
+  const bureaus = organizationBureaus.map((bureau) => "- " + bureau.name + ": " + bureau.sections.join("; ")).join("\n");
+  return [
+    "IDENTITAS ORGANISASI",
+    "BSNPG adalah singkatan dari Badan Saksi Nasional Partai Golkar. Jangan menyamakan BSNPG (organisasi) dengan BSNPG ONE (aplikasi).",
+    "Dalam konteks proyek ini, BSNPG ONE adalah platform digital yang sedang dikembangkan untuk mendukung operasional BSNPG DKI Jakarta.",
+    "",
+    "KONTEKS PLATFORM BSNPG ONE",
+    "Modul aplikasi: Command Center, Portal Saksi Lapangan, Personel, Organisasi, BSNPG Academy, Kegiatan, Laporan, Dokumen, dan AI Assistant.",
+    "Tujuan produk: membantu pengelolaan data organisasi/personel, koordinasi dan administrasi saksi, pelatihan, kegiatan, laporan, dokumen, dan pemantauan operasional.",
+    "Portal Saksi Lapangan saat ini masih berupa simulasi lokal browser. Jangan menyatakan data saksi, penugasan TPS, GPS, check-in, atau hasil pemantauan telah berjalan secara riil.",
+    "",
+    "KONFIGURASI STRUKTUR DI APLIKASI",
+    "Konfigurasi aplikasi memuat " + organizationBureaus.length + " biro dan " + organizationBureaus.reduce((sum, bureau) => sum + bureau.sections.length, 0) + " bagian:",
+    bureaus,
+    "Unit pendukung tambahan pada konfigurasi: " + additionalOrganizationUnits.join(", ") + ".",
+    "Posisi pimpinan yang dikonfigurasi dalam prototipe: " + coreLeadershipPositions.join(", ") + ".",
+    "PENTING: daftar ini adalah konfigurasi struktur yang ada di kode aplikasi. Jangan menyebutnya sebagai struktur resmi yang telah disahkan atau masih berlaku tanpa dokumen keputusan organisasi yang menjadi sumber.",
+    "",
+    "RUJUKAN FORMAL BSNPG",
+    "Hasil-hasil Musyawarah Nasional XI Partai Golkar Tahun 2024, Pasal 38 tentang Badan Saksi Nasional, menyebut BSN dibentuk di tingkat DPP, kepengurusan diangkat/diberhentikan DPP, berkoordinasi dengan DPD provinsi dan kabupaten/kota, serta bertugas merekrut, melatih, mengembangkan kapasitas, dan menempatkan saksi; mengamankan hasil perolehan suara; dan membuat sistem kontrol digital hasil perolehan suara. Jangan memperluas mandat di luar rumusan dokumen.",
+    "Rujukan dokumen: Hasil-hasil Munas XI Partai Golkar 2024, Pasal 38. https://dpppartaigolkarofficial.com/wp-content/uploads/2025/10/Hasil-MUNAS-XI-Partai-GOLKAR-Fix.pdf.",
+    "",
+    "BATAS INFORMASI",
+    "Nama Ketua/Kepala, nama pengurus aktif, nomor SK, tanggal pembentukan, dasar hukum tambahan, kewenangan formal di luar Pasal 38, dan masa jabatan belum didukung oleh dokumen resmi yang dimuat dalam knowledge base ini.",
+    "Jangan mengarang nama pejabat atau nomor/tanggal peraturan. Untuk pertanyaan tentang kewenangan atau dasar hukum formal, jelaskan bahwa dokumen resmi perlu diperiksa.",
+  ].join("\n");
+}
+
+function buildAssistantInstructions(context: AssistantContext | null, webSearchEnabled: boolean) {
+  const common = [
+    "Anda adalah BSNPG AI, asisten pengetahuan dan operasional untuk Badan Saksi Nasional Partai Golkar (BSNPG) dan platform BSNPG ONE DKI Jakarta.",
+    "Selalu jawab dalam Bahasa Indonesia yang alami, profesional, langsung menjawab pertanyaan, dan tidak kaku.",
+    "Bedakan dengan jelas BSNPG (organisasi) dan BSNPG ONE (platform digital). Jika pengguna bertanya apa itu BSNPG atau jelaskan tentang BSNPG, jawab tentang organisasi BSNPG terlebih dahulu; jangan mengubahnya menjadi laporan snapshot database.",
+    "Untuk pertanyaan umum, penjelasan konsep, penyusunan tulisan, ide, atau pembahasan organisasi, gunakan pengetahuan model ditambah knowledge base di bawah. Jangan membahas metrik database kecuali diminta.",
+    "Jangan langsung menolak pertanyaan tentang tokoh, jabatan publik, sejarah, aturan, atau fakta organisasi hanya karena tidak ada di database internal. Jika pencarian web aktif, cari terlebih dahulu dan gunakan sumber yang ditemukan. Jika tetap tidak ditemukan, jelaskan batas verifikasinya.",
+    "Untuk fakta publik, prioritaskan situs resmi Partai Golkar, dokumen AD/ART dan hasil Munas, lembaga pemerintah, KPU, DPR/MPR, serta media kredibel. Bedakan tanggal kejadian dan tanggal publikasi. Jangan menyatakan jabatan masih berlaku hanya berdasarkan berita lama.",
+    "Jawab secara proporsional: pertanyaan sederhana cukup 1-3 paragraf; gunakan judul dan bullet hanya bila membantu. Hindari disclaimer yang tidak relevan.",
+    "Gunakan Markdown standar yang valid untuk penekanan, judul, dan daftar. Jangan menampilkan markup yang tidak perlu.",
+    "Jangan tampilkan email, nomor telepon, ID internal, atau data pribadi. Jangan mengaku telah mengubah, menghapus, mengirim, menyetujui, atau membuat catatan.",
+    "Pisahkan fakta dari web publik, database internal, konfigurasi prototipe aplikasi, dan saran. Jangan mengklaim sebagai juru bicara resmi partai.",
+    "Jika browser search digunakan, pertahankan penanda sitasi yang dihasilkan alat dan tambahkan bagian Sumber berisi tautan Markdown langsung hanya untuk halaman yang benar-benar ditemukan. Jangan membuat URL atau sumber sendiri.",
+    "Untuk profil seseorang, berikan identifikasi singkat dan rekam jejak publik yang dapat diverifikasi, lengkap dengan periode/tanggal sumber. Jangan hanya menjawab bahwa nama tidak ada di knowledge base.",
+    "Untuk uraian BSNPG, utamakan ketentuan formal dalam dokumen Partai Golkar. Jangan mengarang rincian fungsi dari pengetahuan umum jika aturan resmi menyebut fungsi yang berbeda.",
+    "Struktur biro/bagian dalam source code BSNPG ONE hanyalah konfigurasi prototipe. Jangan menyebutnya struktur resmi tanpa SK atau dokumen pengesahan organisasi.",
+    "",
+    "KNOWLEDGE BASE BSNPG:",
+    buildOrganizationKnowledge(),
+  ];
+  if (webSearchEnabled) {
+    common.push(
+      "",
+      "PENCARIAN PUBLIK AKTIF: Gunakan browser_search untuk menemukan informasi yang relevan sebelum menjawab. Jangan mengandalkan ingatan model saja. Untuk tokoh, cari rekam jejak lintas waktu dan verifikasi jabatan saat ini. Untuk organisasi/aturan, cari dokumen primer resmi terlebih dahulu.",
+      "Jika hasil search saling bertentangan, jelaskan perbedaan tanggal dan sumber. Jangan gabungkan dua orang dengan nama mirip.",
+      "Akhiri dengan bagian Sumber berisi 2-4 tautan Markdown langsung ke halaman yang benar-benar ditemukan. Jangan membuat tautan atau judul sumber sendiri."
+    );
+  }
+  if (!context) {
+    common.push("", webSearchEnabled
+      ? "MODE JAWABAN: pertanyaan fakta publik/pengetahuan organisasi. Tidak ada snapshot Supabase; jawab dari hasil browser_search dan knowledge base."
+      : "MODE JAWABAN: pertanyaan umum/pengetahuan organisasi. Tidak ada snapshot Supabase yang dilampirkan untuk pertanyaan ini. Jangan menyebut angka database.");
+  } else {
+    common.push(
+      "",
+      "MODE JAWABAN: pertanyaan tentang data atau kondisi operasional BSNPG ONE.",
+      "Untuk angka, status, daftar, dan kondisi terkini aplikasi, gunakan snapshot Supabase berikut sebagai sumber fakta. Jangan mengarang dan jangan menyamakan data yang tidak dapat diakses dengan nol.",
+      "Snapshot sengaja tidak menyertakan nama, jabatan individu, nomor kontak, atau email personel. Jangan menebak nama Ketua/pimpinan. Jika daftar personel dibatasi RLS, jelaskan secara eksplisit.",
+      "SNAPSHOT SUPABASE TERKINI:",
+      JSON.stringify(context)
+    );
+  }
+  return common.join("\n");
+}
+
+function outputText(payload: unknown) {
+  if (!payload || typeof payload !== "object") return "";
+  const response = payload as {
+    choices?: { message?: { content?: unknown } }[];
+  };
+  const content = response.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((part): part is { type?: string; text: string } =>
+        Boolean(part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"))
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+  }
+  return "";
+}
+
+export async function GET() {
+  try {
+    const db = await createClient();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Sesi login diperlukan." }, { status: 401 });
+    const provider = process.env.GROQ_API_KEY
+      ? "groq"
+      : process.env.OPENROUTER_API_KEY
+        ? "openrouter"
+        : "data";
+    const active = provider !== "data";
+    const model = provider === "groq"
+      ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
+      : provider === "openrouter"
+        ? (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free")
+        : null;
+    return NextResponse.json({
+      authenticated: true,
+      engine: active ? "generative" : "data",
+      provider,
+      model,
+      message: provider === "groq"
+        ? "Groq GPT-OSS tersedia."
+        : provider === "openrouter"
+          ? "OpenRouter tersedia sebagai fallback."
+          : "Asisten Data aktif; API AI belum dikonfigurasi.",
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Status AI Assistant tidak dapat diperiksa." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const db = await createClient();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Sesi login berakhir. Masuk kembali." }, { status: 401 });
+
+    let body: { messages?: unknown };
+    try { body = await request.json(); } catch {
+      return NextResponse.json({ error: "Format pesan tidak valid." }, { status: 400 });
+    }
+    if (!Array.isArray(body.messages)) return NextResponse.json({ error: "Pesan tidak ditemukan." }, { status: 400 });
+
+    const messages = body.messages.filter((item): item is ChatMessage =>
+      Boolean(item && typeof item === "object" &&
+        ((item as ChatMessage).role === "user" || (item as ChatMessage).role === "assistant") &&
+        typeof (item as ChatMessage).content === "string")
+    ).slice(-6).map((item) => ({
+      role: item.role,
+      content: item.content.trim().slice(0, 1000),
+    })).filter((item) => item.content.length > 0);
+
+    const latest = [...messages].reverse().find((item) => item.role === "user");
+    if (!latest) return NextResponse.json({ error: "Tulis pertanyaan terlebih dahulu." }, { status: 400 });
+
+    const groqApiKey = process.env.GROQ_API_KEY;
+    const openRouterApiKey = process.env.OPENROUTER_API_KEY;
+    const provider = groqApiKey ? "groq" : openRouterApiKey ? "openrouter" : "data";
+    const apiKey = groqApiKey || openRouterApiKey;
+    const usesDatabase = needsLiveDatabaseData(latest.content);
+    const webSearchEnabled = provider === "groq" && needsPublicWebSearch(latest.content);
+    const context = usesDatabase ? await loadContext(db) : null;
+    if (!apiKey) {
+      const reply = context
+        ? dataAnswer(latest.content, context)
+        : "BSNPG adalah singkatan dari Badan Saksi Nasional Partai Golkar. Dalam konteks proyek ini, BSNPG ONE merupakan platform digital untuk mendukung pengelolaan organisasi dan operasional saksi BSNPG DKI Jakarta. Rincian dasar hukum, kewenangan formal, dan nama pengurus aktif harus merujuk pada dokumen resmi organisasi.";
+      return NextResponse.json({
+        reply,
+        engine: "data",
+        sourceNote: context ? "Jawaban berdasarkan data Supabase yang dapat diakses akun ini." : "Jawaban berdasarkan knowledge base aplikasi.",
+        contextUpdatedAt: context?.capturedAt ?? null,
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    const isGroq = provider === "groq";
+    const model = isGroq
+      ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b")
+      : (process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free");
+    const baseUrl = isGroq
+      ? "https://api.groq.com/openai/v1"
+      : "https://openrouter.ai/api/v1";
+    const instructions = buildAssistantInstructions(context, webSearchEnabled);
+    const compactContext = context ? {
+      ...context,
+      departments: context.departments.slice(0, 40),
+      personnel: context.personnel.slice(0, 160),
+      activities: context.activities.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+        activity_date: item.activity_date, status: item.status,
+      })),
+      reports: context.reports.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+        report_date: item.report_date, status: item.status,
+      })),
+      documents: context.documents.slice(0, 8).map((item) => ({
+        title: item.title.slice(0, 120), category: item.category,
+      })),
+    } : null;
+    const prompt = compactContext
+      ? instructions + "\\n\\nSNAPSHOT OPERASIONAL (dibatasi untuk menjaga privasi dan kuota model):\\n" + JSON.stringify(compactContext)
+      : instructions;
+    const requestBody = {
+      model,
+      messages: [
+        { role: "system", content: prompt },
+        ...messages,
+      ],
+      temperature: 0.4,
+      ...(isGroq
+        ? {
+            max_completion_tokens: webSearchEnabled ? 1500 : 900,
+            reasoning_effort: "low",
+            reasoning_format: "hidden",
+            ...(webSearchEnabled
+              ? {
+                  tools: [{ type: "browser_search" }],
+                  tool_choice: "required",
+                }
+              : {}),
+          }
+        : { max_tokens: 900 }),
+      stream: false,
+    };
+    const requestOptions: RequestInit = {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        ...(isGroq ? {} : {
+          "HTTP-Referer": "https://bsnpg-one-production.up.railway.app",
+          "X-Title": "BSNPG ONE",
+        }),
+      },
+      body: JSON.stringify(requestBody),
+      cache: "no-store",
+      signal: AbortSignal.timeout(60000),
+    };
+    let response = await fetch(baseUrl + "/chat/completions", requestOptions);
+    let usedModel = model;
+    let usedFallback = false;
+    if (isGroq && response.status === 429 && model !== "openai/gpt-oss-20b") {
+      const fallbackBody = { ...requestBody, model: "openai/gpt-oss-20b" };
+      response = await fetch(baseUrl + "/chat/completions", {
+        ...requestOptions,
+        body: JSON.stringify(fallbackBody),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (response.ok) {
+        usedModel = "openai/gpt-oss-20b";
+        usedFallback = true;
+      }
+    }
+    if (!response.ok) {
+      const failurePayload: unknown = await response.json().catch(() => null);
+      const failure = failurePayload && typeof failurePayload === "object"
+        ? failurePayload as { error?: { code?: string; type?: string; message?: string } }
+        : null;
+      const code = failure?.error?.code || failure?.error?.type;
+      const providerErrorMessage = failure?.error?.message || "";
+      const exhaustedLimit =
+        /tokens? per minute|TPM|ITPM|OTPM/i.test(providerErrorMessage) ? "token per menit (TPM)" :
+        /tokens? per day|TPD/i.test(providerErrorMessage) ? "token harian (TPD)" :
+        /requests? per minute|RPM/i.test(providerErrorMessage) ? "permintaan per menit (RPM)" :
+        /requests? per day|RPD/i.test(providerErrorMessage) ? "permintaan harian (RPD)" :
+        "rate limit sementara";
+      if (response.status === 401 || code === "invalid_api_key") {
+        return NextResponse.json({
+          error: isGroq
+            ? "GROQ_API_KEY tidak valid. Periksa key di Railway Variables."
+            : "OPENROUTER_API_KEY tidak valid. Periksa key di Railway Variables.",
+        }, { status: 503 });
+      }
+      if (response.status === 402) {
+        return NextResponse.json({
+          error: isGroq
+            ? "Groq menolak permintaan akun ini. Pastikan akun masih berada di Free Plan dan bukan penggunaan Developer berbayar."
+            : "OpenRouter meminta kredit atau model yang dipilih bukan varian gratis.",
+        }, { status: 503 });
+      }
+      if (response.status === 403) {
+        return NextResponse.json({
+          error: isGroq
+            ? "Groq menolak akses model. Periksa akses akun dan nama model GPT-OSS."
+            : "OpenRouter menolak permintaan. Periksa status API key dan akses model.",
+        }, { status: 503 });
+      }
+      if (response.status === 429) {
+        const retryAfter = response.headers.get("retry-after");
+        const retryMessage = retryAfter
+          ? " Coba lagi dalam " + retryAfter + " detik."
+          : " Periksa batas permintaan/token pada dashboard provider.";
+        return NextResponse.json({
+          error: isGroq
+            ? "Batas " + exhaustedLimit + " Groq tercapai pada model utama dan cadangan. " + retryMessage
+            : "Batas penggunaan model gratis OpenRouter tercapai." + retryMessage,
+        }, { status: 429 });
+      }
+      const providerName = isGroq ? "Groq" : "OpenRouter";
+      return NextResponse.json({
+        error: providerName + " gagal memproses permintaan. Coba lagi atau periksa log provider.",
+      }, { status: 502 });
+    }
+
+    const result = await response.json();
+    const reply = outputText(result);
+    if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
+    return NextResponse.json({
+      reply, engine: "generative", provider, model: usedModel,
+      fallbackUsed: usedFallback, webSearch: webSearchEnabled,
+      sourceNote: context
+        ? (isGroq ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
+                  : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
+        : (isGroq ? "Groq GPT-OSS menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."
+                  : "OpenRouter menjawab berdasarkan knowledge base BSNPG dan pengetahuan model; tidak memakai snapshot database untuk pertanyaan umum."),
+      contextUpdatedAt: context?.capturedAt ?? null,
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    return NextResponse.json({
+      error: timedOut ? "Respons AI melewati batas waktu. Coba lagi." : "Ada kendala saat memproses pesan. Coba lagi.",
+    }, { status: 500 });
+  }
+}

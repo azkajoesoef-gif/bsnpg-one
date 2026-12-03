@@ -114,15 +114,20 @@ export function PersonnelManager({ email }: { email: string }) {
 
         if (!active) return;
 
-        if (
-          departmentResult.error ||
-          (joinedResult.error && joinedResult.error.code !== "PGRST200")
-        ) {
-          setDemoMode(true);
-          setDepartments(demoDepartments);
-          setPersonnel(demoPersonnelRecords);
-          setLoadError("");
-          setDepartmentError("");
+        if (departmentResult.error) {
+          setDepartments([]);
+          setPersonnel([]);
+          setDepartmentError(
+            `Failed to load departments: ${departmentResult.error.message}`
+          );
+          setLoadError("Personnel data could not be loaded from Supabase.");
+          return;
+        }
+
+        if (joinedResult.error && joinedResult.error.code !== "PGRST200") {
+          setDepartments((departmentResult.data ?? []) as Department[]);
+          setPersonnel([]);
+          setLoadError(`Failed to load personnel: ${joinedResult.error.message}`);
           return;
         }
 
@@ -137,11 +142,9 @@ export function PersonnelManager({ email }: { email: string }) {
 
           if (!active) return;
           if (fallbackResult.error) {
-            setDemoMode(true);
-            setDepartments(demoDepartments);
-            setPersonnel(demoPersonnelRecords);
-            setLoadError("");
-            setDepartmentError("");
+            setDepartments(loadedDepartments);
+            setPersonnel([]);
+            setLoadError(`Failed to load personnel: ${fallbackResult.error.message}`);
           } else {
             setPersonnel(
               normalizePersonnel(
@@ -158,13 +161,13 @@ export function PersonnelManager({ email }: { email: string }) {
             )
           );
         }
-      } catch {
+      } catch (error) {
         if (!active) return;
-        setDemoMode(true);
-        setDepartments(demoDepartments);
-        setPersonnel(demoPersonnelRecords);
-        setLoadError("");
-        setDepartmentError("");
+        setDepartments([]);
+        setPersonnel([]);
+        setLoadError(
+          error instanceof Error ? error.message : "Unexpected error loading personnel."
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -297,7 +300,7 @@ export function PersonnelManager({ email }: { email: string }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fa] text-slate-800">
+    <div className="legacy-module-root flex min-h-screen bg-[#f4f6fa] text-slate-800">
       <aside className="hidden min-h-screen w-[250px] flex-col bg-[#101c35] text-white md:flex">
         <div className="border-b border-white/10 px-7 py-8">
           <div className="flex items-center gap-3">
@@ -316,7 +319,8 @@ export function PersonnelManager({ email }: { email: string }) {
         </div>
         <nav className="space-y-1 px-3">
           {[
-            { name: "Dashboard", icon: "◫", href: "/" },
+            { name: "Command Center", icon: "◈", href: "/" },
+            { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
             { name: "Personel", icon: "♙", href: "/personel" },
             { name: "Organisasi", icon: "♧", href: "/organisasi" },
             { name: "BSNPG Academy", icon: "▣", href: "/academy" },

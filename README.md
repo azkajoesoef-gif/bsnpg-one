@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BSNPG ONE
 
-## Getting Started
+BSNPG ONE is an organizational management workspace built with Next.js App Router and Supabase.
 
-First, run the development server:
+## Stack
+- Next.js (App Router)
+- TypeScript
+- Supabase (authentication, database, and potential storage integrations)
+- Tailwind CSS
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Local development
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Create `.env.local` and configure the public Supabase credentials:
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+   ```
+3. Start the app:
+   ```bash
+   npm run dev
+   ```
+4. Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Do not commit secrets or local environment files. Use the Supabase publishable key intended for browser use; privileged service-role credentials must never be exposed to the client.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Current modules
 
-## Learn More
+| Module | Current behavior |
+|---|---|
+| Dashboard | Supabase count queries for core tables; errors are surfaced as unavailable states |
+| Personel | Supabase member records with department relationship handling |
+| Organisasi | Organization structure backed by departments, subject to the configured schema |
+| BSNPG Academy | Schema-aware training management; schema/query errors are surfaced instead of silently substituting demo data when a live schema is detected |
+| Kegiatan | Supabase-backed create, list, search, edit, delete, report-to-activity association, and CSV export; requires the operational migration |
+| Laporan | Supabase-backed create, list, search, edit, delete, and CSV export; requires the operational migration |
+| Dokumen | Private Supabase Storage upload, signed download, metadata listing/edit, delete, search, and CSV export; requires the operational migration |
+| AI Assistant | Prototype responses; not connected to a live AI provider |
 
-To learn more about Next.js, take a look at the following resources:
+AI Assistant remains a prototype and is not connected to a live AI provider. Kegiatan, Laporan, and Dokumen use Supabase-backed operations; they are not usable until the operational migration has been applied to the configured Supabase project.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Validation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GitHub Actions runs lint and build validation for pull-request changes. Verify the latest workflow status before deploying.
 
-## Deploy on Vercel
+## Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Deploy through the project's configured Vercel integration. Configure the same public Supabase environment variables in the relevant Vercel environment before deployment. Keep production changes behind reviewed pull requests.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Operational module database setup (Kegiatan, Laporan, Dokumen)
+
+A reviewed SQL migration is available at `supabase/migrations/202612020001_operational_modules.sql`. It creates the operational tables and a private document bucket, with row-level security restricting records/files to the authenticated creator. Report-to-activity links are constrained at database level so a report cannot reference another user’s activity. **The migration has not been executed against the live Supabase project.**
+
+Activation checklist:
+1. Open the Supabase project configured for this deployment and verify it is the intended environment.
+2. Review the SQL migration in `supabase/migrations/202612020001_operational_modules.sql`.
+3. Run the migration in Supabase SQL Editor using an authorized project administrator.
+4. Verify that `activities`, `reports`, and `documents` exist, RLS is enabled, and the private `bsnpg-documents` bucket has a 20 MiB limit.
+5. Sign in with a test account and verify create, read, update, delete, report/activity association, upload, signed download, and CSV export. Also verify that a second account cannot read or mutate the first account’s records/files.
+6. Only after these checks pass should the change be considered ready for production rollout.
+
+The migration is not run by GitHub Actions and this repository connection does not apply it to Supabase automatically.

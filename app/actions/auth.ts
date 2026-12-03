@@ -18,7 +18,7 @@ export async function signIn(
     typeof password !== "string" ||
     !password
   ) {
-    return { error: "Enter your email and password." };
+    return { error: "Masukkan email dan kata sandi Anda." };
   }
 
   const supabase = await createClient();
@@ -27,7 +27,7 @@ export async function signIn(
     password,
   });
 
-  if (error) return { error: "Unable to sign in with those credentials." };
+  if (error) return { error: "Email atau kata sandi tidak dapat digunakan untuk masuk." };
 
   redirect("/");
 }
@@ -37,7 +37,7 @@ export async function signOut() {
   const { error } = await supabase.auth.signOut();
 
   if (error) {
-    throw new Error("Unable to sign out. Please try again.");
+    throw new Error("Tidak dapat keluar. Silakan coba lagi.");
   }
 
   redirect("/login");

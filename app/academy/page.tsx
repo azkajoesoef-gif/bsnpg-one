@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { getVerifiedClaims } from "@/lib/auth";
 import { AcademyManager } from "./academy-manager";
 
@@ -9,8 +10,8 @@ export default async function AcademyPage() {
   if (!claims?.sub) redirect("/login");
 
   return (
-    <AcademyManager
-      email={typeof claims.email === "string" ? claims.email : ""}
-    />
+    <UnifiedModuleFrame email={typeof claims.email === "string" ? claims.email : ""} activeModule="academy">
+      <AcademyManager email={typeof claims.email === "string" ? claims.email : ""} />
+    </UnifiedModuleFrame>
   );
 }
