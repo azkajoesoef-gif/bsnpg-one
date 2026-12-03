@@ -16,14 +16,20 @@ export async function signIn(_previousState: SignInState, formData: FormData): P
   const loginName = username.trim();
   const demoUsername = process.env.BSNPG_DEMO_USERNAME || "admin";
   const demoPassword = process.env.BSNPG_DEMO_PASSWORD || "admin";
-  if (loginName.toLowerCase() === demoUsername.toLowerCase()) {
-    if (!isDemoLoginEnabled() || password !== demoPassword) return { error: "Akun uji tidak aktif atau kredensial tidak sesuai." };
+  if (isDemoLoginEnabled()) {
+    if (loginName.toLowerCase() !== demoUsername.toLowerCase() || password !== demoPassword) {
+      return { error: "Preview ini hanya menerima akun uji yang ditampilkan pada halaman masuk." };
+    }
     const store = await cookies();
     store.set(DEMO_SESSION_COOKIE, createDemoSessionToken(), {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
       path: "/", maxAge: 60 * 60 * 8,
     });
     redirect("/");
+  }
+
+  if (loginName.toLowerCase() === demoUsername.toLowerCase()) {
+    return { error: "Akun uji tidak aktif atau kredensial tidak sesuai." };
   }
 
   const store = await cookies();
