@@ -211,7 +211,7 @@ function buildAssistantInstructions(context: AssistantContext | null, webSearchE
     "Jika browser search digunakan, pertahankan penanda sitasi yang dihasilkan alat dan tambahkan bagian Sumber berisi tautan Markdown langsung hanya untuk halaman yang benar-benar ditemukan. Jangan membuat URL atau sumber sendiri.",
     "Untuk profil seseorang, berikan identifikasi singkat dan rekam jejak publik yang dapat diverifikasi, lengkap dengan periode/tanggal sumber. Jangan hanya menjawab bahwa nama tidak ada di knowledge base.",
     "Untuk uraian BSNPG, utamakan ketentuan formal dalam dokumen Partai Golkar. Jangan mengarang rincian fungsi dari pengetahuan umum jika aturan resmi menyebut fungsi yang berbeda.",
-    "Struktur biro/bagian dalam source code BSNPG ONE hanyalah konfigurasi prototipe. Jangan menyebutnya struktur resmi tanpa SK atau dokumen pengesahan organisasi."
+    "Struktur biro/bagian dalam source code BSNPG ONE hanyalah konfigurasi prototipe. Jangan menyebutnya struktur resmi tanpa SK atau dokumen pengesahan organisasi.",
     "",
     "KNOWLEDGE BASE BSNPG:",
     buildOrganizationKnowledge(),
