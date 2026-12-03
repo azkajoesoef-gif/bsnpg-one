@@ -73,8 +73,12 @@ async function main() {
       return { status: response.status, data: await response.json() };
     });
     if (boundaryPayload.status !== 200 || boundaryPayload.data.loadedMunicipalities?.length !== 6) {
-      throw new Error("The BIG boundary feed did not provide all six Jakarta municipalities: " +
-        JSON.stringify(boundaryPayload.data.loadedMunicipalities ?? boundaryPayload.data.error));
+      throw new Error("The Jakarta boundary sources did not provide all six municipalities: " +
+        JSON.stringify({
+          loaded: boundaryPayload.data.loadedMunicipalities,
+          source: boundaryPayload.data.source,
+          error: boundaryPayload.data.error,
+        }));
     }
     if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
       throw new Error("The six administrative region filters are not available.");
@@ -113,7 +117,7 @@ async function main() {
     }
     console.log("PASS: demo login establishes an authenticated session.");
     console.log("PASS: login and application shell use the light visual system.");
-    console.log("PASS: Command Center renders OpenStreetMap with all six BIG RBI Jakarta municipalities and clickable kelurahan polygons.");
+    console.log("PASS: Command Center renders OpenStreetMap with all six Jakarta municipalities and clickable kelurahan polygons.");
     console.log("PASS: region selection updates the operational filter and the map uses the full workspace width.");
 
     for (const moduleRoute of modules) {
