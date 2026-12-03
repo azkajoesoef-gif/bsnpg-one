@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-export const revalidate = 21_600;
-
 const DKI_JAKARTA_BOUNDARY_URL =
   "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" +
   "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
@@ -11,7 +8,7 @@ export async function GET() {
   try {
     const upstream = await fetch(DKI_JAKARTA_BOUNDARY_URL, {
       headers: { Accept: "application/geo+json, application/json" },
-      next: { revalidate: 21_600 },
+      cache: "force-cache",
     });
 
     if (!upstream.ok) {
