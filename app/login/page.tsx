@@ -13,7 +13,7 @@ export default async function LoginPage() {
   if (claims?.sub) redirect("/");
 
   return (
-    <main className="min-h-screen bg-[#F4F6FA] text-[#17243A] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(440px,560px)]">
+    <main className="command-login min-h-screen bg-[#071426] text-[#F2F6FC] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(440px,560px)]">
       <section className="relative hidden min-h-screen overflow-hidden bg-[#0D1B33] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-14">
         <div className="pointer-events-none absolute -right-44 top-1/4 h-[620px] w-[620px] rounded-full border border-white/[.07]" />
         <div className="pointer-events-none absolute -right-24 top-[32%] h-[460px] w-[460px] rounded-full border border-[#D7B653]/[.18]" />
@@ -55,17 +55,17 @@ export default async function LoginPage() {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BSNPGLogo size={46} priority />
             <div>
-              <p className="font-extrabold tracking-[.08em] text-[#10213D]">BSNPG <span className="text-[#B8912B]">ONE</span></p>
-              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[.14em] text-[#8995A6]">DKI Jakarta</p>
+              <p className="font-extrabold tracking-[.08em] text-[#EEF3FA]">BSNPG <span className="text-[#B8912B]">ONE</span></p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[.14em] text-[#8298B1]">DKI Jakarta</p>
             </div>
           </div>
-          <div className="rounded-[20px] border border-[#E3E8EF] bg-white p-6 shadow-[0_12px_40px_rgba(13,27,51,.06)] sm:p-9">
+          <div className="login-card rounded-[20px] border border-[#2C4564] bg-[#10243D] p-6 shadow-2xl sm:p-9">
             <div className="mb-7 hidden items-center gap-3 lg:flex">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBF7E9] text-lg text-[#8A6B1D]">◈</div>
               <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A6B1D]">Secure workspace access</span>
             </div>
-            <h2 className="text-[26px] font-bold tracking-[-.025em] text-[#17243A]">Selamat datang kembali</h2>
-            <p className="mt-2 text-sm leading-6 text-[#617086]">
+            <h2 className="login-title text-[26px] font-bold tracking-[-.025em] text-[#F2F6FC]">Selamat datang kembali</h2>
+            <p className="login-copy mt-2 text-sm leading-6 text-[#AFC0D4]">
               Masuk menggunakan akun organisasi yang telah diberikan administrator.
             </p>
             <div className="mt-7">
