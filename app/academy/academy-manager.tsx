@@ -70,7 +70,8 @@ type QueryResult = {
 const pageSize = 10;
 const apiPageSize = 500;
 const tableNames = [
-  { name: "Dashboard", icon: "◫", href: "/" },
+  { name: "Command Center", icon: "◈", href: "/" },
+  { name: "Portal Saksi", icon: "⌖", href: "/portal-saksi" },
   { name: "Personel", icon: "♙", href: "/personel" },
   { name: "Organisasi", icon: "♧", href: "/organisasi" },
   { name: "BSNPG Academy", icon: "▣", href: "/academy" },
