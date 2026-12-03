@@ -307,9 +307,9 @@ export async function POST(request: Request) {
       Boolean(item && typeof item === "object" &&
         ((item as ChatMessage).role === "user" || (item as ChatMessage).role === "assistant") &&
         typeof (item as ChatMessage).content === "string")
-    ).slice(-8).map((item) => ({
+    ).slice(-6).map((item) => ({
       role: item.role,
-      content: item.content.trim().slice(0, 1800),
+      content: item.content.trim().slice(0, 1000),
     })).filter((item) => item.content.length > 0);
 
     const latest = [...messages].reverse().find((item) => item.role === "user");
@@ -361,7 +361,29 @@ export async function POST(request: Request) {
     const prompt = compactContext
       ? instructions + "\\n\\nSNAPSHOT OPERASIONAL (dibatasi untuk menjaga privasi dan kuota model):\\n" + JSON.stringify(compactContext)
       : instructions;
-    const response = await fetch(baseUrl + "/chat/completions", {
+    const requestBody = {
+      model,
+      messages: [
+        { role: "system", content: prompt },
+        ...messages,
+      ],
+      temperature: 0.4,
+      ...(isGroq
+        ? {
+            max_completion_tokens: webSearchEnabled ? 1500 : 900,
+            reasoning_effort: "low",
+            reasoning_format: "hidden",
+            ...(webSearchEnabled
+              ? {
+                  tools: [{ type: "browser_search" }],
+                  tool_choice: "required",
+                }
+              : {}),
+          }
+        : { max_tokens: 900 }),
+      stream: false,
+    };
+    const requestOptions: RequestInit = {
       method: "POST",
       headers: {
         Authorization: "Bearer " + apiKey,
@@ -371,37 +393,38 @@ export async function POST(request: Request) {
           "X-Title": "BSNPG ONE",
         }),
       },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: prompt },
-          ...messages,
-        ],
-        temperature: 0.5,
-        ...(isGroq
-          ? {
-              max_completion_tokens: webSearchEnabled ? 2200 : 1400,
-              reasoning_effort: webSearchEnabled ? "low" : "medium",
-              reasoning_format: "hidden",
-              ...(webSearchEnabled
-                ? {
-                    tools: [{ type: "browser_search" }],
-                    tool_choice: "required",
-                  }
-                : {}),
-            }
-          : { max_tokens: 1100 }),
-        stream: false,
-      }),
+      body: JSON.stringify(requestBody),
       cache: "no-store",
       signal: AbortSignal.timeout(60000),
-    });
+    };
+    let response = await fetch(baseUrl + "/chat/completions", requestOptions);
+    let usedModel = model;
+    let usedFallback = false;
+    if (isGroq && response.status === 429 && model !== "openai/gpt-oss-20b") {
+      const fallbackBody = { ...requestBody, model: "openai/gpt-oss-20b" };
+      response = await fetch(baseUrl + "/chat/completions", {
+        ...requestOptions,
+        body: JSON.stringify(fallbackBody),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (response.ok) {
+        usedModel = "openai/gpt-oss-20b";
+        usedFallback = true;
+      }
+    }
     if (!response.ok) {
       const failurePayload: unknown = await response.json().catch(() => null);
       const failure = failurePayload && typeof failurePayload === "object"
         ? failurePayload as { error?: { code?: string; type?: string; message?: string } }
         : null;
       const code = failure?.error?.code || failure?.error?.type;
+      const providerErrorMessage = failure?.error?.message || "";
+      const exhaustedLimit =
+        /tokens? per minute|\\bTPM\\b|\\bITPM\\b|\\bOTPM\\b/i.test(providerErrorMessage) ? "token per menit (TPM)" :
+        /tokens? per day|\\bTPD\\b/i.test(providerErrorMessage) ? "token harian (TPD)" :
+        /requests? per minute|\\bRPM\\b/i.test(providerErrorMessage) ? "permintaan per menit (RPM)" :
+        /requests? per day|\\bRPD\\b/i.test(providerErrorMessage) ? "permintaan harian (RPD)" :
+        "rate limit sementara";
       if (response.status === 401 || code === "invalid_api_key") {
         return NextResponse.json({
           error: isGroq
@@ -430,7 +453,7 @@ export async function POST(request: Request) {
           : " Periksa batas permintaan/token pada dashboard provider.";
         return NextResponse.json({
           error: isGroq
-            ? "Batas Free Plan Groq tercapai." + retryMessage
+            ? "Batas " + exhaustedLimit + " Groq tercapai pada model utama dan cadangan. " + retryMessage
             : "Batas penggunaan model gratis OpenRouter tercapai." + retryMessage,
         }, { status: 429 });
       }
@@ -444,7 +467,8 @@ export async function POST(request: Request) {
     const reply = outputText(result);
     if (!reply) return NextResponse.json({ error: "Model AI tidak mengembalikan teks jawaban." }, { status: 502 });
     return NextResponse.json({
-      reply, engine: "generative", provider, model, webSearch: webSearchEnabled,
+      reply, engine: "generative", provider, model: usedModel,
+      fallbackUsed: usedFallback, webSearch: webSearchEnabled,
       sourceNote: context
         ? (isGroq ? "Groq GPT-OSS menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim."
                   : "OpenRouter menjawab berdasarkan snapshot Supabase terbatas dan knowledge base BSNPG; identitas serta kontak personel tidak dikirim.")
