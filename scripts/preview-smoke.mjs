@@ -50,16 +50,22 @@ async function main() {
     const jakartaMap = page.locator(".jakarta-leaflet-canvas");
     await jakartaMap.waitFor({ timeout: 10000 });
     await page.waitForFunction(
-      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("wilayah administrasi termuat dari BIG") === true,
+      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("batas kelurahan") === true,
       null,
       { timeout: 45000 },
     );
     if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
       throw new Error("The six administrative region filters are not available.");
     }
-    if (await jakartaMap.locator("path.leaflet-interactive").count() < 1) {
-      throw new Error("No clickable administrative boundary polygons were rendered on the Jakarta map.");
+    if (await jakartaMap.locator("path.leaflet-interactive").count() < 100) {
+      throw new Error("Detailed kelurahan boundary polygons were not rendered on the Jakarta map.");
     }
+    await jakartaMap.locator("path.leaflet-interactive").first().click({ force: true });
+    await page.waitForFunction(
+      () => document.querySelector(".jakarta-map-status")?.textContent?.includes("Area dipilih:") === true,
+      null,
+      { timeout: 10000 },
+    );
     const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
       (element) => getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
     );
@@ -77,7 +83,7 @@ async function main() {
     }
     console.log("PASS: demo login establishes an authenticated session.");
     console.log("PASS: login and application shell use the light visual system.");
-    console.log("PASS: Command Center renders OpenStreetMap with BIG administrative polygons.");
+    console.log("PASS: Command Center renders OpenStreetMap with DKI government kelurahan boundaries.");
     console.log("PASS: region selection updates the operational filter and the map uses the full workspace width.");
 
     for (const moduleRoute of modules) {
