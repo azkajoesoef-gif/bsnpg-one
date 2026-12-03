@@ -30,13 +30,6 @@ const statusStyles: Record<WitnessStatus, string> = {
   "Aktif di TPS": "bg-emerald-50 text-emerald-800 ring-emerald-200",
   "Selesai": "bg-teal-50 text-teal-800 ring-teal-200",
 };
-const reportStyles: Record<ReportStatus, string> = {
-  "Diterima": "bg-sky-50 text-sky-800",
-  "Ditinjau": "bg-amber-50 text-amber-800",
-  "Perlu informasi": "bg-orange-50 text-orange-800",
-  "Ditindaklanjuti": "bg-violet-50 text-violet-800",
-  "Selesai": "bg-emerald-50 text-emerald-800",
-};
 
 function id() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
