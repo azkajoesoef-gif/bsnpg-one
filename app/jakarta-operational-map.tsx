@@ -33,6 +33,7 @@ type LeafletGeoLayer = LeafletLayer & {
 };
 
 type LeafletMap = {
+  setView(center: [number, number], zoom: number): LeafletMap;
   fitBounds(bounds: unknown, options?: Record<string, unknown>): LeafletMap;
   invalidateSize(): LeafletMap;
   remove(): void;
