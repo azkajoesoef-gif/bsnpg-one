@@ -2,9 +2,9 @@ name: BSNPG ONE CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, improvement/multi-provider-gemini]
   push:
-    branches: [main, improvement/multi-provider-gemini, fix/request-time-session-verification, redesign/admin-workspaces-phase-1]
+    branches: [main, improvement/multi-provider-gemini, fix/request-time-session-verification, redesign/admin-workspaces-phase-1, redesign/national-command-center-v2]
 
 jobs:
   validate:

@@ -1,19 +1,15 @@
 "use client";
 
-import type {
-  ButtonHTMLAttributes,
-  HTMLAttributes,
-  ReactNode,
-} from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "border border-[#10213d] bg-[#10213d] text-white shadow-sm hover:bg-[#193456] hover:border-[#193456]",
-  secondary: "border border-[#E3E8EF] bg-white text-[#17243A] hover:bg-[#F8FAFC] hover:border-[#C9D2DE]",
-  ghost: "border border-transparent bg-transparent text-[#617086] hover:bg-[#F1F5F9] hover:text-[#17243A]",
-  danger: "border border-[#FECACA] bg-[#FEF2F2] text-[#B42318] hover:bg-[#FEE2E2]",
+  primary: "border border-[#D7B653] bg-[#D7B653] text-[#0B1B30] shadow-[0_6px_18px_rgba(185,145,43,.16)] hover:border-[#E8CA78] hover:bg-[#E8CA78]",
+  secondary: "border border-[#395472] bg-[#142B47] text-[#E5EDF7] hover:border-[#53708F] hover:bg-[#1A3656]",
+  ghost: "border border-transparent bg-transparent text-[#AFC0D4] hover:bg-white/[.06] hover:text-white",
+  danger: "border border-[#854B56] bg-[#3A202A] text-[#FFB5BC] hover:bg-[#512A35]",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -28,17 +24,14 @@ export function Button({
   className = "",
   type = "button",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-}) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
     <button
       type={type}
       className={[
-        "inline-flex items-center justify-center gap-2 font-semibold transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8912B] focus-visible:ring-offset-2",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7B653] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B30]",
+        "disabled:pointer-events-none disabled:opacity-45",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -53,14 +46,11 @@ export function IconActionButton({
   tone = "neutral",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  label: string;
-  tone?: "neutral" | "success" | "danger";
-}) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: "neutral" | "success" | "danger" }) {
   const tones = {
-    neutral: "border-[#E3E8EF] bg-white text-[#475569] hover:bg-[#F8FAFC]",
-    success: "border-[#BBF7D0] bg-[#ECFDF3] text-[#166534] hover:bg-[#DCFCE7]",
-    danger: "border-[#FECACA] bg-[#FEF2F2] text-[#B42318] hover:bg-[#FEE2E2]",
+    neutral: "border-[#395472] bg-[#142B47] text-[#D8E3F0] hover:bg-[#1A3656]",
+    success: "border-[#286A5A] bg-[#123B36] text-[#83E0BB] hover:bg-[#194B42]",
+    danger: "border-[#854B56] bg-[#3A202A] text-[#FFB5BC] hover:bg-[#512A35]",
   };
   return (
     <button
@@ -69,7 +59,7 @@ export function IconActionButton({
       aria-label={label}
       className={[
         "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8912B] focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7B653] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B30]",
         tones[tone],
         className,
       ].join(" ")}
@@ -79,42 +69,37 @@ export function IconActionButton({
 }
 
 const statusTones: Record<string, string> = {
-  "Aktif": "bg-[#ECFDF3] text-[#166534] ring-[#BBF7D0]",
-  "Selesai": "bg-[#ECFDF3] text-[#166534] ring-[#BBF7D0]",
-  "Aktif di TPS": "bg-[#ECFDF3] text-[#166534] ring-[#BBF7D0]",
-  "Terverifikasi": "bg-[#EFF8FF] text-[#075985] ring-[#BAE6FD]",
-  "Diterima": "bg-[#EFF8FF] text-[#075985] ring-[#BAE6FD]",
-  "Berlangsung": "bg-[#EFF8FF] text-[#075985] ring-[#BAE6FD]",
-  "Ditinjau": "bg-[#FFFAEB] text-[#92400E] ring-[#FDE68A]",
-  "Perlu verifikasi": "bg-[#FFFAEB] text-[#92400E] ring-[#FDE68A]",
-  "Perlu informasi": "bg-[#FFF4ED] text-[#9A3412] ring-[#FED7AA]",
-  "Ditindaklanjuti": "bg-[#F5F0FF] text-[#6B21A8] ring-[#DDD6FE]",
-  "Ditugaskan": "bg-[#F5F0FF] text-[#6B21A8] ring-[#DDD6FE]",
-  "Tinggi": "bg-[#FFF4ED] text-[#9A3412] ring-[#FED7AA]",
-  "Mendesak": "bg-[#FEF2F2] text-[#B42318] ring-[#FECACA]",
-  "Draft": "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
-  "Direncanakan": "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
-  "Belum check-in": "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
-  "Nonaktif": "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
-  "Cuti": "bg-[#EFF8FF] text-[#075985] ring-[#BAE6FD]",
+  "Aktif": "bg-[#153D35] text-[#8AE0BC] ring-[#286A5A]",
+  "Selesai": "bg-[#153D35] text-[#8AE0BC] ring-[#286A5A]",
+  "Aktif di TPS": "bg-[#153D35] text-[#8AE0BC] ring-[#286A5A]",
+  "Terverifikasi": "bg-[#163752] text-[#9AD8F6] ring-[#2C6282]",
+  "Diterima": "bg-[#163752] text-[#9AD8F6] ring-[#2C6282]",
+  "Berlangsung": "bg-[#163752] text-[#9AD8F6] ring-[#2C6282]",
+  "Ditinjau": "bg-[#40371F] text-[#E9D08A] ring-[#806B39]",
+  "Perlu verifikasi": "bg-[#40371F] text-[#E9D08A] ring-[#806B39]",
+  "Perlu informasi": "bg-[#422B22] text-[#F4B98F] ring-[#81523D]",
+  "Ditindaklanjuti": "bg-[#302849] text-[#C8B1F3] ring-[#62508A]",
+  "Ditugaskan": "bg-[#302849] text-[#C8B1F3] ring-[#62508A]",
+  "Tinggi": "bg-[#422B22] text-[#F4B98F] ring-[#81523D]",
+  "Mendesak": "bg-[#48232C] text-[#FFB2BB] ring-[#854B56]",
+  "Draft": "bg-[#1A3453] text-[#B9C8DA] ring-[#395472]",
+  "Direncanakan": "bg-[#1A3453] text-[#B9C8DA] ring-[#395472]",
+  "Belum check-in": "bg-[#1A3453] text-[#B9C8DA] ring-[#395472]",
+  "Nonaktif": "bg-[#1A3453] text-[#B9C8DA] ring-[#395472]",
+  "Cuti": "bg-[#163752] text-[#9AD8F6] ring-[#2C6282]",
 };
 
-export function StatusBadge({
-  status,
-  className = "",
-}: {
-  status: string;
-  className?: string;
-}) {
+export function StatusBadge({ status, className = "" }: { status: string; className?: string }) {
   return (
     <span
       className={[
         "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1",
         "text-[10px] font-semibold leading-4 ring-1 ring-inset",
-        statusTones[status] || "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
+        statusTones[status] || "bg-[#1A3453] text-[#B9C8DA] ring-[#395472]",
         className,
       ].join(" ")}
     >
+      <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current opacity-80" aria-hidden="true" />
       {status}
     </span>
   );
@@ -136,33 +121,26 @@ export function MetricCard({
   className?: string;
 }) {
   const iconTones = {
-    navy: "bg-[#EEF2F7] text-[#193456]",
-    blue: "bg-[#EFF8FF] text-[#075985]",
-    violet: "bg-[#F5F0FF] text-[#6B21A8]",
-    green: "bg-[#ECFDF3] text-[#166534]",
-    gold: "bg-[#FBF7E9] text-[#8A6B1D]",
+    navy: "bg-[#1A3453] text-[#C5D5E8]",
+    blue: "bg-[#163752] text-[#9AD8F6]",
+    violet: "bg-[#302849] text-[#C8B1F3]",
+    green: "bg-[#153D35] text-[#8AE0BC]",
+    gold: "bg-[#40371F] text-[#E9D08A]",
   };
   return (
-    <article
-      className={[
-        "min-w-0 rounded-[14px] border border-[#E3E8EF] bg-white p-3.5 sm:p-4",
-        "shadow-[0_1px_2px_rgba(15,23,42,0.025)]",
-        className,
-      ].join(" ")}
-    >
-      <div className="flex items-start justify-between gap-2">
+    <article className={[
+      "group relative min-w-0 overflow-hidden rounded-[16px] border border-[#29415F] bg-[#10243D] p-4 sm:p-[18px]",
+      "shadow-[0_12px_28px_rgba(0,0,0,.13)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#49617D]",
+      "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent",
+      className,
+    ].join(" ")}>
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium leading-snug text-[#617086] sm:text-xs">{label}</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight text-[#17243A] sm:text-[28px]">
-            {value}
-          </p>
-          {detail && <p className="mt-1 text-[10px] leading-snug text-[#8995A6] sm:text-[11px]">{detail}</p>}
+          <p className="text-[11px] font-medium leading-snug text-[#9DAFC4] sm:text-xs">{label}</p>
+          <p className="mt-2 text-[27px] font-bold tabular-nums tracking-tight text-[#F2F6FC] sm:text-[30px]">{value}</p>
+          {detail && <p className="mt-1.5 text-[10px] leading-snug text-[#8298B1] sm:text-[11px]">{detail}</p>}
         </div>
-        {icon && (
-          <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-xl " + iconTones[tone]}>
-            {icon}
-          </span>
-        )}
+        {icon && <span className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl " + iconTones[tone]}>{icon}</span>}
       </div>
     </article>
   );
@@ -176,8 +154,8 @@ export function SectionCard({
   return (
     <section
       className={[
-        "min-w-0 overflow-hidden rounded-[16px] border border-[#E3E8EF] bg-white",
-        "shadow-[0_1px_3px_rgba(15,23,42,0.025)]",
+        "min-w-0 overflow-hidden rounded-[18px] border border-[#29415F] bg-[#10243D]",
+        "shadow-[0_14px_32px_rgba(0,0,0,.14)]",
         className,
       ].join(" ")}
       {...props}
@@ -201,21 +179,11 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={["flex min-w-0 flex-wrap items-start justify-between gap-3", className].join(" ")}>
+    <div className={["flex min-w-0 flex-wrap items-end justify-between gap-4", className].join(" ")}>
       <div className="min-w-0 flex-1">
-        {eyebrow && (
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[.16em] text-[#8A6B1D]">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="text-[25px] font-bold leading-tight tracking-[-.025em] text-[#17243A] sm:text-[30px]">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-[#617086] sm:text-sm">
-            {description}
-          </p>
-        )}
+        {eyebrow && <p className="mb-2 text-[9px] font-extrabold uppercase tracking-[.2em] text-[#D7B653]">{eyebrow}</p>}
+        <h1 className="text-[26px] font-bold leading-tight tracking-[-.03em] text-[#F2F6FC] sm:text-[32px]">{title}</h1>
+        {description && <p className="mt-2 max-w-3xl text-[13px] leading-6 text-[#AFC0D4] sm:text-sm">{description}</p>}
       </div>
       {actions && <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -232,9 +200,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#D8E0EA] bg-[#F8FAFC] px-5 py-10 text-center">
-      <p className="text-sm font-semibold text-[#344256]">{title}</p>
-      {description && <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[#8995A6]">{description}</p>}
+    <div className="rounded-2xl border border-dashed border-[#395472] bg-[#0B1D33] px-5 py-10 text-center">
+      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-[#806B39] bg-[#40371F] text-lg text-[#E9D08A]">◈</div>
+      <p className="text-sm font-semibold text-[#E8EEF7]">{title}</p>
+      {description && <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[#8FA2B9]">{description}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );

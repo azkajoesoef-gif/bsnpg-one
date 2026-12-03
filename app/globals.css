@@ -1,24 +1,29 @@
 @import "tailwindcss";
 
+/* BSNPG ONE · National Command Center design system */
 :root {
-  color-scheme: light;
-  --bsnpg-navy-950: #0D1B33;
-  --bsnpg-navy-900: #10213D;
-  --bsnpg-navy-800: #193456;
+  color-scheme: dark;
+  --bsnpg-navy-950: #071426;
+  --bsnpg-navy-900: #0B1B30;
+  --bsnpg-navy-850: #10243D;
+  --bsnpg-navy-800: #162F4D;
+  --bsnpg-navy-700: #1D3A5C;
   --bsnpg-gold-600: #B8912B;
+  --bsnpg-gold-500: #C9A64A;
   --bsnpg-gold-400: #D7B653;
-  --bsnpg-gold-050: #FBF7E9;
-  --bsnpg-canvas: #F4F6FA;
-  --bsnpg-surface: #FFFFFF;
-  --bsnpg-surface-muted: #F8FAFC;
-  --bsnpg-border: #E3E8EF;
-  --bsnpg-text-primary: #17243A;
-  --bsnpg-text-secondary: #617086;
-  --bsnpg-text-muted: #8995A6;
-  --bsnpg-success: #166534;
-  --bsnpg-info: #075985;
-  --bsnpg-warning: #92400E;
-  --bsnpg-danger: #B42318;
+  --bsnpg-gold-200: #E8D59A;
+  --bsnpg-canvas: #071426;
+  --bsnpg-surface: #10243D;
+  --bsnpg-surface-muted: #0B1D33;
+  --bsnpg-surface-raised: #162F4D;
+  --bsnpg-border: #29415F;
+  --bsnpg-text-primary: #F2F6FC;
+  --bsnpg-text-secondary: #B3C2D5;
+  --bsnpg-text-muted: #8296AE;
+  --bsnpg-success: #4CC99A;
+  --bsnpg-info: #72B9E8;
+  --bsnpg-warning: #E4BD63;
+  --bsnpg-danger: #F08080;
   --background: var(--bsnpg-canvas);
   --foreground: var(--bsnpg-text-primary);
 }
@@ -49,25 +54,224 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-button, input, select, textarea {
-  font: inherit;
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--bsnpg-gold-400); outline-offset: 2px; }
+::selection { color: #071426; background: #D7B653; }
+
+/* Application shell */
+.command-shell {
+  min-height: 100vh;
+  color: #F2F6FC;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(31, 67, 106, .30), transparent 34rem),
+    radial-gradient(ellipse at 2% 40%, rgba(18, 43, 72, .18), transparent 38rem),
+    #071426;
+}
+.command-shell > header {
+  border-color: rgba(112, 140, 173, .18) !important;
+  background: rgba(7, 20, 38, .90) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.12);
+}
+.command-shell > header button {
+  border-color: #29415F;
+  color: #DFE8F3;
+}
+.command-shell > header button:hover { background: #162F4D; }
+.command-shell nav a {
+  min-height: 42px;
+  color: #A9B9CD;
+  border-radius: 10px;
+  border-left-width: 2px;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.command-shell nav a:hover {
+  color: #F4F7FB !important;
+  background: rgba(255,255,255,.055) !important;
+  transform: translateX(1px);
+}
+.command-shell nav a[aria-current="page"] {
+  color: #FFFFFF !important;
+  border-left-color: #D7B653 !important;
+  background: linear-gradient(90deg, rgba(215,182,83,.16), rgba(27,56,88,.88)) !important;
+  box-shadow: inset 0 0 0 1px rgba(215,182,83,.12);
+}
+.command-shell nav a[aria-current="page"] > span:first-child { color: #E5C76B; }
+.command-shell aside { scrollbar-width: thin; scrollbar-color: #314c6d transparent; }
+.command-shell input,
+.command-shell select,
+.command-shell textarea {
+  color: #EAF0F8;
+  background-color: #0B1D33;
+  border-color: #2A4261;
+}
+.command-shell input::placeholder,
+.command-shell textarea::placeholder { color: #7186A0; opacity: 1; }
+.command-shell select option { background: #10243D; color: #EEF3FA; }
+.command-shell input:focus,
+.command-shell select:focus,
+.command-shell textarea:focus {
+  border-color: #C9A64A;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(201,166,74,.15);
+}
+.command-shell input[type="checkbox"],
+.command-shell input[type="radio"] { accent-color: #D7B653; }
+.command-shell table { color: #DCE6F2; }
+.command-shell thead { color: #9BAFC5; }
+.command-shell tbody tr { border-color: #253D5A; }
+.command-shell tbody tr:hover { background: rgba(255,255,255,.035); }
+.command-shell hr { border-color: #29415F; }
+.command-shell ::-webkit-scrollbar { width: 9px; height: 9px; }
+.command-shell ::-webkit-scrollbar-track { background: #09182A; }
+.command-shell ::-webkit-scrollbar-thumb { background: #29415F; border-radius: 999px; border: 2px solid #09182A; }
+
+/* Shared dark surfaces for legacy module markup: preserves behaviour while normalising every workspace. */
+.command-shell .bg-white { background-color: #10243D !important; }
+.command-shell .bg-slate-50,
+.command-shell .bg-\[\#F8FAFC\],
+.command-shell .bg-\[\#FAFBFD\],
+.command-shell .bg-\[\#fafbfe\],
+.command-shell .bg-\[\#FBFCFE\] { background-color: #0B1D33 !important; }
+.command-shell .bg-slate-100,
+.command-shell .bg-\[\#F1F5F9\],
+.command-shell .bg-\[\#EEF2F7\] { background-color: #1A3453 !important; }
+.command-shell .bg-\[\#FAFBFD\],
+.command-shell .bg-\[\#F8FAFC\] { background-color: #0D2038 !important; }
+
+.command-shell .text-slate-950,
+.command-shell .text-slate-900,
+.command-shell .text-slate-800,
+.command-shell .text-\[\#17243A\],
+.command-shell .text-\[\#101c35\],
+.command-shell .text-\[\#10213d\],
+.command-shell .text-\[\#10213D\],
+.command-shell .text-\[\#344256\] { color: #EEF3FA !important; }
+.command-shell .text-slate-700,
+.command-shell .text-slate-600,
+.command-shell .text-\[\#475569\],
+.command-shell .text-\[\#475569\] { color: #C3D0E0 !important; }
+.command-shell .text-slate-500,
+.command-shell .text-\[\#617086\] { color: #9DAFC4 !important; }
+.command-shell .text-slate-400,
+.command-shell .text-slate-300,
+.command-shell .text-\[\#8995A6\],
+.command-shell .text-\[\#9AA5B4\] { color: #8298B1 !important; }
+
+.command-shell .border-slate-100,
+.command-shell .border-slate-200,
+.command-shell .border-slate-300,
+.command-shell .border-\[\#E3E8EF\],
+.command-shell .border-\[\#D8E0EA\],
+.command-shell .border-\[\#EDF1F5\] { border-color: #29415F !important; }
+.command-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.command-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #29415F !important; }
+.command-shell .shadow-sm,
+.command-shell .shadow-md,
+.command-shell .shadow-lg,
+.command-shell .shadow-xl { box-shadow: 0 12px 28px rgba(0,0,0,.16) !important; }
+
+/* Status and feedback colours remain semantic, but use dark contrast-safe surfaces. */
+.command-shell .bg-\[\#ECFDF3\],
+.command-shell .bg-emerald-50 { background-color: rgba(35,143,102,.18) !important; }
+.command-shell .text-\[\#166534\],
+.command-shell .text-emerald-800,
+.command-shell .text-emerald-900 { color: #78DDB4 !important; }
+.command-shell .border-\[\#BBF7D0\],
+.command-shell .border-emerald-200 { border-color: rgba(91,202,151,.38) !important; }
+.command-shell .bg-\[\#EFF8FF\],
+.command-shell .bg-blue-50,
+.command-shell .bg-sky-50 { background-color: rgba(59,130,190,.18) !important; }
+.command-shell .text-\[\#075985\],
+.command-shell .text-blue-800,
+.command-shell .text-sky-800 { color: #8BCDF3 !important; }
+.command-shell .bg-\[\#FFFAEB\],
+.command-shell .bg-amber-50 { background-color: rgba(188,143,45,.18) !important; }
+.command-shell .text-\[\#92400E\],
+.command-shell .text-amber-800,
+.command-shell .text-amber-950 { color: #E7CC83 !important; }
+.command-shell .border-amber-200,
+.command-shell .border-\[\#FDE68A\] { border-color: rgba(215,182,83,.35) !important; }
+.command-shell .bg-\[\#FFF4ED\],
+.command-shell .bg-rose-50,
+.command-shell .bg-red-50 { background-color: rgba(180,70,70,.16) !important; }
+.command-shell .text-\[\#9A3412\],
+.command-shell .text-red-800,
+.command-shell .text-rose-800 { color: #FFAAAA !important; }
+.command-shell .bg-\[\#F5F0FF\],
+.command-shell .bg-violet-50 { background-color: rgba(121,95,180,.18) !important; }
+.command-shell .text-\[\#6B21A8\],
+.command-shell .text-violet-800 { color: #C2A9F1 !important; }
+.command-shell .bg-\[\#FEF2F2\] { background-color: rgba(180,70,70,.18) !important; }
+.command-shell .border-\[\#FECACA\],
+.command-shell .border-red-200,
+.command-shell .border-rose-200 { border-color: rgba(224,105,105,.35) !important; }
+.command-shell .text-\[\#B42318\],
+.command-shell .text-red-700 { color: #FFAAAA !important; }
+.command-shell .bg-\[\#F5F0FF\] { background-color: rgba(121,95,180,.18) !important; }
+.command-shell .bg-\[\#F1F5F9\] { background-color: #1A3453 !important; }
+.command-shell .text-\[\#475569\] { color: #C3D0E0 !important; }
+.command-shell .ring-\[\#BBF7D0\],
+.command-shell .ring-\[\#BAE6FD\],
+.command-shell .ring-\[\#FDE68A\],
+.command-shell .ring-\[\#FED7AA\],
+.command-shell .ring-\[\#DDD6FE\],
+.command-shell .ring-\[\#E2E8F0\] { --tw-ring-color: rgba(180,200,224,.35) !important; }
+
+/* Gold accents are reserved for command actions, active navigation and important labels. */
+.command-shell .text-\[\#8A6B1D\],
+.command-shell .text-\[\#a17c19\],
+.command-shell .text-\[\#b18a1b\] { color: #E4C66F !important; }
+.command-shell .bg-\[\#FBF7E9\] { background-color: rgba(185,145,43,.16) !important; }
+.command-shell .border-\[\#B8912B\],
+.command-shell .border-\[\#D7B653\] { border-color: rgba(215,182,83,.55) !important; }
+
+/* Workspace and dialogs: consistent elevation, focus and mobile ergonomics. */
+.command-shell section.rounded-xl,
+.command-shell section.rounded-2xl,
+.command-shell article.rounded-xl,
+.command-shell article.rounded-2xl { border-color: #29415F; }
+.command-shell [role="dialog"] { background: #10243D !important; border: 1px solid #365170; color: #EEF3FA; }
+.command-shell [role="dialog"] label { color: #C3D0E0; }
+.command-shell [role="dialog"] input,
+.command-shell [role="dialog"] select,
+.command-shell [role="dialog"] textarea { background: #091A2F; }
+.command-shell .bg-slate-950\/45,
+.command-shell .bg-slate-950\/50 { background-color: rgba(2,8,18,.76) !important; }
+.command-shell button:disabled { opacity: .48; }
+.command-shell a:focus-visible,
+.command-shell button:focus-visible { outline-color: #E2C56A; }
+
+.command-login {
+  min-height: 100vh;
+  color: #EEF3FA;
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(38,78,119,.28), transparent 32rem),
+    radial-gradient(ellipse at 94% 90%, rgba(185,145,43,.08), transparent 30rem),
+    #071426;
+}
+.command-login input,
+.command-login select { color: #F0F4FA; background: #0A1B30; border-color: #304966; }
+.command-login input::placeholder { color: #7F93AB; }
+.command-login .login-card { background: #10243D; border-color: #2C4564; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+.command-login .login-title { color: #F1F5FB; }
+.command-login .login-copy { color: #AFC0D4; }
+
+@media (max-width: 767px) {
+  .command-shell > header { position: sticky; }
+  .command-shell .unified-module-content { min-width: 0; }
+  .command-shell table { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
 
-button, a, input, select, textarea {
-  -webkit-tap-highlight-color: transparent;
-}
-
-:focus-visible {
-  outline: 2px solid var(--bsnpg-gold-600);
-  outline-offset: 2px;
-}
-
-::selection {
-  color: #FFFFFF;
-  background: var(--bsnpg-navy-800);
-}
-
-/* Temporary compatibility while legacy manager content is migrated into shared components. */
+/* Legacy route wrappers remain available during the gradual component migration. */
 .legacy-module-root { display: contents !important; }
 .unified-module-content > .legacy-module-root > aside { display: none !important; }
 .unified-module-content > .legacy-module-root > main { min-width: 0; width: 100%; flex: 1 1 auto; }
@@ -84,11 +288,37 @@ button, a, input, select, textarea {
   padding: 0 !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* Final token bridges for historical page-level utility classes. */
+.command-shell .text-\[\#17365f\],
+.command-shell .text-\[\#17365F\],
+.command-shell .text-\[\#075985\],
+.command-shell .text-blue-700,
+.command-shell .text-blue-900 { color: #9AD8F6 !important; }
+.command-shell .text-\[\#5f4900\],
+.command-shell .text-\[\#8a6800\],
+.command-shell .text-\[\#9b7714\],
+.command-shell .text-\[\#a17c19\],
+.command-shell .text-\[\#b48b1f\],
+.command-shell .text-\[\#8A6B1D\] { color: #E4C66F !important; }
+.command-shell .bg-\[\#eaf0f8\],
+.command-shell .bg-\[\#EEF2F7\] { background-color: #163752 !important; }
+.command-shell .border-\[\#a67c00\],
+.command-shell .border-\[\#c59a2c\] { border-color: rgba(215,182,83,.5) !important; }
+.command-shell .bg-\[\#f4c542\] { background-color: #D7B653 !important; }
+.command-shell .text-\[\#101c35\] { color: #EEF3FA !important; }
+
+.command-login .text-\[\#10213D\],
+.command-login .text-\[\#17243A\],
+.command-login .text-\[\#344256\] { color: #EEF3FA !important; }
+.command-login .text-\[\#617086\] { color: #AFC0D4 !important; }
+.command-login .text-\[\#8995A6\],
+.command-login .text-slate-400 { color: #8298B1 !important; }
+.command-login .border-\[\#E3E8EF\] { border-color: #304966 !important; }
+.command-login .bg-\[\#FBF7E9\] { background-color: #40371F !important; }
+.command-login .text-\[\#8A6B1D\] { color: #E9D08A !important; }
+.command-login .bg-amber-50 { background-color: rgba(188,143,45,.18) !important; }
+.command-login .border-amber-200 { border-color: rgba(215,182,83,.35) !important; }
+.command-login .text-amber-950,
+.command-login .text-amber-800 { color: #E7CC83 !important; }
+.command-login .text-red-700 { color: #FFAAAA !important; }
+.command-login .border-white\/10 { border-color: rgba(255,255,255,.12); }
