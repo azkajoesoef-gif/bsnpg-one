@@ -184,7 +184,7 @@ export function DemoWorkspace({ module, email }: { module: DemoModule; email: st
         throw new Error(payload.error || "Asisten tidak dapat memproses pertanyaan saat ini.");
       }
       const reply = payload.engine === "data"
-        ? "Mode Asisten Data (Qwen belum dikonfigurasi)\n\n" + payload.reply
+        ? "Mode Asisten Data (OpenRouter belum dikonfigurasi)\n\n" + payload.reply
         : payload.reply;
       setChatMessages((current) => [...current, { role: "assistant", text: reply }]);
     } catch (error) {
@@ -360,7 +360,7 @@ function AssistantView({
           </button>
         </form>
         <p className="mt-3 text-xs text-slate-500">
-          Provider generatif: Qwen Model Studio setelah QWEN_API_KEY dikonfigurasi di Railway. Sebelum itu, asisten tetap dapat memberi ringkasan data Supabase sesuai hak akses akun (RLS). Identitas personel tidak dikirim ke model. Jangan masukkan informasi rahasia ke dalam percakapan.
+          Provider generatif: OpenRouter Free Models Router setelah OPENROUTER_API_KEY dikonfigurasi di Railway. Sebelum itu, asisten tetap dapat memberi ringkasan data Supabase sesuai hak akses akun (RLS). Identitas personel tidak dikirim ke model. Jangan masukkan informasi rahasia ke dalam percakapan.
         </p>
       </div>
     </div>
