@@ -1,9 +1,35 @@
 # BSNPG ONE — Design System & Full Product Redesign
 
-**Status:** Proposed design blueprint  
+**Status:** Approved blueprint · phased implementation in progress  
 **Direction:** Hybrid Command Experience  
 **Brand:** Preserve official BSNPG DKI Jakarta emblem and navy–gold identity  
 **Density:** Balanced — operationally informative without visual crowding
+
+## Implementation status · 3 December 2026
+
+The first visual migration is available on the review branch `redesign/admin-workspaces-phase-1` and is not deployed to production.
+
+| Area | Current implementation |
+|---|---|
+| Shared application shell | Responsive desktop sidebar and mobile drawer; grouped navigation for Operasional, Manajemen, and Intelligence |
+| Login and access screen | New navy–gold split layout and shared form styling; authentication actions remain unchanged |
+| Personel | Shared page header, metrics, filters, status badges, desktop table, and mobile record cards |
+| Organisasi | Shared metrics and controls; responsive unit list; existing chart/setup and CRUD flows retained |
+| BSNPG Academy | Shared header, section tabs, metric cards, status badges, and program actions |
+| Kegiatan, Laporan, Dokumen | Integrated workspace already uses shared UI; demo workspace migrated to the same visual components |
+| Command Center and Portal Saksi | Existing WitnessWorkspace and common shell retained |
+| AI Assistant | Existing conversation/context layout retained to protect provider and answer-rendering behaviour |
+
+**Latest CI:** `npm ci`, `npm run lint`, and `npm run build` passed on the review branch.  
+**Review:** [PR #4 — Administration workspace redesign](https://github.com/azkajoesoef-gif/bsnpg-one/pull/4)  
+**Production:** No redesign changes have been deployed.
+
+### Remaining quality gates
+- Review the actual desktop, tablet, and mobile rendering in a browser.
+- Exercise create/edit/delete, filters, pagination, tabs, dialogs, and exports under both demo and integrated accounts.
+- Confirm the demo/production data boundary and account permissions remain unchanged.
+- Audit remaining compatibility CSS and the legacy dashboard component before removing any transitional code.
+- Only merge and deploy after visual and functional review.
 
 ## 1. Product design intent
 

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { demoDepartments, demoPersonnelRecords } from "@/lib/prototype-data";
+import { Button, EmptyState, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 type Department = {
   id: string;
@@ -297,239 +298,191 @@ export function PersonnelManager() {
     setReloadKey((key) => key + 1);
   }
 
+  const recordsUnavailable = !loading && personnel.length === 0 && Boolean(loadError);
+  const metricValue = (value: number) => loading ? "…" : recordsUnavailable ? "—" : value.toLocaleString("id-ID");
+  const activeCount = personnel.filter((record) => /^(aktif|active)$/i.test(record.status?.trim() ?? "")).length;
+  const assignedCount = personnel.filter((record) => Boolean(record.department_id)).length;
+
   return (
     <div className="space-y-5">
-      <div className="space-y-5">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="mb-2 text-sm text-slate-500">People &amp; Organization</p>
-              <h1 className="text-3xl font-bold tracking-tight">Personel Management</h1>
-              <p className="mt-2 text-sm text-slate-500">
-                Manage personnel records and organizational assignments.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">Personnel total</p>
-                <p className="text-xl font-bold text-[#101c35]">
-                            {loading ? "…" : personnel.length.toLocaleString("id-ID")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={openCreateForm}
-                className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#1b2d50]"
-              >
-                + Add Personnel
-              </button>
-            </div>
+      <PageHeader
+        eyebrow="MANAJEMEN · SUMBER DAYA"
+        title="Personel"
+        description="Direktori personel, penempatan unit kerja, dan status administrasi."
+        actions={<Button onClick={openCreateForm}>＋ Tambah personel</Button>}
+      />
+
+      {demoMode && (
+        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <strong>MODE UJI ·</strong> Data contoh ditampilkan. Tambah, edit, dan hapus hanya mengubah sesi browser ini, bukan Supabase.
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {loadError}
+        </div>
+      )}
+      {departmentError && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {departmentError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <MetricCard label="Total personel" value={metricValue(personnel.length)} detail="Catatan yang dapat diakses" tone="navy" />
+        <MetricCard label="Terhubung ke unit" value={metricValue(assignedCount)} detail="Memiliki penempatan unit kerja" tone="blue" />
+        <MetricCard label="Status aktif" value={metricValue(activeCount)} detail="Status aktif/active" tone="green" />
+        <MetricCard label="Hasil pencarian" value={metricValue(filteredPersonnel.length)} detail="Sesuai filter saat ini" tone="gold" />
+      </div>
+
+      <SectionCard className="p-3 sm:p-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_220px_190px]">
+          <label className="block">
+            <span className="sr-only">Cari personel</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              placeholder="Cari nama, email, atau jabatan…"
+              className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3.5 py-2.5 text-sm text-[#17243A] outline-none transition placeholder:text-[#8995A6] focus:border-[#B8912B] focus:ring-2 focus:ring-[#FBF7E9]"
+            />
+          </label>
+          <label className="block">
+            <span className="sr-only">Filter unit kerja</span>
+            <select
+              value={departmentFilter}
+              onChange={(event) => { setDepartmentFilter(event.target.value); setPage(1); }}
+              className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3 py-2.5 text-sm text-[#17243A] outline-none focus:border-[#B8912B]"
+            >
+              <option value="">Semua unit kerja</option>
+              {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="sr-only">Filter status</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
+              className="w-full rounded-[10px] border border-[#E3E8EF] bg-white px-3 py-2.5 text-sm text-[#17243A] outline-none focus:border-[#B8912B]"
+            >
+              <option value="">Semua status</option>
+              {statuses.map((status) => <option key={status} value={status ?? ""}>{status}</option>)}
+            </select>
+          </label>
+        </div>
+        {(search || departmentFilter || statusFilter) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E8EF] pt-3">
+            <p className="text-xs text-[#617086]">{filteredPersonnel.length.toLocaleString("id-ID")} hasil ditemukan</p>
+            <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setDepartmentFilter(""); setStatusFilter(""); setPage(1); }}>
+              Reset filter
+            </Button>
           </div>
+        )}
+      </SectionCard>
 
-          {demoMode && (
-            <div role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              <span className="font-semibold">MODE DEMO.</span> Data personel contoh ditampilkan karena database belum dapat dibaca. Tambah/edit/hapus hanya mengubah sesi browser ini, bukan Supabase.
-            </div>
-          )}
-          {notice && (
-            <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              {notice}
-            </div>
-          )}
-          {loadError && (
-            <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              {loadError}
-            </div>
-          )}
-          {departmentError && (
-            <div role="alert" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              {departmentError}
-            </div>
-          )}
-
-          <section className="mb-5 border-y border-slate-200 bg-white px-4 py-4 md:px-5">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(220px,1fr)_220px_180px]">
-              <label className="relative block">
-                <span className="sr-only">Search personnel</span>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search name, email or position"
-                  className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#a67c00] focus:ring-2 focus:ring-[#f4c542]/25"
-                />
-              </label>
-              <label>
-                <span className="sr-only">Filter by department</span>
-                <select
-                  value={departmentFilter}
-                  onChange={(event) => {
-                    setDepartmentFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#a67c00]"
-                >
-                  <option value="">All departments</option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Filter by status</span>
-                <select
-                  value={statusFilter}
-                  onChange={(event) => {
-                    setStatusFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#a67c00]"
-                >
-                  <option value="">All statuses</option>
-                  {statuses.map((status) => (
-                    <option key={status} value={status ?? ""}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </section>
-
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            {loading ? (
-              <div className="px-6 py-16 text-center text-sm text-slate-500">
-                Loading personnel…
-              </div>
-            ) : loadError && personnel.length === 0 ? (
-              <div className="px-6 py-16 text-center text-sm text-slate-600">
-                Personnel records are unavailable. Resolve the access issue and reload the page.
-              </div>
-            ) : filteredPersonnel.length === 0 ? (
-              <div className="px-6 py-16 text-center">
-                <h2 className="font-semibold text-slate-800">
-                  {personnel.length === 0 ? "No personnel records yet" : "No matching personnel"}
-                </h2>
-                <p className="mt-2 text-sm text-slate-500">
-                  {personnel.length === 0
-                    ? "Add a personnel record to get started."
-                    : "Try changing your search or filters."}
-                </p>
-                {personnel.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={openCreateForm}
-                    className="mt-5 rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50]"
-                  >
-                    + Add Personnel
-                  </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[980px] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="px-5 py-3 font-semibold">Full name</th>
-                        <th className="px-5 py-3 font-semibold">Position</th>
-                        <th className="px-5 py-3 font-semibold">Department</th>
-                        <th className="px-5 py-3 font-semibold">Email</th>
-                        <th className="px-5 py-3 font-semibold">Phone</th>
-                        <th className="px-5 py-3 font-semibold">Status</th>
-                        <th className="px-5 py-3 font-semibold">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {pageRecords.map((record) => (
-                        <tr key={record.id} className="align-middle hover:bg-slate-50/70">
-                          <td className="px-5 py-4 font-medium text-slate-800">
-                            {record.full_name}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {displayValue(record.position)}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {record.department_name ?? "—"}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {displayValue(record.email)}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {displayValue(record.phone)}
-                          </td>
-                          <td className="px-5 py-4">
-                            <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700">
-                              {displayValue(record.status)}
-                            </span>
-                          </td>
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-3 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => setViewing(record)}
-                                className="text-sm font-medium text-[#42536f] hover:text-[#101c35]"
-                              >
-                                Details
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditForm(record)}
-                                className="text-sm font-medium text-[#8a6800] hover:text-[#5f4900]"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void deletePersonnel(record)}
-                                className="text-sm font-medium text-red-700 hover:text-red-900"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-                  <p>
-                    Showing {(currentPage - 1) * pageSize + 1}–
-                    {Math.min(currentPage * pageSize, filteredPersonnel.length)} of {filteredPersonnel.length}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={currentPage === 1}
-                      onClick={() => setPage((value) => Math.max(1, value - 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <span className="min-w-16 text-center">
-                      {currentPage} / {pageCount}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPage === pageCount}
-                      onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </section>
+      <SectionCard>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E8EF] px-4 py-3.5 sm:px-5">
+          <div>
+            <h2 className="text-sm font-semibold text-[#17243A]">Direktori personel</h2>
+            <p className="mt-0.5 text-xs text-[#8995A6]">Detail dan tindakan mengikuti hak akses akun.</p>
+          </div>
+          <span className="text-xs tabular-nums text-[#617086]">{loading ? "Memuat…" : recordsUnavailable ? "Data tidak tersedia" : `${filteredPersonnel.length.toLocaleString("id-ID")} catatan`}</span>
         </div>
 
+        {loading ? (
+          <div className="px-6 py-16 text-center text-sm text-[#617086]">Memuat data personel…</div>
+        ) : recordsUnavailable ? (
+          <div className="p-4 sm:p-6">
+            <EmptyState title="Data personel belum dapat dimuat" description="Periksa koneksi dan izin akses akun, lalu muat ulang halaman." />
+          </div>
+        ) : filteredPersonnel.length === 0 ? (
+          <div className="p-4 sm:p-6">
+            <EmptyState
+              title={personnel.length === 0 ? "Belum ada catatan personel" : "Personel tidak ditemukan"}
+              description={personnel.length === 0 ? "Tambahkan catatan personel untuk mulai membangun direktori." : "Ubah kata kunci atau filter untuk melihat hasil lainnya."}
+              action={personnel.length === 0 ? <Button size="sm" onClick={openCreateForm}>＋ Tambah personel</Button> : undefined}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead className="bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-[.12em] text-[#617086]">
+                  <tr>
+                    <th className="px-5 py-3">Personel</th>
+                    <th className="px-4 py-3">Jabatan</th>
+                    <th className="px-4 py-3">Unit kerja</th>
+                    <th className="px-4 py-3">Kontak</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E3E8EF]">
+                  {pageRecords.map((record) => (
+                    <tr key={record.id} className="align-middle transition-colors hover:bg-[#F8FAFC]">
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-[#17243A]">{record.full_name}</p>
+                        <p className="mt-0.5 text-[11px] text-[#8995A6]">{record.id}</p>
+                      </td>
+                      <td className="px-4 py-3.5 text-[#475569]">{displayValue(record.position)}</td>
+                      <td className="px-4 py-3.5 text-[#475569]">{record.department_name ?? "—"}</td>
+                      <td className="px-4 py-3.5">
+                        <p className="text-[#475569]">{displayValue(record.email)}</p>
+                        {record.phone && <p className="mt-0.5 text-[11px] text-[#8995A6]">{record.phone}</p>}
+                      </td>
+                      <td className="px-4 py-3.5"><StatusBadge status={record.status?.trim() || "Belum ditentukan"} /></td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => setViewing(record)}>Detail</Button>
+                          <Button variant="ghost" size="sm" onClick={() => openEditForm(record)}>Edit</Button>
+                          <Button variant="danger" size="sm" onClick={() => void deletePersonnel(record)}>Hapus</Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid gap-3 p-3 md:hidden">
+              {pageRecords.map((record) => (
+                <article key={record.id} className="rounded-xl border border-[#E3E8EF] bg-white p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-[#17243A]">{record.full_name}</p>
+                      <p className="mt-0.5 text-[11px] text-[#8995A6]">{displayValue(record.position)}</p>
+                    </div>
+                    <StatusBadge status={record.status?.trim() || "Belum ditentukan"} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[#E3E8EF] pt-3 text-xs">
+                    <div><dt className="text-[#8995A6]">Unit kerja</dt><dd className="mt-1 font-medium text-[#475569]">{record.department_name ?? "—"}</dd></div>
+                    <div><dt className="text-[#8995A6]">Kontak</dt><dd className="mt-1 break-all font-medium text-[#475569]">{record.email || record.phone || "—"}</dd></div>
+                  </dl>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-[#E3E8EF] pt-3">
+                    <Button variant="secondary" size="sm" onClick={() => setViewing(record)}>Detail</Button>
+                    <Button variant="secondary" size="sm" onClick={() => openEditForm(record)}>Edit</Button>
+                    <Button variant="danger" size="sm" onClick={() => void deletePersonnel(record)}>Hapus</Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-3 border-t border-[#E3E8EF] px-4 py-3.5 text-xs text-[#617086] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <p>Menampilkan {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredPersonnel.length)} dari {filteredPersonnel.length.toLocaleString("id-ID")} personel</p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Sebelumnya</Button>
+                <span className="min-w-14 text-center tabular-nums">{currentPage} / {pageCount}</span>
+                <Button variant="secondary" size="sm" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Berikutnya</Button>
+              </div>
+            </div>
+          </>
+        )}
+      </SectionCard>
       {showForm && (
         <PersonnelForm
           key={editing?.id ?? "new"}

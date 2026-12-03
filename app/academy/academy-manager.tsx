@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { demoTrainings } from "@/lib/prototype-data";
+import { Button, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 import {
   classifySchemaError,
   type ApiColumn,
@@ -1116,205 +1117,185 @@ export function AcademyManager() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Dashboard" },
-    { id: "programs", label: "Programs" },
-    { id: "participants", label: "Participants" },
-    { id: "materials", label: "Learning Materials" },
-    { id: "evaluations", label: "Evaluations" },
-    { id: "certificates", label: "Certificates" },
-    { id: "analytics", label: "Analytics" },
+    { id: "overview", label: "Ringkasan" },
+    { id: "programs", label: "Program" },
+    { id: "participants", label: "Peserta" },
+    { id: "materials", label: "Materi" },
+    { id: "evaluations", label: "Evaluasi" },
+    { id: "certificates", label: "Sertifikat" },
+    { id: "analytics", label: "Analitik" },
   ];
 
   return (
     <div className="space-y-5">
-      <div className="space-y-5">
-          <div className="mb-7">
-            <p className="mb-2 text-sm text-slate-500">Learning &amp; Development</p>
-            <h1 className="text-3xl font-bold tracking-tight">BSNPG Academy</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Manage training programs, participation, learning records and completion.
-            </p>
-          </div>
+      <PageHeader
+        eyebrow="PENGEMBANGAN KAPASITAS"
+        title="BSNPG Academy"
+        description="Kelola program pelatihan, peserta, materi pembelajaran, evaluasi, dan sertifikat."
+      />
 
-          <div className="mb-6 overflow-x-auto border-b border-slate-200">
-            <div className="flex min-w-max gap-1" role="tablist" aria-label="Academy sections">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`border-b-2 px-4 py-3 text-sm font-medium transition ${
-                    activeTab === tab.id
-                      ? "border-[#f4c542] text-[#101c35]"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {notice && (
-            <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              {notice}
-            </div>
-          )}
-          {schemaError && (
-            <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              {schemaError}
-            </div>
-          )}
-          {schemaWarnings.map((warning) => (
-            <div key={warning} className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              {warning}
-            </div>
+      <SectionCard className="p-1.5">
+        <div className="flex min-w-0 gap-1 overflow-x-auto" role="tablist" aria-label="Modul BSNPG Academy">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={[
+                "shrink-0 rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm",
+                activeTab === tab.id ? "bg-[#10213D] text-white shadow-sm" : "text-[#617086] hover:bg-[#F1F5F9] hover:text-[#17243A]",
+              ].join(" ")}
+            >
+              {tab.label}
+            </button>
           ))}
-
-          {activeTab === "overview" && (
-            <AcademyOverview
-              loading={loading}
-              programAvailable={Boolean(programTable) && !programError}
-              dateReady={today !== null}
-              programTotal={programTotal}
-              enrollmentCount={enrollmentCount}
-              completedParticipants={completedParticipants}
-              upcomingCount={upcomingCount}
-              statusField={statusField}
-              statusCounts={programsByStatus}
-              recentActivityTable={activityTable}
-              recentActivityRows={activityRows}
-              recentActivityError={activityError}
-              programError={programError}
-              enrollmentError={enrollmentError}
-            />
-          )}
-
-          {activeTab === "programs" && (
-            <ProgramsPanel
-              loading={loading}
-              table={programTable}
-              fields={programFields}
-              titleField={titleField}
-              categoryField={categoryField}
-              statusField={statusField}
-              programs={programs}
-              visiblePrograms={visiblePrograms}
-              page={currentProgramPage}
-              pageCount={programPageCount}
-              error={programError || schemaError}
-              canWrite={canWritePrograms}
-              unmappedRequired={unmappedRequiredColumns}
-              search={programSearch}
-              statusFilter={programStatusFilter}
-              categoryFilter={programCategoryFilter}
-              statuses={statuses}
-              categories={categories}
-              view={programView}
-              onSearch={(value) => {
-                setProgramSearch(value);
-                setProgramPage(1);
-              }}
-              onStatusFilter={(value) => {
-                setProgramStatusFilter(value);
-                setProgramPage(1);
-              }}
-              onCategoryFilter={(value) => {
-                setProgramCategoryFilter(value);
-                setProgramPage(1);
-              }}
-              onView={setProgramView}
-              onPage={setProgramPage}
-              onAdd={() => {
-                setEditingProgram(null);
-                setShowProgramForm(true);
-              }}
-              onEdit={(program) => {
-                setEditingProgram(program);
-                setShowProgramForm(true);
-              }}
-              onDetails={setViewingProgram}
-              onDelete={(program) => void deleteProgram(program)}
-            />
-          )}
-
-          {activeTab === "participants" && (
-            <ParticipantsPanel
-              link={enrollmentLink}
-              rows={enrollments}
-              members={members}
-              programs={programs}
-              programTable={programTable}
-              selectedProgramId={activeProgramId}
-              onProgram={setSelectedProgramId}
-              error={enrollmentError}
-              onChange={() => setReloadKey((key) => key + 1)}
-              onNotice={setNotice}
-            />
-          )}
-
-          {activeTab === "materials" && (
-            <MaterialsPanel
-              buckets={buckets}
-              programs={programs}
-              programTable={programTable}
-              selectedProgramId={activeProgramId}
-              onProgram={setSelectedProgramId}
-              storageError={storageError}
-            />
-          )}
-
-          {activeTab === "evaluations" && (
-            <LinkedRecordsPanel
-              title="Training evaluations"
-              description="Record assessment scores and evaluation notes against an enrolled participant."
-              kind="evaluation"
-              link={evaluationLink}
-              rows={evaluationRows}
-              loadError={evaluationError}
-              programs={programs}
-              programTable={programTable}
-              members={members}
-              selectedProgramId={activeProgramId}
-              onProgram={setSelectedProgramId}
-              onChange={() => setReloadKey((key) => key + 1)}
-              onNotice={setNotice}
-            />
-          )}
-
-          {activeTab === "certificates" && (
-            <LinkedRecordsPanel
-              title="Certificate records"
-              description="Record certificate issuance only after an authorized person explicitly confirms it. No certificates are generated automatically."
-              kind="certificate"
-              link={certificateLink}
-              rows={certificateRows}
-              loadError={certificateError}
-              programs={programs}
-              programTable={programTable}
-              members={members}
-              selectedProgramId={activeProgramId}
-              onProgram={setSelectedProgramId}
-              onChange={() => setReloadKey((key) => key + 1)}
-              onNotice={setNotice}
-            />
-          )}
-
-          {activeTab === "analytics" && (
-            <AnalyticsPanel
-              programs={programs}
-              programTotal={programTotal}
-              enrollmentCount={enrollmentCount}
-              completedParticipants={completedParticipants}
-              statusCounts={programsByStatus}
-              statusAvailable={Boolean(statusField)}
-              programError={programError}
-              enrollmentError={enrollmentError}
-            />
-          )}
         </div>
+      </SectionCard>
+
+      {notice && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
+      {schemaError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {schemaError}
+        </div>
+      )}
+      {schemaWarnings.map((warning) => (
+        <div key={warning} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          {warning}
+        </div>
+      ))}
+
+      {activeTab === "overview" && (
+        <AcademyOverview
+          loading={loading}
+          programAvailable={Boolean(programTable) && !programError}
+          dateReady={today !== null}
+          programTotal={programTotal}
+          enrollmentCount={enrollmentCount}
+          completedParticipants={completedParticipants}
+          upcomingCount={upcomingCount}
+          statusField={statusField}
+          statusCounts={programsByStatus}
+          recentActivityTable={activityTable}
+          recentActivityRows={activityRows}
+          recentActivityError={activityError}
+          programError={programError}
+          enrollmentError={enrollmentError}
+        />
+      )}
+
+      {activeTab === "programs" && (
+        <ProgramsPanel
+          loading={loading}
+          table={programTable}
+          fields={programFields}
+          titleField={titleField}
+          categoryField={categoryField}
+          statusField={statusField}
+          programs={programs}
+          visiblePrograms={visiblePrograms}
+          page={currentProgramPage}
+          pageCount={programPageCount}
+          error={programError || schemaError}
+          canWrite={canWritePrograms}
+          unmappedRequired={unmappedRequiredColumns}
+          search={programSearch}
+          statusFilter={programStatusFilter}
+          categoryFilter={programCategoryFilter}
+          statuses={statuses}
+          categories={categories}
+          view={programView}
+          onSearch={(value) => { setProgramSearch(value); setProgramPage(1); }}
+          onStatusFilter={(value) => { setProgramStatusFilter(value); setProgramPage(1); }}
+          onCategoryFilter={(value) => { setProgramCategoryFilter(value); setProgramPage(1); }}
+          onView={setProgramView}
+          onPage={setProgramPage}
+          onAdd={() => { setEditingProgram(null); setShowProgramForm(true); }}
+          onEdit={(program) => { setEditingProgram(program); setShowProgramForm(true); }}
+          onDetails={setViewingProgram}
+          onDelete={(program) => void deleteProgram(program)}
+        />
+      )}
+
+      {activeTab === "participants" && (
+        <ParticipantsPanel
+          link={enrollmentLink}
+          rows={enrollments}
+          members={members}
+          programs={programs}
+          programTable={programTable}
+          selectedProgramId={activeProgramId}
+          onProgram={setSelectedProgramId}
+          error={enrollmentError}
+          onChange={() => setReloadKey((key) => key + 1)}
+          onNotice={setNotice}
+        />
+      )}
+
+      {activeTab === "materials" && (
+        <MaterialsPanel
+          buckets={buckets}
+          programs={programs}
+          programTable={programTable}
+          selectedProgramId={activeProgramId}
+          onProgram={setSelectedProgramId}
+          storageError={storageError}
+        />
+      )}
+
+      {activeTab === "evaluations" && (
+        <LinkedRecordsPanel
+          title="Evaluasi pelatihan"
+          description="Catat nilai asesmen dan catatan evaluasi untuk peserta pelatihan."
+          kind="evaluation"
+          link={evaluationLink}
+          rows={evaluationRows}
+          loadError={evaluationError}
+          programs={programs}
+          programTable={programTable}
+          members={members}
+          selectedProgramId={activeProgramId}
+          onProgram={setSelectedProgramId}
+          onChange={() => setReloadKey((key) => key + 1)}
+          onNotice={setNotice}
+        />
+      )}
+
+      {activeTab === "certificates" && (
+        <LinkedRecordsPanel
+          title="Data sertifikat"
+          description="Catat penerbitan sertifikat setelah dikonfirmasi secara eksplisit oleh petugas berwenang. Sertifikat tidak dibuat otomatis."
+          kind="certificate"
+          link={certificateLink}
+          rows={certificateRows}
+          loadError={certificateError}
+          programs={programs}
+          programTable={programTable}
+          members={members}
+          selectedProgramId={activeProgramId}
+          onProgram={setSelectedProgramId}
+          onChange={() => setReloadKey((key) => key + 1)}
+          onNotice={setNotice}
+        />
+      )}
+
+      {activeTab === "analytics" && (
+        <AnalyticsPanel
+          programs={programs}
+          programTotal={programTotal}
+          enrollmentCount={enrollmentCount}
+          completedParticipants={completedParticipants}
+          statusCounts={programsByStatus}
+          statusAvailable={Boolean(statusField)}
+          programError={programError}
+          enrollmentError={enrollmentError}
+        />
+      )}
 
       {showProgramForm && programTable && (
         <ProgramForm
@@ -1354,13 +1335,7 @@ function Metric({
   value: string | number;
   detail?: string;
 }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-3 text-3xl font-bold text-[#101c35]">{value}</p>
-      {detail && <p className="mt-2 text-xs text-slate-400">{detail}</p>}
-    </div>
-  );
+  return <MetricCard label={label} value={value} detail={detail} tone="navy" />;
 }
 
 function AcademyOverview({
@@ -1567,21 +1542,14 @@ function ProgramsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-xl font-bold text-[#101c35]">Training programs</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {table ? `${programs.length.toLocaleString("id-ID")} loaded program records.` : "Training schema unavailable."}
+          <h2 className="text-lg font-bold text-[#17243A]">Program pelatihan</h2>
+          <p className="mt-1 text-xs text-[#617086]">
+            {table ? `${programs.length.toLocaleString("id-ID")} catatan program dimuat.` : "Skema program pelatihan belum tersedia."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!canWrite}
-          className="rounded-xl bg-[#101c35] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          + Create program
-        </button>
+        <Button onClick={onAdd} disabled={!canWrite}>＋ Buat program</Button>
       </div>
 
       {error && (
@@ -1672,12 +1640,12 @@ function ProgramsPanel({
                     {categoryField && <td className="px-5 py-4 text-slate-600">{valueAsText(program[categoryField.column.name])}</td>}
                     {fields.find((field) => field.key === "startDate") && <td className="px-5 py-4 text-slate-600">{formatDate(program[fields.find((field) => field.key === "startDate")!.column.name])}</td>}
                     {fields.find((field) => field.key === "endDate") && <td className="px-5 py-4 text-slate-600">{formatDate(program[fields.find((field) => field.key === "endDate")!.column.name])}</td>}
-                    {statusField && <td className="px-5 py-4"><span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700">{valueAsText(program[statusField.column.name])}</span></td>}
+                    {statusField && <td className="px-5 py-4"><StatusBadge status={valueAsText(program[statusField.column.name])} /></td>}
                     <td className="px-5 py-4">
                       <div className="flex gap-3 whitespace-nowrap">
-                        <button type="button" onClick={() => onDetails(program)} className="font-medium text-[#42536f] hover:text-[#101c35]">View</button>
-                        <button type="button" disabled={!canWrite} onClick={() => onEdit(program)} className="font-medium text-[#8a6800] disabled:opacity-40">Edit</button>
-                        <button type="button" disabled={!table?.primaryKey} onClick={() => onDelete(program)} className="font-medium text-red-700 disabled:opacity-40">Delete</button>
+                        <Button size="sm" variant="ghost" onClick={() => onDetails(program)}>Detail</Button>
+                        <Button size="sm" variant="ghost" disabled={!canWrite} onClick={() => onEdit(program)}>Edit</Button>
+                        <Button size="sm" variant="danger" disabled={!table?.primaryKey} onClick={() => onDelete(program)}>Hapus</Button>
                       </div>
                     </td>
                   </tr>
@@ -1694,7 +1662,7 @@ function ProgramsPanel({
               <article key={String((pk && program[pk]) ?? index)} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-bold text-[#101c35]">{titleColumn ? valueAsText(program[titleColumn]) : "Training program"}</h3>
-                  {statusField && <span className="shrink-0 rounded-full bg-[#f4c542]/20 px-2.5 py-1 text-xs text-[#101c35]">{valueAsText(program[statusField.column.name])}</span>}
+                  {statusField && <StatusBadge status={valueAsText(program[statusField.column.name])} />}
                 </div>
                 {categoryField && <p className="mt-2 text-xs font-medium uppercase tracking-wide text-[#8a6800]">{valueAsText(program[categoryField.column.name])}</p>}
                 {fields.find((field) => field.key === "description") && <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{valueAsText(program[fields.find((field) => field.key === "description")!.column.name])}</p>}
@@ -1702,9 +1670,9 @@ function ProgramsPanel({
                   {fields.filter((field) => field.key === "startDate" || field.key === "location").map((field) => <span key={field.key}>{field.label}: {field.key === "startDate" ? formatDate(program[field.column.name]) : valueAsText(program[field.column.name])}</span>)}
                 </div>
                 <div className="mt-5 flex gap-3 border-t border-slate-100 pt-4 text-sm">
-                  <button type="button" onClick={() => onDetails(program)} className="font-medium text-[#42536f]">Details</button>
-                  <button type="button" disabled={!canWrite} onClick={() => onEdit(program)} className="font-medium text-[#8a6800] disabled:opacity-40">Edit</button>
-                  <button type="button" disabled={!table?.primaryKey} onClick={() => onDelete(program)} className="font-medium text-red-700 disabled:opacity-40">Delete</button>
+                  <Button size="sm" variant="ghost" onClick={() => onDetails(program)}>Detail</Button>
+                  <Button size="sm" variant="ghost" disabled={!canWrite} onClick={() => onEdit(program)}>Edit</Button>
+                  <Button size="sm" variant="danger" disabled={!table?.primaryKey} onClick={() => onDelete(program)}>Hapus</Button>
                 </div>
               </article>
             ))}
@@ -1731,9 +1699,9 @@ function ProgramPagination({
     <div className="flex flex-col justify-between gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center">
       <span>{total} program records</span>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={page === 1} onClick={() => onPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous</button>
+        <Button size="sm" variant="secondary" disabled={page === 1} onClick={() => onPage((current) => Math.max(1, current - 1))}>Sebelumnya</Button>
         <span className="min-w-16 text-center">{page} / {pageCount}</span>
-        <button type="button" disabled={page === pageCount} onClick={() => onPage((current) => Math.min(pageCount, current + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next</button>
+        <Button size="sm" variant="secondary" disabled={page === pageCount} onClick={() => onPage((current) => Math.min(pageCount, current + 1))}>Berikutnya</Button>
       </div>
     </div>
   );
@@ -1871,7 +1839,7 @@ function ProgramForm({
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
             <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-            <button type="submit" disabled={saving || !canSave} className="rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:opacity-50">{saving ? "Saving…" : record ? "Save changes" : "Create program"}</button>
+            <button type="submit" disabled={saving || !canSave} className="rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1b2d50] disabled:opacity-50">{saving ? "Menyimpan…" : record ? "Simpan perubahan" : "Buat program"}</button>
           </div>
         </form>
       </section>
