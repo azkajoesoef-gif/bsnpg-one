@@ -70,8 +70,8 @@ export function UnifiedModuleFrame({
           "flex w-full items-center rounded-xl border-l-2 text-sm font-semibold transition " +
           (sidebarCollapsed && !mobile ? "justify-center px-2 py-3" : "gap-3 px-3 py-3") +
           (active
-            ? " bg-[#10213d] text-white shadow-sm"
-            : " text-slate-600 hover:bg-white hover:text-[#10213d]")
+            ? " border-[#D7B653] bg-[#10213d] text-white shadow-sm"
+            : " border-transparent text-slate-600 hover:bg-white hover:text-[#10213d]")
         }
       >
         <span className="w-6 shrink-0 text-center text-base" aria-hidden="true">{item.icon}</span>
@@ -103,14 +103,14 @@ export function UnifiedModuleFrame({
               <span className="hidden text-[10px] font-medium tracking-wide text-slate-400 sm:block">SISTEM OPERASI SAKSI · DKI JAKARTA</span>
             </span>
           </Link>
-          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[9px] font-extrabold tracking-[.16em] text-amber-800 sm:flex">
+          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-[#E3E8EF] bg-[#F8FAFC] px-3 py-1.5 text-[9px] font-extrabold tracking-[.14em] text-[#617086] sm:flex">
             <span className={"h-1.5 w-1.5 rounded-full " + (isAssistant ? "bg-indigo-500" : "bg-emerald-500")} />
             {demoMode ? "MODE UJI" : isAssistant ? "AI ASSISTANT" : "MODE TERINTEGRASI"}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden max-w-[180px] truncate text-xs text-slate-500 lg:block">{email || "Akun BSNPG"}</span>
             <form action={signOut}>
-              <button type="submit" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Keluar</button>
+              <button type="submit" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition hover:bg-[#F8FAFC]">Keluar</button>
             </form>
           </div>
         </div>
