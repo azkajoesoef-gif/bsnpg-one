@@ -180,7 +180,7 @@ export function AIAssistant() {
                     ? (engine.provider === "groq"
                     ? "Groq GPT-OSS aktif"
                     : engine.provider === "gemini"
-                      ? "Gemini 3.6 Flash" + (engine.fallbackUsed ? " · Cadangan" : "")
+                      ? "Gemini 3.8 Flash" + (engine.fallbackUsed ? " · Cadangan" : "")
                       : "OpenRouter aktif")
                     : "Asisten Data aktif")
                 : "Memeriksa koneksi..."}
