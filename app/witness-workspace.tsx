@@ -6,6 +6,7 @@ import { demoWitnesses, demoFieldReports, demoSeedVersion, type DemoWitness, typ
 import { reportCategories, priorityStyles } from "@/lib/master-data";
 import { Button, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 import { JakartaOperationalMap } from "@/app/jakarta-operational-map";
+import { InputField, InputFlowModal, InputReview, InputSelect, InputTextarea, type InputFlowStep } from "@/app/input-flow";
 
 type ViewMode = "pengelola" | "saksi";
 type WitnessStatus = "Perlu verifikasi" | "Terverifikasi" | "Ditugaskan" | "Belum check-in" | "Aktif di TPS" | "Selesai";
@@ -48,7 +49,14 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   const [checklist, setChecklist] = useState([false, false, false]);
   const [reportCategory, setReportCategory] = useState("Kendala kehadiran");
   const [reportPriority, setReportPriority] = useState<Priority>("Sedang");
+  const [reportDescription, setReportDescription] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
+  const [witnessName, setWitnessName] = useState("");
+  const [witnessPhone, setWitnessPhone] = useState("");
+  const [witnessCity, setWitnessCity] = useState(cities[0]);
+  const [witnessDistrict, setWitnessDistrict] = useState("");
+  const [witnessVillage, setWitnessVillage] = useState("");
+  const [witnessTps, setWitnessTps] = useState("");
 
   useEffect(() => {
     const restoreDemo = () => {
@@ -105,22 +113,30 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   }
   function createWitness(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim();
-    const phone = String(data.get("phone") || "").trim();
-    const city = String(data.get("city") || "");
-    const district = String(data.get("district") || "").trim();
-    const village = String(data.get("village") || "").trim();
-    const tps = String(data.get("tps") || "").trim();
-    if (!name || !district || !village || !tps) {
-      setError("Lengkapi nama dan wilayah penugasan yang diperlukan.");
+    const name = witnessName.trim();
+    const district = witnessDistrict.trim();
+    const village = witnessVillage.trim();
+    if (!name || !district || !village) {
+      setError("Lengkapi nama dan wilayah administrasi sebelum melanjutkan.");
       return;
     }
-    const item: Witness = { id: id(), name, phone: phone ? phone.replace(/\d(?=\d{3})/g, "•") : "Belum diisi", city, district, village, tps: tps.toUpperCase(), status: "Perlu verifikasi", checkinAt: null, coordinator: "Koordinator Demo Baru" };
+    const item: Witness = {
+      id: id(),
+      name,
+      phone: witnessPhone.trim() || "Belum diisi",
+      city: witnessCity,
+      district,
+      village,
+      tps: witnessTps.trim() ? witnessTps.trim().toUpperCase() : null,
+      status: "Perlu verifikasi",
+      checkinAt: null,
+      coordinator: "Belum ditetapkan",
+    };
     setWitnesses((current) => [item, ...current]);
     setSelectedWitnessId(item.id);
     setShowWitnessForm(false);
-    setNotice("Pendaftaran saksi demo ditambahkan. Data hanya tersimpan pada browser ini.");
+    setWitnessName(""); setWitnessPhone(""); setWitnessDistrict(""); setWitnessVillage(""); setWitnessTps("");
+    setNotice("Pendaftar simulasi berhasil ditambahkan. Penugasan dan TPS dapat dilengkapi pada tahap berikutnya.");
     setError("");
   }
   function handleWitnessStatus(witness: Witness, status: WitnessStatus) {
@@ -136,8 +152,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedWitness) return;
-    const data = new FormData(event.currentTarget);
-    const description = String(data.get("description") || "").trim();
+    const description = reportDescription.trim();
     if (description.length < 8) {
       setError("Tulis keterangan minimal 8 karakter agar laporan dapat dipahami.");
       return;
@@ -154,10 +169,9 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     };
     setReports((current) => [item, ...current]);
     setShowReportForm(false);
-    setAttachmentName("");
-    setNotice("Laporan demo berhasil dibuat. Data dan nama lampiran tersimpan di browser ini, belum dikirim ke server.");
+    setAttachmentName(""); setReportDescription("");
+    setNotice("Laporan simulasi berhasil dibuat dan tersimpan pada browser ini; belum dikirim ke server.");
     setError("");
-    event.currentTarget.reset();
   }
   function downloadDemoReport() {
     const rows = [
