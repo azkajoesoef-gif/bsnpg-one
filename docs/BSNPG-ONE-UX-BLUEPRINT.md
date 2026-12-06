@@ -263,3 +263,27 @@ Current flows:
 The prototype uses synthetic records and local browser storage only. Personel, units, Academy programs, activities, reports, and document metadata persist between module visits in the same browser. Witness and field-report records continue to use their existing versioned local demo store. This is not a shared multi-user database and is not an operational record system.
 
 The prototype phase intentionally makes no Supabase schema, RLS, authentication, Storage, provider, or operational API changes. See `docs/BSNPG-ONE-INPUT-WORKFLOWS.md` for the field-by-field workflow, required fields, status defaults, and the boundary between prototype behavior and later integration.
+
+
+## 11. Pusat Input Data — urutan pengisian
+
+The application provides a dedicated **Pusat Input Data** route at `/input-data` as the starting point for data-entry work. It is a workflow guide and navigation hub; it does not write records itself.
+
+Recommended order:
+1. **Organisasi** — define bureaus, sections, and support units first.
+2. **Personel** — register identity and assign the person to an existing unit and region.
+3. **BSNPG Academy** — optionally define training programs, schedules, and capacity.
+4. **Pendaftaran saksi** — capture identity and administrative area. The initial status is *Perlu verifikasi*; TPS assignment is a later action after verification.
+5. **Kegiatan** — register the activity identity, category, schedule, location, and purpose.
+6. **Laporan** — classify the report, set priority, record reporter/location context, and provide a factual narrative.
+7. **Dokumen** — register metadata and a file reference for the document repository.
+
+### Guided form contract
+
+- Forms follow a consistent **Identitas → Rincian → Periksa → Simpan** pattern. Modules may use fewer stages when the record is simpler.
+- Required fields are validated before moving to the next stage. The user can return to earlier stages to correct information.
+- The final review summarizes the entered values before a record is committed to the demo collection.
+- Closing a form after entering data prompts the user before discarding unsaved input.
+- Demo collections persist in browser local storage for the current browser/profile. They are not shared across devices and are not sent to Supabase.
+- Optional or future-stage information is left empty rather than fabricated. In particular, a witness may be registered before a TPS is assigned; field coordinates are not invented.
+- The preview smoke suite exercises the input hub, create flows across modules, local persistence after reload, and the unsaved-input discard guard.
