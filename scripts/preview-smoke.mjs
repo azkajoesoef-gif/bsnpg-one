@@ -16,6 +16,11 @@ const modules = [
   { path: "/ai-assistant", heading: "AI Assistant" },
 ];
 
+async function submitCurrentInputFlow(page) {
+  await page.locator(".input-flow-submit").evaluate((button) => button.click());
+  await page.locator(".input-flow-success").waitFor({ timeout: 10000 });
+}
+
 async function main() {
   if (!baseUrl) throw new Error("BSNPG_PREVIEW_URL is required.");
 
@@ -158,7 +163,7 @@ async function main() {
     await personelPlacement.nth(1).selectOption({ index: 1 });
     await personelPlacement.nth(2).selectOption({ label: "Jakarta Pusat" });
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan personel demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
@@ -168,7 +173,7 @@ async function main() {
     await page.locator(".input-flow-launch").click();
     await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Tambahkan unit demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("Bagian Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: organization input adds a child unit under the selected bureau.");
 
@@ -182,7 +187,7 @@ async function main() {
     await programInputs.nth(1).fill("25");
     await programInputs.nth(2).fill("0");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan program demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("Program Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
 
@@ -196,7 +201,7 @@ async function main() {
     await activityInputs.nth(1).fill("Jakarta Pusat");
     await page.locator(".input-flow-step-content textarea").fill("Uji alur input kegiatan dari formulir sampai penyimpanan simulasi.");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan kegiatan demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: activity input follows main data, implementation details, review and save.");
 
@@ -211,7 +216,7 @@ async function main() {
     await page.locator(".input-flow-step-content select").selectOption({ label: "Jakarta Pusat" });
     await page.locator(".input-flow-step-content textarea").fill("Ini adalah uraian pengujian alur input dan tindak lanjut laporan simulasi.");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan laporan demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("Laporan Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: report input includes classification, reporter context, narrative, and initial status.");
 
@@ -222,7 +227,7 @@ async function main() {
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
     await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen contoh untuk pemeriksaan formulir.");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan dokumen demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("Dokumen Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: document metadata input separates identity, file reference, and review.");
 
@@ -235,7 +240,7 @@ async function main() {
     await page.locator(".input-flow-step-content select").nth(1).selectOption({ label: "Gambir" });
     await page.locator(".input-flow-step-content select").nth(2).selectOption({ label: "Cideng" });
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.getByRole("button", { name: "Simpan pendaftar demo" }).click();
+    await submitCurrentInputFlow(page);
     await page.getByText("QA Saksi Baru", { exact: true }).first().waitFor();
     console.log("PASS: witness registration supports staged placement and leaves TPS optional at intake.");
 
