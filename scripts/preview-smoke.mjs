@@ -269,7 +269,7 @@ async function main() {
     await page.locator(".input-flow-step-content textarea").fill("Uji alur input kegiatan dari formulir sampai penyimpanan simulasi.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
+    await page.getByRole("table").getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: activity input follows main data, implementation details, review and save.");
 
     await page.goto(baseUrl + "/laporan", { waitUntil: "domcontentloaded" });
