@@ -242,3 +242,24 @@ The visual language is editorial and operational rather than decorative:
 The witness workspace's basemap is OpenStreetMap (Mapnik). The map is navigable and displays real geographic features. The interface credits © OpenStreetMap contributors and links users to the full map.
 
 Administrative kelurahan polygons for all six Jakarta municipalities are loaded from the DKI Jakarta Government GIS layer `Batas Administrasi Kelurahan DKI Jakarta` (FeatureServer layer 85). The source uses the abbreviated municipality attribute `KAB.ADM.KEP.SERIBU` for Kepulauan Seribu; the application normalizes this value to the same regional label used by the witness register. Geometry is served through an authenticated same-origin BSNPG ONE route so the browser does not depend on cross-origin GIS requests. Clicking a kelurahan polygon selects its parent administrative city and filters the witness register. The adjacent regional register shows demo witness totals, active witness counts, and unresolved demo reports; polygon highlighting follows the selected city.\n\nDemo witness records do not contain validated latitude/longitude for individual witnesses or TPS locations. Therefore, the application does not fabricate witness/TPS markers. The selected polygons represent administrative areas, not individual witness locations.
+
+
+## 11. Finalized input experience (prototype phase)
+
+All module entry forms follow a shared three-stage pattern: **data utama → detail/konteks → periksa dan simpan**. The shared guided form component is implemented in `app/input-flow.tsx`; field validation, clear required/optional markers, mobile layout, review summary, and save confirmation are consistent between modules.
+
+Current flows:
+- **Personel:** identity and position → bureau/section/region/status → review. Profiles can be added and edited.
+- **Organisasi:** choose bureau, section, or support unit → select parent when a section is added → review.
+- **Academy:** program identity/type/status → date, capacity, and progress → review. Programs can be added and edited.
+- **Kegiatan:** name/category → schedule, location, and purpose → review.
+- **Laporan:** title/category/priority/date → reporter, region, optional TPS, factual narrative → review. Status can be advanced from the report list.
+- **Dokumen:** title/category → description and optional file reference name → review. In this phase the file content is not uploaded or stored.
+- **Pendaftaran saksi:** identity/contact → administrative area and optional TPS → review. TPS is optional at intake because assignment can follow verification.
+- **Laporan lapangan:** category/priority → factual description and optional attachment name → review.
+
+### Prototype data lifecycle
+
+The prototype uses synthetic records and local browser storage only. Personel, units, Academy programs, activities, reports, and document metadata persist between module visits in the same browser. Witness and field-report records continue to use their existing versioned local demo store. This is not a shared multi-user database and is not an operational record system.
+
+The prototype phase intentionally makes no Supabase schema, RLS, authentication, Storage, provider, or operational API changes. See `docs/BSNPG-ONE-INPUT-WORKFLOWS.md` for the field-by-field workflow, required fields, status defaults, and the boundary between prototype behavior and later integration.
