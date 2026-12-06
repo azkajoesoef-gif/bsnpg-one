@@ -58,10 +58,10 @@ function ReviewRows({ rows }: { rows: Array<[string, string]> }) {
 }
 
 export function DemoAdminPreview({ module }: { module: PreviewModule }) {
-  const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1", demoPersonel);
-  const [programs, setPrograms] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1", demoTrainingPrograms);
-  const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1", organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections] })));
-  const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1", [...additionalOrganizationUnits]);
+  const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
+  const [programs, setPrograms] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
+  const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections] })));
+  const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua status");
   const [page, setPage] = useState(1);
