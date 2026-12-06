@@ -16,6 +16,15 @@ const modules = [
   { path: "/ai-assistant", heading: "AI Assistant" },
 ];
 
+async function advanceInputFlow(page, expectedStep) {
+  await page.locator(".input-flow-next").click();
+  await page.waitForFunction(
+    (step) => document.querySelector(".input-flow-step-heading > span")?.textContent?.trim().startsWith("TAHAP " + step + " DARI ") === true,
+    expectedStep,
+    { timeout: 10000 },
+  );
+}
+
 async function submitCurrentInputFlow(page) {
   const state = await page.evaluate(() => ({
     title: document.querySelector(".input-flow-step-heading h3")?.textContent ?? "",
@@ -168,12 +177,12 @@ async function main() {
     await page.getByRole("button", { name: /Tambah personel/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Personel Input Flow");
     await page.locator(".input-flow-step-content input").nth(1).fill("Koordinator Simulasi");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     const personelPlacement = page.locator(".input-flow-step-content select");
     await personelPlacement.nth(0).selectOption({ index: 1 });
     await personelPlacement.nth(1).selectOption({ index: 1 });
     await personelPlacement.nth(2).selectOption({ label: "Jakarta Pusat" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -183,7 +192,7 @@ async function main() {
     await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
     await page.locator(".input-flow-launch").click();
     await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     await submitCurrentInputFlow(page);
     await page.getByText("Bagian Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: organization input adds a child unit under the selected bureau.");
@@ -192,12 +201,12 @@ async function main() {
     await page.locator(".input-flow-launch").click();
     await page.locator(".input-flow-step-content input").fill("Program Uji Input Terarah");
     await page.locator(".input-flow-step-content select").first().selectOption({ label: "Workshop" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     const programInputs = page.locator(".input-flow-step-content input");
     await programInputs.nth(0).fill("2027-02-10");
     await programInputs.nth(1).fill("25");
     await programInputs.nth(2).fill("0");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Program Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
@@ -206,12 +215,12 @@ async function main() {
     await page.getByRole("button", { name: /Kegiatan baru/ }).click();
     await page.locator(".input-flow-step-content input").fill("Kegiatan Uji Input Terarah");
     await page.locator(".input-flow-step-content select").selectOption({ label: "Koordinasi" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     const activityInputs = page.locator(".input-flow-step-content input");
     await activityInputs.nth(0).fill("2027-02-12");
     await activityInputs.nth(1).fill("Jakarta Pusat");
     await page.locator(".input-flow-step-content textarea").fill("Uji alur input kegiatan dari formulir sampai penyimpanan simulasi.");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: activity input follows main data, implementation details, review and save.");
@@ -221,12 +230,12 @@ async function main() {
     const reportIdentity = page.locator(".input-flow-step-content input");
     await reportIdentity.nth(0).fill("Laporan Uji Input Terarah");
     await page.locator(".input-flow-step-content select").nth(0).selectOption({ label: "Koordinasi wilayah" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     const reportContext = page.locator(".input-flow-step-content input");
     await reportContext.nth(0).fill("Pelapor Demo QA");
     await page.locator(".input-flow-step-content select").selectOption({ label: "Jakarta Pusat" });
     await page.locator(".input-flow-step-content textarea").fill("Ini adalah uraian pengujian alur input dan tindak lanjut laporan simulasi.");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Laporan Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: report input includes classification, reporter context, narrative, and initial status.");
@@ -235,9 +244,9 @@ async function main() {
     await page.getByRole("button", { name: /Tambah dokumen/ }).click();
     await page.locator(".input-flow-step-content input").fill("Dokumen Uji Input Terarah");
     await page.locator(".input-flow-step-content select").selectOption({ label: "Pedoman" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen contoh untuk pemeriksaan formulir.");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Dokumen Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: document metadata input separates identity, file reference, and review.");
@@ -246,11 +255,12 @@ async function main() {
     await page.getByRole("button", { name: /Tambah pendaftar/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Saksi Baru");
     await page.locator(".input-flow-step-content input").nth(1).fill("081234567890");
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    await advanceInputFlow(page, 2);
     await page.locator(".input-flow-step-content select").nth(0).selectOption({ label: "Jakarta Pusat" });
-    await page.locator(".input-flow-step-content select").nth(1).selectOption({ label: "Gambir" });
-    await page.locator(".input-flow-step-content select").nth(2).selectOption({ label: "Cideng" });
-    await page.getByRole("button", { name: /Lanjutkan/ }).click();
+    const witnessAreaFields = page.locator(".input-flow-step-content input");
+    await witnessAreaFields.nth(0).fill("Gambir");
+    await witnessAreaFields.nth(1).fill("Cideng");
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("QA Saksi Baru", { exact: true }).first().waitFor();
     console.log("PASS: witness registration supports staged placement and leaves TPS optional at intake.");
