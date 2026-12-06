@@ -7,17 +7,25 @@ export function useDemoCollection<T>(storageKey: string, initialItems: T[]) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) setItems(parsed as T[]);
+    let active = true;
+    const restore = () => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) setItems(parsed as T[]);
+        }
+      } catch (error) {
+        console.warn("Koleksi simulasi tidak dapat dibaca dari browser.", error);
       }
-    } catch (error) {
-      console.warn("Koleksi simulasi tidak dapat dibaca dari browser.", error);
-    } finally {
       setHydrated(true);
-    }
+    };
+    const timer = window.setTimeout(restore, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [storageKey]);
 
   useEffect(() => {
