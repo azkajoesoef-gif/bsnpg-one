@@ -82,7 +82,7 @@ const phases = [
   },
 ];
 
-export function InputDataCenter() {
+export function InputDataCenter({ demoMode }: { demoMode: boolean }) {
   return (
     <div className="input-center space-y-6">
       <header className="input-center-header">
@@ -95,7 +95,7 @@ export function InputDataCenter() {
         </div>
         <div className="input-center-mode">
           <span className="input-center-mode-dot" />
-          <span>Mode simulasi</span>
+          <span>{demoMode ? "Mode simulasi" : "Mode terintegrasi"}</span>
         </div>
       </header>
 
@@ -151,7 +151,7 @@ export function InputDataCenter() {
           <article><strong>Isi sekali, periksa sebelum simpan</strong><p>Setiap formulir menggunakan tahapan Identitas → Rincian → Periksa. Gunakan tombol Kembali untuk mengoreksi data.</p></article>
           <article><strong>Lengkapi yang wajib dahulu</strong><p>Kolom bertanda * harus diisi. Informasi yang memang belum tersedia boleh dibiarkan kosong bila ditandai opsional.</p></article>
           <article><strong>Jangan mengarang data lapangan</strong><p>TPS, penugasan, koordinat, dan status operasional hanya diisi setelah ada dasar yang dapat diverifikasi.</p></article>
-          <article><strong>Perubahan masih lokal</strong><p>Data yang disimpan pada tahap ini hanya berada di penyimpanan browser untuk simulasi. Belum dikirim ke Supabase dan tidak tersinkron antarperangkat.</p></article>
+          <article><strong>{demoMode ? "Perubahan masih lokal" : "Penyimpanan terintegrasi"}</strong><p>{demoMode ? "Data yang disimpan pada tahap ini hanya berada di penyimpanan browser untuk simulasi. Belum dikirim ke Supabase dan tidak tersinkron antarperangkat." : "Data mengikuti mekanisme penyimpanan modul dan hak akses akun. Pastikan setiap perubahan sudah mendapat konfirmasi berhasil."}</p></article>
         </div>
       </section>
     </div>
