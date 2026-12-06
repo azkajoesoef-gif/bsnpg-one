@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode, type MouseEvent } from "react";
 
 export type InputFlowStep = {
   label: string;
@@ -44,7 +44,7 @@ export function InputFlowModal({
     return true;
   }
 
-  function handleNext(event?: React.MouseEvent<HTMLButtonElement>) {
+  function handleNext(event?: MouseEvent<HTMLButtonElement>) {
     event?.preventDefault();
     event?.stopPropagation();
     if (!validateCurrentStep()) return;
