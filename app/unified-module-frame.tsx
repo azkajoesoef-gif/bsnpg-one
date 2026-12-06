@@ -9,6 +9,7 @@ import { WorkspaceContextRail } from "@/app/workspace-context-rail";
 export type UnifiedModule =
   | "command-center"
   | "portal-saksi"
+  | "input-data"
   | "personel"
   | "organisasi"
   | "academy"
@@ -33,6 +34,7 @@ const navGroups: NavigationGroup[] = [
     id: "manajemen",
     label: "MANAJEMEN",
     items: [
+      { id: "input-data", label: "Pusat Input Data", href: "/input-data", icon: "▤" },
       { id: "personel", label: "Personel", href: "/personel", icon: "♙" },
       { id: "organisasi", label: "Organisasi", href: "/organisasi", icon: "⌘" },
       { id: "academy", label: "BSNPG Academy", href: "/academy", icon: "▣" },
@@ -53,6 +55,7 @@ const navGroups: NavigationGroup[] = [
 const moduleLabels: Record<UnifiedModule, string> = {
   "command-center": "Command Center",
   "portal-saksi": "Portal Saksi Lapangan",
+  "input-data": "Pusat Input Data",
   personel: "Personel",
   organisasi: "Organisasi",
   academy: "BSNPG Academy",
