@@ -5,7 +5,7 @@ import Link from "next/link";
 import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
 import { demoPersonel, demoTrainingPrograms, demoSeedVersion } from "@/lib/demo-dataset";
 import { useDemoCollection } from "@/lib/use-demo-collection";
-import { InputField, InputFlowModal, InputReview, InputSelect, InputTextarea, type InputFlowStep } from "@/app/input-flow";
+import { InputField, InputFlowModal, InputReview, InputSelect, type InputFlowStep } from "@/app/input-flow";
 
 type PreviewModule = "personel" | "organisasi" | "academy";
 type PersonStatus = "Aktif" | "Perlu verifikasi" | "Cuti" | "Nonaktif";
