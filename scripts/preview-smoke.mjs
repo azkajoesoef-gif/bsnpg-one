@@ -254,7 +254,7 @@ async function main() {
     await programInputs.nth(2).fill("0");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText("Program Uji Input Terarah", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Program Uji Input Terarah", exact: true }).waitFor();
     console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
 
     await page.goto(baseUrl + "/kegiatan", { waitUntil: "domcontentloaded" });
