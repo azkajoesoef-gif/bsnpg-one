@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
 
-const DKI_JAKARTA_BOUNDARY_URL =
-  "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" +
-  "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
-
 type GeoFeature = {
   type?: string;
   geometry?: unknown;
@@ -15,6 +11,41 @@ type FeatureCollection = {
   features?: GeoFeature[];
   error?: { message?: string };
 };
+
+type BoundarySource = {
+  name: string;
+  url: string;
+};
+
+const query = "?where=1%3D1&outFields=wadmkd%2Cwadmkc%2Cwadmkk&returnGeometry=true&outSR=4326&f=geojson";
+
+// All sources below are published by the DKI Jakarta Government GIS portal.
+// The first is the current detailed kelurahan layer. The others are alternate
+// published exports of the same administrative geography, used only when the
+// primary ArcGIS layer is temporarily unavailable.
+const BOUNDARY_SOURCES: BoundarySource[] = [
+  {
+    name: "Portal GIS DKI · Batas Administrasi Kelurahan DKI Jakarta (layer 85)",
+    url: "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85/query" + query,
+  },
+  {
+    name: "Portal GIS DKI · batas_administrasi_kelurahan_dki (layer 0)",
+    url: "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/batas_administrasi_kelurahan_dki/FeatureServer/0/query" + query,
+  },
+  {
+    name: "Portal GIS DKI · Batas_Admin_Kelurahan_max (layer 0)",
+    url: "https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Admin_Kelurahan_max/FeatureServer/0/query" + query,
+  },
+];
+
+const MUNICIPALITIES = [
+  "Jakarta Pusat",
+  "Jakarta Utara",
+  "Jakarta Barat",
+  "Jakarta Selatan",
+  "Jakarta Timur",
+  "Kepulauan Seribu",
+];
 
 function normalizeMunicipality(value: string) {
   const normalized = value.toLocaleLowerCase("id-ID").replace(/[^a-z]/g, "");
@@ -29,48 +60,77 @@ function normalizeMunicipality(value: string) {
   return "";
 }
 
-export async function GET() {
-  try {
-    const upstream = await fetch(DKI_JAKARTA_BOUNDARY_URL, {
-      headers: { Accept: "application/geo+json, application/json" },
-      cache: "force-cache",
-    });
+function normalizeCollection(collection: FeatureCollection) {
+  const features = (collection.features ?? []).filter((feature) => Boolean(
+    feature.geometry && normalizeMunicipality(String(
+      feature.properties?.wadmkk ?? feature.properties?.WADMKK ?? "",
+    )),
+  ));
+  const loadedMunicipalities = [...new Set(
+    features.map((feature) => normalizeMunicipality(String(
+      feature.properties?.wadmkk ?? feature.properties?.WADMKK ?? "",
+    ))).filter(Boolean),
+  )];
 
-    if (!upstream.ok) {
-      return NextResponse.json(
-        { error: "Portal GIS Pemerintah Provinsi DKI Jakarta tidak dapat diakses.", upstreamStatus: upstream.status },
-        { status: 502, headers: { "Cache-Control": "no-store" } },
-      );
-    }
+  return { features, loadedMunicipalities };
+}
 
-    const collection = await upstream.json() as FeatureCollection;
-    if (collection.error || !Array.isArray(collection.features) || collection.features.length === 0) {
-      return NextResponse.json(
-        { error: collection.error?.message ?? "Data batas kelurahan DKI Jakarta tidak tersedia." },
-        { status: 502, headers: { "Cache-Control": "no-store" } },
-      );
-    }
+async function fetchSource(source: BoundarySource) {
+  const response = await fetch(source.url, {
+    headers: { Accept: "application/geo+json, application/json" },
+    cache: "force-cache",
+    signal: AbortSignal.timeout(15_000),
+  });
 
-    const municipalities = [...new Set(
-      collection.features
-        .map((feature) => normalizeMunicipality(String(
-          feature.properties?.wadmkk ?? feature.properties?.WADMKK ?? "",
-        )))
-        .filter(Boolean),
-    )];
+  if (!response.ok) {
+    throw new Error("HTTP " + response.status);
+  }
 
-    return NextResponse.json(
-      {
-        ...collection,
-        source: "Portal GIS Pemerintah Provinsi DKI Jakarta · Batas Administrasi Kelurahan DKI Jakarta",
-        loadedMunicipalities: municipalities,
-      },
-      { headers: { "Cache-Control": "private, max-age=3600" } },
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Tidak berhasil mengambil batas administrasi dari portal GIS Pemerintah Provinsi DKI Jakarta." },
-      { status: 502, headers: { "Cache-Control": "no-store" } },
+  const collection = await response.json() as FeatureCollection;
+  if (collection.error) throw new Error(collection.error.message ?? "ArcGIS returned an error.");
+
+  const normalized = normalizeCollection(collection);
+  const missing = MUNICIPALITIES.filter((city) => !normalized.loadedMunicipalities.includes(city));
+  if (!normalized.features.length || missing.length > 0) {
+    throw new Error(
+      "Batas wilayah belum lengkap. Wilayah tidak ditemukan: " + (missing.join(", ") || "semua wilayah"),
     );
   }
+
+  return {
+    collection: { ...collection, features: normalized.features },
+    loadedMunicipalities: normalized.loadedMunicipalities,
+  };
+}
+
+export async function GET() {
+  const failures: string[] = [];
+
+  for (const source of BOUNDARY_SOURCES) {
+    try {
+      const result = await fetchSource(source);
+      return NextResponse.json(
+        {
+          ...result.collection,
+          source: source.name,
+          loadedMunicipalities: result.loadedMunicipalities,
+        },
+        {
+          headers: {
+            "Cache-Control": "private, max-age=3600, stale-while-revalidate=86400",
+          },
+        },
+      );
+    } catch (error) {
+      failures.push(source.name + ": " + (error instanceof Error ? error.message : "permintaan gagal"));
+    }
+  }
+
+  return NextResponse.json(
+    {
+      error: "Seluruh sumber batas wilayah resmi DKI sedang tidak dapat diakses.",
+      details: failures,
+    },
+    { status: 502, headers: { "Cache-Control": "no-store" } },
+  );
 }
