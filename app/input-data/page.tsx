@@ -14,7 +14,7 @@ export default async function InputDataPage() {
   const email = typeof claims.email === "string" ? claims.email : "";
   return (
     <UnifiedModuleFrame email={email} activeModule="input-data" demoMode={claims.demo === true}>
-      <InputDataCenter />
+      <InputDataCenter demoMode={claims.demo === true} />
     </UnifiedModuleFrame>
   );
 }
