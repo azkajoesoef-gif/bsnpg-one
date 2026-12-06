@@ -17,12 +17,40 @@ const modules = [
 ];
 
 async function advanceInputFlow(page, expectedStep) {
-  await page.locator(".input-flow-next").click();
-  await page.waitForFunction(
-    (step) => document.querySelector(".input-flow-step-heading > span")?.textContent?.trim().startsWith("TAHAP " + step + " DARI ") === true,
-    expectedStep,
-    { timeout: 10000 },
-  );
+  const before = await page.evaluate(() => ({
+    heading: document.querySelector(".input-flow-step-heading h3")?.textContent?.trim() ?? "",
+    stage: document.querySelector(".input-flow-step-heading > span")?.textContent?.trim() ?? "",
+    buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => ({
+      text: button.textContent?.trim() ?? "",
+      type: button.getAttribute("type"),
+      className: button.className,
+    })),
+  }));
+  const next = page.locator(".input-flow-next");
+  if (await next.count() !== 1) {
+    throw new Error("Expected one guided-form Next button before step " + expectedStep + ". State: " + JSON.stringify(before));
+  }
+  await next.click();
+  try {
+    await page.waitForFunction(
+      (step) => document.querySelector(".input-flow-step-heading > span")?.textContent?.trim().startsWith("TAHAP " + step + " DARI ") === true,
+      expectedStep,
+      { timeout: 5000 },
+    );
+  } catch {
+    const after = await page.evaluate(() => ({
+      heading: document.querySelector(".input-flow-step-heading h3")?.textContent?.trim() ?? "",
+      stage: document.querySelector(".input-flow-step-heading > span")?.textContent?.trim() ?? "",
+      buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => ({
+        text: button.textContent?.trim() ?? "",
+        type: button.getAttribute("type"),
+        className: button.className,
+      })),
+      success: document.querySelector(".input-flow-success")?.textContent?.trim() ?? "",
+      dialogCount: document.querySelectorAll(".input-flow-modal").length,
+    }));
+    throw new Error("Guided form failed to advance to step " + expectedStep + ". Before: " + JSON.stringify(before) + ". After: " + JSON.stringify(after));
+  }
 }
 
 async function submitCurrentInputFlow(page) {
