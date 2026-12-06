@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { demoSeedVersion } from "@/lib/demo-dataset";
+import { useDemoCollection } from "@/lib/use-demo-collection";
+import { InputField, InputFlowModal, InputReview, InputSelect, InputTextarea, type InputFlowStep } from "@/app/input-flow";
 import {
   demoActivities,
   demoDocuments,
@@ -9,7 +12,7 @@ import {
   type DemoDocument,
   type DemoReport,
 } from "@/lib/prototype-data";
-import { activityCategories, documentCategories, priorityStyles } from "@/lib/master-data";
+import { activityCategories, reportCategories, documentCategories, priorityStyles } from "@/lib/master-data";
 import { Button, EmptyState as SharedEmptyState, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 export type DemoModule = "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
@@ -35,16 +38,34 @@ function DemoBanner() {
 }
 
 export function DemoWorkspace({ module }: { module: DemoModule }) {
-  const [activities, setActivities] = useState<DemoActivity[]>(demoActivities);
-  const [reports] = useState<DemoReport[]>(demoReports);
-  const [documents, setDocuments] = useState<(DemoDocument & { file?: File })[]>(demoDocuments);
+  const [activities, setActivities] = useDemoCollection<DemoActivity>("bsnpg-one-demo-activities-" + demoSeedVersion, demoActivities);
+  const [reports, setReports] = useDemoCollection<DemoReport>("bsnpg-one-demo-reports-" + demoSeedVersion, demoReports);
+  const [documents, setDocuments] = useDemoCollection<DemoDocument>("bsnpg-one-demo-documents-" + demoSeedVersion, demoDocuments);
   const [activitySearch, setActivitySearch] = useState("");
   const [activityStatus, setActivityStatus] = useState("");
   const [reportSearch, setReportSearch] = useState("");
   const [documentSearch, setDocumentSearch] = useState("");
   const [showActivityForm, setShowActivityForm] = useState(false);
+  const [showReportForm, setShowReportForm] = useState(false);
   const [showDocumentForm, setShowDocumentForm] = useState(false);
   const [notice, setNotice] = useState("");
+  const [activityTitle, setActivityTitle] = useState("");
+  const [activityCategory, setActivityCategory] = useState("");
+  const [activityDate, setActivityDate] = useState("");
+  const [activityLocation, setActivityLocation] = useState("");
+  const [activitySummary, setActivitySummary] = useState("");
+  const [reportTitle, setReportTitle] = useState("");
+  const [reportCategory, setReportCategory] = useState("");
+  const [reportPriority, setReportPriority] = useState("Sedang");
+  const [reportDate, setReportDate] = useState(new Date().toISOString().slice(0, 10));
+  const [reportReporter, setReportReporter] = useState("");
+  const [reportRegion, setReportRegion] = useState("");
+  const [reportTps, setReportTps] = useState("");
+  const [reportSummary, setReportSummary] = useState("");
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentCategory, setDocumentCategory] = useState("");
+  const [documentDescription, setDocumentDescription] = useState("");
+  const [documentFileName, setDocumentFileName] = useState("");
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
@@ -67,62 +88,56 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   );
 
 
+  function resetActivityForm() {
+    setActivityTitle(""); setActivityCategory(""); setActivityDate(""); setActivityLocation(""); setActivitySummary("");
+  }
+
   function createActivity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const title = String(formData.get("title") ?? "").trim();
-    if (!title) return;
     const item: DemoActivity = {
-      id: `demo-activity-${crypto.randomUUID()}`,
-      title,
-      category: String(formData.get("category") ?? "Umum").trim() || "Umum",
-      date: String(formData.get("date") ?? ""),
-      location: String(formData.get("location") ?? "").trim() || "Belum ditentukan",
-      status: "Direncanakan",
-      summary: String(formData.get("summary") ?? "").trim() || "Catatan demo.",
+      id: `DEMO-AKT-${crypto.randomUUID()}`,
+      title: activityTitle.trim(), category: activityCategory, date: activityDate,
+      location: activityLocation.trim() || "Belum ditentukan",
+      status: "Direncanakan", summary: activitySummary.trim() || "Belum ada ringkasan.",
     };
     setActivities((current) => [item, ...current]);
-    setShowActivityForm(false);
-    setNotice("Kegiatan demo ditambahkan. Perubahan ini hanya berlaku selama sesi browser.");
+    setShowActivityForm(false); resetActivityForm();
+    setNotice("Kegiatan simulasi berhasil dibuat. Data tersimpan lokal pada browser ini.");
+  }
+
+  function createReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const item: DemoReport = {
+      id: `DEMO-LAP-${crypto.randomUUID()}`, title: reportTitle.trim(), category: reportCategory,
+      date: reportDate, status: "Diterima", summary: reportSummary.trim(), priority: reportPriority,
+      reporter: reportReporter.trim(), region: reportRegion, tps: reportTps.trim() || "Belum ditentukan",
+    };
+    setReports((current) => [item, ...current]);
+    setShowReportForm(false);
+    setNotice("Laporan simulasi berhasil dibuat dan masuk ke daftar laporan.");
+    setReportTitle(""); setReportCategory(""); setReportPriority("Sedang"); setReportDate(new Date().toISOString().slice(0, 10));
+    setReportReporter(""); setReportRegion(""); setReportTps(""); setReportSummary("");
   }
 
   function createDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const file = form.elements.namedItem("file");
-    const selectedFile = file instanceof HTMLInputElement ? file.files?.[0] : undefined;
-    const title = String(data.get("title") ?? "").trim();
-    if (!title) return;
-    const item: DemoDocument & { file?: File } = {
-      id: `demo-document-${crypto.randomUUID()}`,
-      title,
-      category: String(data.get("category") ?? "Dokumen").trim() || "Dokumen",
+    const title = documentTitle.trim();
+    const item: DemoDocument = {
+      id: `DEMO-DOC-${crypto.randomUUID()}`, title, category: documentCategory,
       date: new Date().toISOString().slice(0, 10),
-      description: String(data.get("description") ?? "").trim() || "Dokumen demo lokal.",
-      fileName: selectedFile?.name ?? `${title.replace(/\s+/g, "-")}-DEMO.txt`,
-      file: selectedFile,
+      description: documentDescription.trim() || "Belum ada deskripsi.",
+      fileName: documentFileName || `${title.replace(/\\s+/g, "-")}-DEMO.txt`,
     };
     setDocuments((current) => [item, ...current]);
     setShowDocumentForm(false);
-    setNotice("Dokumen demo ditambahkan. File tidak diunggah ke server.");
+    setNotice("Metadata dokumen demo berhasil ditambahkan. Konten file tidak diunggah atau disimpan.");
+    setDocumentTitle(""); setDocumentCategory(""); setDocumentDescription(""); setDocumentFileName("");
   }
 
-  function downloadDocument(demoDocument: DemoDocument & { file?: File }) {
-    if (demoDocument.file) {
-      const url = URL.createObjectURL(demoDocument.file);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = demoDocument.file.name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
-    }
+  function downloadDocument(demoDocument: DemoDocument) {
     downloadText(
       demoDocument.fileName,
-      `DOKUMEN DEMO BSNPG ONE\n${demoDocument.title}\n\n${demoDocument.description}\n\nContoh lokal untuk demonstrasi. Bukan dokumen resmi.`
+      `DOKUMEN DEMO BSNPG ONE\\n${demoDocument.title}\\n\\n${demoDocument.description}\\n\\nFile ini dibuat otomatis untuk simulasi. Bukan dokumen resmi.`
     );
   }
 
