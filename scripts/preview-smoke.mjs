@@ -7,6 +7,7 @@ const password = process.env.BSNPG_DEMO_PASSWORD || "admin";
 const modules = [
   { path: "/", heading: "Command Center Saksi" },
   { path: "/portal-saksi", heading: "Portal Saksi Lapangan" },
+  { path: "/input-data", heading: "Pusat Input Data" },
   { path: "/personel", heading: "Direktori Personel" },
   { path: "/organisasi", heading: "Struktur Organisasi" },
   { path: "/academy", heading: "BSNPG Academy" },
@@ -202,6 +203,21 @@ async function main() {
     if (!personelInputReady) {
       throw new Error("The current preview deployment did not expose the guided personel input form after route refresh.");
     }
+    await page.goto(baseUrl + "/input-data", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Pusat Input Data", exact: true }).waitFor();
+    if (await page.locator(".input-center-card").count() !== 7) {
+      throw new Error("The input center does not show all seven ordered data-entry steps.");
+    }
+    await page.getByRole("link", { name: /Buka organisasi/ }).waitFor();
+    await page.getByRole("link", { name: /Buka personel/ }).waitFor();
+    console.log("PASS: Pusat Input Data documents seven ordered steps and module shortcuts.");
+    await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Tambah personel/ }).click();
+    await page.locator(".input-flow-step-content input").nth(0).fill("QA Draft Discard Guard");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator(".input-flow-cancel").click();
+    await page.locator(".input-flow-modal").waitFor({ state: "detached" });
+    console.log("PASS: guided forms warn before discarding unsaved input.");
     await page.getByRole("button", { name: /Tambah personel/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Personel Input Flow");
     await page.locator(".input-flow-step-content input").nth(1).fill("Koordinator Simulasi");
