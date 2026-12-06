@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 type WorkspaceModule =
   | "command-center"
   | "portal-saksi"
+  | "input-data"
   | "personel"
   | "organisasi"
   | "academy"
@@ -40,6 +41,18 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     steps: ["Periksa penugasan", "Selesaikan checklist", "Catat laporan faktual"],
     links: [{ label: "Dokumen", href: "/dokumen", description: "Panduan dan materi" }, { label: "Laporan", href: "/laporan", description: "Tindak lanjut laporan" }],
     dataNote: "GPS tidak dianggap aktif kecuali tersedia di fitur penugasan.",
+  },
+  "input-data": {
+    eyebrow: "PUSAT INPUT DATA",
+    title: "Urutan pengisian",
+    description: "Ikuti urutan data master, operasional, lalu arsip agar input mudah diperiksa dan tidak berulang.",
+    steps: ["Buat struktur organisasi", "Isi direktori personel", "Daftarkan saksi dan lengkapi operasional", "Tinjau sebelum menyimpan"],
+    links: [
+      { label: "Organisasi", href: "/organisasi", description: "Buat struktur unit" },
+      { label: "Personel", href: "/personel", description: "Lengkapi direktori" },
+      { label: "Command Center", href: "/", description: "Pendaftaran saksi" },
+    ],
+    dataNote: "Pusat Input Data memberi urutan dan pintasan. Entri pada mode simulasi disimpan lokal di browser.",
   },
   personel: {
     eyebrow: "MANAJEMEN PERSONEL",
