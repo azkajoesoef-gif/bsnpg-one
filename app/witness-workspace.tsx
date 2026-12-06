@@ -197,9 +197,6 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     { label: "Check-in", value: activeCount, total: witnesses.length, tone: "bg-[#54c8a4]" },
   ];
 
-  const districtOptions = [...new Set(witnesses.filter((item) => item.city === witnessCity).map((item) => item.district))];
-  const villageOptions = [...new Set(witnesses.filter((item) => item.city === witnessCity && item.district === witnessDistrict).map((item) => item.village))];
-
   const witnessSteps: InputFlowStep[] = [
     { label: "Identitas", title: "Identitas pendaftar", description: "Catat nama dan kontak. Kontak dapat dilengkapi kembali saat verifikasi.", content: <div className="input-flow-grid">
       <InputField label="Nama lengkap" value={witnessName} onChange={setWitnessName} required placeholder="Nama pendaftar"/>
@@ -208,9 +205,10 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     { label: "Wilayah", title: "Wilayah administrasi", description: "Pilih wilayah tempat pendaftar akan diproses. TPS belum wajib ditetapkan pada tahap pendaftaran.", content: <div className="space-y-4">
       <InputSelect label="Kota / kabupaten administrasi" value={witnessCity} onChange={(value) => { setWitnessCity(value); setWitnessDistrict(""); setWitnessVillage(""); }} options={[...cities]} required/>
       <div className="input-flow-grid">
-        <InputSelect label="Kecamatan" value={witnessDistrict} onChange={(value) => { setWitnessDistrict(value); setWitnessVillage(""); }} options={districtOptions} required/>
-        <InputSelect label="Kelurahan" value={witnessVillage} onChange={setWitnessVillage} options={villageOptions} required/>
+        <InputField label="Kecamatan" value={witnessDistrict} onChange={setWitnessDistrict} required placeholder="Nama kecamatan"/>
+        <InputField label="Kelurahan" value={witnessVillage} onChange={setWitnessVillage} required placeholder="Nama kelurahan"/>
       </div>
+      <p className="text-[9px] leading-5 text-slate-500">Nama kecamatan dan kelurahan dicatat sebagai isian simulasi. Daftar master wilayah resmi akan ditentukan sebelum integrasi data riil.</p>
       <InputField label="Nomor / ID TPS" value={witnessTps} onChange={setWitnessTps} placeholder="Belum ditetapkan" help="Opsional. Dapat diisi ketika penugasan dibuat."/>
     </div> },
     { label: "Periksa", title: "Periksa pendaftaran", description: "Pendaftar baru akan berstatus Perlu verifikasi. Penugasan dan check-in dilakukan pada tahap berikutnya.", content: <InputReview rows={[
