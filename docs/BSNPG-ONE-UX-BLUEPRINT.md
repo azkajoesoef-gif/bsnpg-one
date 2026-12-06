@@ -255,7 +255,7 @@ Current flows:
 - **Kegiatan:** name/category → schedule, location, and purpose → review.
 - **Laporan:** title/category/priority/date → reporter, region, optional TPS, factual narrative → review. Status can be advanced from the report list.
 - **Dokumen:** title/category → description and optional file reference name → review. In this phase the file content is not uploaded or stored.
-- **Pendaftaran saksi:** identity/contact → administrative area and optional TPS → review. TPS is optional at intake because assignment can follow verification.
+- **Pendaftaran saksi:** identity/contact → administrative city selection plus free-text kecamatan/kelurahan → optional TPS → review. Locality fields remain text until a complete authoritative master wilayah is selected; partial demo witness records are not presented as a complete list.
 - **Laporan lapangan:** category/priority → factual description and optional attachment name → review.
 
 ### Prototype data lifecycle
