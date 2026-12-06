@@ -17,7 +17,18 @@ const modules = [
 ];
 
 async function submitCurrentInputFlow(page) {
-  await page.locator(".input-flow-submit").evaluate((button) => button.click());
+  const state = await page.evaluate(() => ({
+    title: document.querySelector(".input-flow-step-heading h3")?.textContent ?? "",
+    buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => button.textContent?.trim() ?? ""),
+  }));
+  console.log("INPUT FLOW REVIEW: " + JSON.stringify(state));
+  const clicked = await page.evaluate(() => {
+    const button = document.querySelector(".input-flow-submit");
+    if (!(button instanceof HTMLButtonElement)) return false;
+    button.click();
+    return true;
+  });
+  if (!clicked) throw new Error("Guided input review did not expose a final Save button.");
   await page.locator(".input-flow-success").waitFor({ timeout: 10000 });
 }
 
