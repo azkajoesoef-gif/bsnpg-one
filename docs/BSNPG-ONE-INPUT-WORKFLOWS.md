@@ -64,7 +64,7 @@ Dokumen ini menetapkan pola pengalaman input yang dipakai lintas modul. Ketika i
 ### Pendaftaran saksi
 
 - Tahap 1 — Identitas: nama lengkap* dan nomor kontak opsional.
-- Tahap 2 — Wilayah: kota/kabupaten administrasi*, kecamatan*, kelurahan*, TPS opsional.
+- Tahap 2 — Wilayah: kota/kabupaten administrasi* dipilih dari enam wilayah DKI; kecamatan* dan kelurahan* diisi sebagai teks; TPS opsional. Isian kecamatan/kelurahan tidak dipilih dari daftar saksi demo karena daftar contoh belum menjadi master wilayah lengkap.
 - Tahap 3 — Periksa: identitas dan lokasi administratif. Status awal Perlu verifikasi.
 - Prinsip: TPS bukan syarat pendaftaran; pengisian TPS dilakukan pada tahap penempatan setelah verifikasi. Koordinator juga tidak ditetapkan otomatis.
 - Aksi setelah simpan: pendaftar tampil di daftar, terpilih sebagai profil aktif, dan tersedia untuk proses verifikasi berikutnya.
