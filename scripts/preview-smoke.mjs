@@ -131,12 +131,31 @@ async function main() {
     }
 
     // Guided input flows: each module validates and reviews data before local demo save.
-    await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
-    await page.locator(".input-flow-launch").click();
+    // Railway may still be switching from the previous replica immediately after
+    // its deployment reports success. Revisit the route until the new input UI is live.
+    let personelInputReady = false;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await page.goto(baseUrl + "/personel?input-flow-check=" + attempt, { waitUntil: "domcontentloaded" });
+      try {
+        await page.getByText("MODE SIMULASI · DATA CONTOH", { exact: false }).waitFor({ timeout: 2500 });
+        await page.getByRole("button", { name: /Tambah personel/ }).waitFor({ timeout: 2500 });
+        personelInputReady = true;
+        break;
+      } catch {
+        await page.waitForTimeout(1500);
+      }
+    }
+    if (!personelInputReady) {
+      throw new Error("The current preview deployment did not expose the guided personel input form after route refresh.");
+    }
+    await page.getByRole("button", { name: /Tambah personel/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Personel Input Flow");
     await page.locator(".input-flow-step-content input").nth(1).fill("Koordinator Simulasi");
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
-    await page.locator(".input-flow-step-content select").nth(2).selectOption({ label: "Jakarta Pusat" });
+    const personelPlacement = page.locator(".input-flow-step-content select");
+    await personelPlacement.nth(0).selectOption({ index: 1 });
+    await personelPlacement.nth(1).selectOption({ index: 1 });
+    await personelPlacement.nth(2).selectOption({ label: "Jakarta Pusat" });
     await page.getByRole("button", { name: /Lanjutkan/ }).click();
     await page.getByRole("button", { name: "Simpan personel demo" }).click();
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
