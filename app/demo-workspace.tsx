@@ -196,6 +196,54 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
     }
   }
 
+  const activitySteps: InputFlowStep[] = [
+    { label: "Kegiatan", title: "Identitas kegiatan", description: "Tentukan nama kegiatan dan kategori agar mudah ditemukan kembali.", content: <div className="input-flow-grid">
+      <InputField label="Nama kegiatan" value={activityTitle} onChange={setActivityTitle} required placeholder="Contoh: Rapat koordinasi wilayah"/>
+      <InputSelect label="Kategori" value={activityCategory} onChange={setActivityCategory} options={[...activityCategories]} required/>
+    </div> },
+    { label: "Pelaksanaan", title: "Jadwal dan ringkasan", description: "Jadwal dan lokasi boleh dilengkapi sekarang atau diperbarui kemudian.", content: <div className="space-y-4">
+      <div className="input-flow-grid"><InputField label="Tanggal" value={activityDate} onChange={setActivityDate} type="date"/><InputField label="Lokasi" value={activityLocation} onChange={setActivityLocation} placeholder="Lokasi atau wilayah"/></div>
+      <InputTextarea label="Ringkasan / tujuan" value={activitySummary} onChange={setActivitySummary} placeholder="Apa tujuan kegiatan dan hasil yang diharapkan?"/>
+    </div> },
+    { label: "Periksa", title: "Periksa kegiatan", description: "Setelah disimpan, kegiatan masuk ke daftar dengan status awal Direncanakan.", content: <InputReview rows={[
+      ["Nama kegiatan", activityTitle], ["Kategori", activityCategory], ["Tanggal", activityDate || "Belum ditentukan"],
+      ["Lokasi", activityLocation || "Belum ditentukan"], ["Ringkasan", activitySummary || "Belum ada ringkasan"], ["Status awal", "Direncanakan"],
+    ]}/> },
+  ];
+
+  const reportSteps: InputFlowStep[] = [
+    { label: "Laporan", title: "Identitas laporan", description: "Beri judul dan klasifikasi awal agar laporan mudah disaring dan ditindaklanjuti.", content: <div className="input-flow-grid">
+      <InputField label="Judul laporan" value={reportTitle} onChange={setReportTitle} required placeholder="Ringkasan kendala atau kejadian"/>
+      <InputSelect label="Kategori" value={reportCategory} onChange={setReportCategory} options={[...reportCategories]} required/>
+      <InputSelect label="Prioritas" value={reportPriority} onChange={setReportPriority} options={["Rendah","Sedang","Tinggi","Mendesak"]}/>
+      <InputField label="Tanggal laporan" value={reportDate} onChange={setReportDate} type="date" required/>
+    </div> },
+    { label: "Konteks", title: "Pelapor dan lokasi", description: "Lengkapi konteks agar petugas penerima memahami asal laporan.", content: <div className="space-y-4">
+      <div className="input-flow-grid"><InputField label="Nama pelapor" value={reportReporter} onChange={setReportReporter} required placeholder="Nama contoh"/><InputSelect label="Wilayah" value={reportRegion} onChange={setReportRegion} options={["Jakarta Pusat","Jakarta Utara","Jakarta Barat","Jakarta Selatan","Jakarta Timur","Kepulauan Seribu"]} required/></div>
+      <InputField label="Nomor / ID TPS" value={reportTps} onChange={setReportTps} placeholder="Opsional bila tidak terkait TPS"/>
+      <InputTextarea label="Uraian laporan" value={reportSummary} onChange={setReportSummary} required minLength={8} placeholder="Tuliskan apa yang terjadi, kapan, dan tindak lanjut yang dibutuhkan." help="Sampaikan fakta, hindari asumsi. Minimal 8 karakter."/>
+    </div> },
+    { label: "Periksa", title: "Periksa laporan", description: "Laporan simulasi akan masuk dengan status awal Diterima.", content: <InputReview rows={[
+      ["Judul", reportTitle], ["Kategori", reportCategory], ["Prioritas", reportPriority], ["Tanggal", reportDate],
+      ["Pelapor", reportReporter], ["Wilayah", reportRegion], ["TPS", reportTps || "Tidak dicantumkan"], ["Uraian", reportSummary], ["Status awal", "Diterima"],
+    ]}/> },
+  ];
+
+  const documentSteps: InputFlowStep[] = [
+    { label: "Dokumen", title: "Identitas dokumen", description: "Beri nama dan kategori yang menggambarkan isi dokumen.", content: <div className="input-flow-grid">
+      <InputField label="Nama dokumen" value={documentTitle} onChange={setDocumentTitle} required placeholder="Contoh: Pedoman Administrasi Kegiatan"/>
+      <InputSelect label="Kategori" value={documentCategory} onChange={setDocumentCategory} options={[...documentCategories]} required/>
+    </div> },
+    { label: "Lampiran", title: "Deskripsi dan referensi file", description: "Pada mode simulasi, hanya nama file yang dicatat. Konten file tidak diunggah.", content: <div className="space-y-4">
+      <InputTextarea label="Deskripsi" value={documentDescription} onChange={setDocumentDescription} placeholder="Ringkasan isi dan kegunaan dokumen."/>
+      <label className="input-flow-field"><span>File referensi (opsional)</span><input type="file" onChange={(event) => setDocumentFileName(event.target.files?.[0]?.name ?? "")}/><small>{documentFileName ? "Nama file: " + documentFileName : "Pilih file untuk mencatat nama lampiran pada data demo."}</small></label>
+    </div> },
+    { label: "Periksa", title: "Periksa dokumen", description: "Periksa metadata sebelum ditambahkan ke repositori simulasi.", content: <InputReview rows={[
+      ["Nama dokumen", documentTitle], ["Kategori", documentCategory], ["Deskripsi", documentDescription || "Belum ada deskripsi"],
+      ["File", documentFileName || "Belum ada file"], ["Tanggal input", new Date().toLocaleDateString("id-ID")],
+    ]}/> },
+  ];
+
   return (
     <div className="space-y-5">
       {module !== "ai-assistant" && <DemoBanner />}
@@ -213,11 +261,12 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
           onDelete={(id) => { if (window.confirm("Hapus kegiatan demo ini?")) setActivities((current) => current.filter((item) => item.id !== id)); }}
         />
       )}
-      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onExport={exportReports} />}
+      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onAdd={() => setShowReportForm(true)} onExport={exportReports} onStatus={(id, status) => setReports((current) => current.map((report) => report.id === id ? { ...report, status } : report))} />}
       {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => setShowDocumentForm(true)} onDownload={downloadDocument} />}
       {module === "ai-assistant" && <AssistantView messages={chatMessages} input={chatInput} loading={chatLoading} onInput={setChatInput} onSubmit={replyToAssistant} />}
-      {showActivityForm && <ActivityForm onClose={() => setShowActivityForm(false)} onSubmit={createActivity} />}
-      {showDocumentForm && <DocumentForm onClose={() => setShowDocumentForm(false)} onSubmit={createDocument} />}
+      {showActivityForm && <InputFlowModal title="Tambah kegiatan" description="Isi tahap utama, pelaksanaan, lalu periksa sebelum menyimpan." steps={activitySteps} onClose={() => setShowActivityForm(false)} onSubmit={createActivity} submitLabel="Simpan kegiatan demo"/>}
+      {showReportForm && <InputFlowModal title="Buat laporan" description="Klasifikasikan laporan, lengkapi konteks, lalu periksa sebelum dikirim." steps={reportSteps} onClose={() => setShowReportForm(false)} onSubmit={createReport} submitLabel="Simpan laporan demo"/>}
+      {showDocumentForm && <InputFlowModal title="Tambah dokumen" description="Lengkapi metadata dan referensi file untuk repositori simulasi." steps={documentSteps} onClose={() => setShowDocumentForm(false)} onSubmit={createDocument} submitLabel="Simpan dokumen demo"/>}
     </div>
   );
 }
