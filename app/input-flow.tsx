@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type MouseEvent } from "react";
 
 export type InputFlowStep = {
   label: string;
@@ -28,6 +28,26 @@ export function InputFlowModal({
   const contentRef = useRef<HTMLDivElement>(null);
   const current = steps[activeStep];
   const isLast = activeStep === steps.length - 1;
+  const dirtyRef = useRef(false);
+
+  function requestClose() {
+    if (dirtyRef.current && !window.confirm("Isian belum disimpan. Tutup formulir dan buang perubahan ini?")) return;
+    onClose();
+  }
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      requestClose();
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  });
+
+  useEffect(() => {
+    contentRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeStep]);
 
   function validateCurrentStep() {
     const fields = contentRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
@@ -62,7 +82,7 @@ export function InputFlowModal({
   }
 
   return (
-    <div className="input-flow-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="input-flow-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
       <section className="input-flow-modal" role="dialog" aria-modal="true" aria-labelledby="input-flow-title">
         <header className="input-flow-header">
           <div>
@@ -70,19 +90,19 @@ export function InputFlowModal({
             <h2 id="input-flow-title">{title}</h2>
             <p>{description}</p>
           </div>
-          <button type="button" className="input-flow-close" onClick={onClose} aria-label="Tutup formulir">×</button>
+          <button type="button" className="input-flow-close" onClick={requestClose} aria-label="Tutup formulir">×</button>
         </header>
 
         <ol className="input-flow-steps" aria-label="Tahapan pengisian">
           {steps.map((step, index) => (
-            <li key={step.label} className={index === activeStep ? "is-current" : index < activeStep ? "is-done" : ""}>
+            <li key={step.label} aria-current={index === activeStep ? "step" : undefined} className={index === activeStep ? "is-current" : index < activeStep ? "is-done" : ""}>
               <span>{index < activeStep ? "✓" : index + 1}</span>
               <small>{step.label}</small>
             </li>
           ))}
         </ol>
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit} onInputCapture={() => { dirtyRef.current = true; }} noValidate>
           <div className="input-flow-step-content" ref={contentRef}>
             <div className="input-flow-step-heading">
               <span>TAHAP {activeStep + 1} DARI {steps.length}</span>
@@ -98,7 +118,7 @@ export function InputFlowModal({
               )}
             </div>
             <div className="input-flow-actions">
-              <button type="button" className="input-flow-cancel" onClick={onClose}>Batal</button>
+              <button type="button" className="input-flow-cancel" onClick={requestClose}>Batal</button>
               {isLast ? (
                 <button type="submit" className="input-flow-submit">{submitLabel}</button>
               ) : (
