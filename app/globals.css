@@ -1221,3 +1221,91 @@ body { color-scheme: light; }
   .input-flow-review > div { grid-template-columns:100px minmax(0,1fr); }
   .demo-workspace-header-actions { align-items:flex-start; flex-direction:column-reverse; }
 }
+
+
+/* Centralized data-entry guide */
+.input-center { width:100%; min-width:0; }
+.input-center-header {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:18px;
+  border-bottom:1px solid #e2e6eb; padding:5px 0 18px;
+}
+.input-center-eyebrow { color:#94701f; font-size:9px; font-weight:850; letter-spacing:.15em; }
+.input-center-header h1 { margin-top:7px; color:#172b46; font-size:clamp(25px,3vw,34px); font-weight:800; letter-spacing:-.035em; }
+.input-center-intro { margin-top:7px; max-width:690px; color:#657385; font-size:12px; line-height:1.75; }
+.input-center-mode {
+  display:inline-flex; flex:none; align-items:center; gap:8px; border:1px solid #eadfbe;
+  border-radius:6px; background:#faf7ef; padding:8px 10px; color:#80621a; font-size:9px; font-weight:750;
+}
+.input-center-mode-dot { width:7px; height:7px; border-radius:50%; background:#b18a2d; }
+.input-center-sequence { overflow:hidden; border:1px solid #e1e5ea; border-radius:9px; background:#fff; }
+.input-center-sequence-heading {
+  display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+  border-bottom:1px solid #e8ebef; padding:12px 15px;
+}
+.input-center-sequence-heading strong { color:#26384e; font-size:11px; }
+.input-center-sequence-heading span { color:#87919d; font-size:9px; }
+.input-center-sequence-track { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:15px 10px 13px; }
+.input-center-sequence-item {
+  position:relative; display:flex; min-width:0; flex-direction:column; align-items:center; gap:7px;
+  padding:0 6px; color:#566679; text-align:center; text-decoration:none;
+}
+.input-center-sequence-item > span {
+  display:grid; width:29px; height:29px; place-items:center; border:1px solid #e5dcc4; border-radius:50%;
+  background:#faf7ef; color:#8e6c1d; font-size:9px; font-weight:850;
+}
+.input-center-sequence-item small { max-width:100%; color:#667487; font-size:8px; line-height:1.4; }
+.input-center-sequence-item i {
+  position:absolute; top:14px; left:calc(50% + 19px); width:calc(100% - 38px); height:1px; background:#e3e7eb;
+}
+.input-center-sequence-item:hover > span { border-color:#b18a2d; background:#f3ecd8; }
+.input-center-phase { display:flex; flex-direction:column; gap:11px; }
+.input-center-phase-heading { display:flex; align-items:flex-start; gap:12px; }
+.input-center-phase-heading > span {
+  flex:none; border-right:2px solid #c7a64d; padding:2px 10px 2px 0; color:#94701f; font-size:9px; font-weight:850; letter-spacing:.08em;
+}
+.input-center-phase-heading h2 { color:#26384e; font-size:14px; font-weight:800; }
+.input-center-phase-heading p { margin-top:3px; color:#7b8795; font-size:10px; line-height:1.5; }
+.input-center-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.input-center-grid-single { grid-template-columns:minmax(0,1fr); }
+.input-center-card {
+  display:flex; min-width:0; flex-direction:column; border:1px solid #e1e5ea; border-radius:9px;
+  background:#fff; padding:14px; transition:border-color .16s ease, box-shadow .16s ease;
+}
+.input-center-card:hover { border-color:#d4c18c; box-shadow:0 4px 15px rgba(24,36,52,.045); }
+.input-center-card-top { display:flex; align-items:center; gap:8px; }
+.input-center-number { color:#9b7621; font-size:10px; font-weight:850; font-variant-numeric:tabular-nums; }
+.input-center-card-phase { color:#8994a1; font-size:8px; font-weight:750; letter-spacing:.1em; }
+.input-center-tag { margin-left:auto; border:1px solid #e1e5ea; border-radius:4px; padding:3px 6px; color:#768392; font-size:8px; font-weight:750; }
+.input-center-tag.is-required { border-color:#e6d9b7; background:#faf7ef; color:#85651d; }
+.input-center-card h3 { margin-top:12px; color:#22364e; font-size:13px; font-weight:800; }
+.input-center-purpose { margin-top:6px; min-height:52px; color:#657385; font-size:10px; line-height:1.65; }
+.input-center-card ul { display:grid; gap:5px; margin:12px 0 0; padding:0; list-style:none; }
+.input-center-card li { position:relative; padding-left:13px; color:#526174; font-size:9px; line-height:1.5; }
+.input-center-card li::before { position:absolute; left:0; color:#b18a2d; content:"•"; }
+.input-center-note { margin-top:12px; border-top:1px solid #edf0f3; padding-top:10px; color:#818d9a; font-size:9px; line-height:1.6; }
+.input-center-link {
+  display:flex; align-items:center; justify-content:space-between; gap:9px; margin-top:13px; border-top:1px solid #edf0f3;
+  padding-top:11px; color:#8e6c1d; font-size:10px; font-weight:800; text-decoration:none;
+}
+.input-center-link:hover { color:#5d4819; }
+.input-center-link span { font-size:14px; }
+.input-center-rules { border:1px solid #e4e7eb; border-radius:9px; background:#fafbfc; padding:15px; }
+.input-center-rules > h2 { color:#273a51; font-size:12px; font-weight:800; }
+.input-center-rules-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px 22px; margin-top:12px; }
+.input-center-rules-grid article { border-top:1px solid #e5e9ed; padding-top:9px; }
+.input-center-rules-grid strong { color:#3d4e62; font-size:10px; font-weight:800; }
+.input-center-rules-grid p { margin-top:4px; color:#748191; font-size:9px; line-height:1.6; }
+@media (max-width:1000px) {
+  .input-center-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .input-center-sequence-track { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px 0; }
+  .input-center-sequence-item:nth-child(4) i { display:none; }
+}
+@media (max-width:640px) {
+  .input-center-header { flex-direction:column; }
+  .input-center-mode { align-self:flex-start; }
+  .input-center-grid,.input-center-rules-grid { grid-template-columns:minmax(0,1fr); }
+  .input-center-purpose { min-height:0; }
+  .input-center-sequence-heading { align-items:flex-start; flex-direction:column; gap:4px; }
+  .input-center-sequence-track { grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px 5px; }
+  .input-center-sequence-item i { display:none; }
+}
