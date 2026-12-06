@@ -67,7 +67,8 @@ async function submitCurrentInputFlow(page) {
     return true;
   });
   if (!clicked) throw new Error("Guided input review did not expose a final Save button.");
-  await page.locator(".input-flow-success").waitFor({ timeout: 10000 });
+  await page.locator(".input-flow-modal").waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("status").last().waitFor({ state: "visible", timeout: 10000 });
 }
 
 async function main() {
