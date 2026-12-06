@@ -401,12 +401,16 @@ function ReportsView({
   reports,
   search,
   onSearch,
+  onAdd,
   onExport,
+  onStatus,
 }: {
   reports: DemoReport[];
   search: string;
   onSearch: (value: string) => void;
+  onAdd: () => void;
   onExport: () => void;
+  onStatus: (id: string, status: DemoReport["status"]) => void;
 }) {
   const openCount = reports.filter((report) => report.status !== "Selesai").length;
   const completedCount = reports.filter((report) => report.status === "Selesai").length;
@@ -417,7 +421,7 @@ function ReportsView({
         eyebrow="OPERASIONAL · PEMANTAUAN"
         title="Pusat Laporan"
         description="Telusuri contoh laporan dan ekspor ringkasan untuk demonstrasi."
-        action={<Button variant="secondary" onClick={onExport}>⇩ Ekspor CSV</Button>}
+        action={<div className="flex flex-wrap gap-2"><Button onClick={onAdd}>＋ Laporan baru</Button><Button variant="secondary" onClick={onExport}>⇩ Ekspor CSV</Button></div>}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <Metric label="Total laporan demo" value={reports.length} />
@@ -449,7 +453,14 @@ function ReportsView({
               <span className="rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[#475569]">{report.tps}</span>
             </div>
             <p className="mt-2 text-[10px] text-[#8995A6]">{report.reporter} · {report.region}</p>
-            <p className="mt-3 text-[10px] text-amber-800">Data demonstrasi, bukan laporan resmi.</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E8EF] pt-3">
+              <p className="text-[10px] text-amber-800">Data simulasi</p>
+              <label className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">Status
+                <select value={report.status} onChange={(event) => onStatus(report.id, event.target.value as DemoReport["status"])} className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[10px]">
+                  {["Diterima","Ditinjau","Perlu informasi","Ditindaklanjuti","Selesai"].map((value) => <option key={value}>{value}</option>)}
+                </select>
+              </label>
+            </div>
           </SectionCard>
         )) : (
           <div className="xl:col-span-2">
