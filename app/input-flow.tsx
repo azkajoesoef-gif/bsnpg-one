@@ -44,7 +44,9 @@ export function InputFlowModal({
     return true;
   }
 
-  function handleNext() {
+  function handleNext(event?: React.MouseEvent<HTMLButtonElement>) {
+    event?.preventDefault();
+    event?.stopPropagation();
     if (!validateCurrentStep()) return;
     setActiveStep((value) => Math.min(steps.length - 1, value + 1));
   }
@@ -100,7 +102,7 @@ export function InputFlowModal({
               {isLast ? (
                 <button type="submit" className="input-flow-submit">{submitLabel}</button>
               ) : (
-                <button type="button" className="input-flow-next" onClick={handleNext}>Lanjutkan <span aria-hidden="true">→</span></button>
+                <button type="button" className="input-flow-next" onClick={(event) => handleNext(event)}>Lanjutkan <span aria-hidden="true">→</span></button>
               )}
             </div>
           </footer>
