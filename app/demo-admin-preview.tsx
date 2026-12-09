@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
 import { demoPersonel, demoTrainingPrograms, demoSeedVersion } from "@/lib/demo-dataset";
@@ -95,6 +95,49 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [unitType, setUnitType] = useState("Bagian");
   const [unitName, setUnitName] = useState("");
   const [unitParent, setUnitParent] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("buat") !== "1") return;
+
+    if (module === "personel") {
+      setEditingPersonId(null);
+      setPersonName("");
+      setPersonEmail("");
+      setPersonPhone("");
+      setPersonPosition("");
+      setPersonUnit(bureaus[0]?.name ?? "");
+      setPersonSection(bureaus[0]?.sections[0] ?? "");
+      setPersonRegion("");
+      setPersonStatus("Perlu verifikasi");
+      setShowPersonForm(true);
+      setNotice("");
+    } else if (module === "organisasi") {
+      setUnitType("Bagian");
+      setUnitParent(bureaus[0]?.name ?? "");
+      setUnitName("");
+      setShowUnitForm(true);
+      setNotice("");
+    } else if (module === "academy") {
+      setEditingProgramId(null);
+      setProgramTitle("");
+      setProgramType("");
+      setProgramDate("");
+      setProgramPeople("30");
+      setProgramProgress("0");
+      setProgramStatus("Direncanakan");
+      setShowProgramForm(true);
+      setNotice("");
+    }
+
+    params.delete("buat");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + (query ? "?" + query : "") + window.location.hash
+    );
+  }, [module, bureaus]);
 
   const peopleFiltered = useMemo(() => people.filter((person) => {
     const query = search.trim().toLocaleLowerCase("id-ID");
@@ -224,14 +267,64 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   ];
 
   const unitSteps: InputFlowStep[] = [
-    { label: "Jenis unit", title: "Tentukan jenis unit", description: "Pilih apakah akan menambah biro, bagian pada biro, atau unit pendukung.", content: <FormGrid>
-      <InputSelect label="Jenis unit" value={unitType} onChange={setUnitType} options={["Biro", "Bagian", "Unit pendukung"]} required/>
-      {unitType === "Bagian" && <InputSelect label="Biro induk" value={unitParent} onChange={setUnitParent} options={bureaus.map((bureau) => bureau.name)} required/>}
-      <InputField label="Nama unit" value={unitName} onChange={setUnitName} required placeholder={unitType === "Bagian" ? "Nama bagian" : unitType === "Biro" ? "Nama biro" : "Nama unit pendukung"}/>
-    </FormGrid> },
-    { label: "Periksa", title: "Periksa struktur", description: "Unit akan ditambahkan hanya pada konfigurasi simulasi di browser ini.", content: <ReviewRows rows={[
-      ["Jenis", unitType], ["Nama", unitName], ["Induk", unitType === "Bagian" ? unitParent : unitType === "Biro" ? "Tingkat biro" : "Di luar biro"],
-    ]}/> },
+    {
+      label: "Struktur",
+      title: "Jenis unit dan induk",
+      description: "Tentukan tingkat unit. Bagian harus ditempatkan di bawah biro induk.",
+      content: <FormGrid>
+        <InputSelect
+          label="Jenis unit"
+          value={unitType}
+          onChange={setUnitType}
+          options={["Biro", "Bagian", "Unit pendukung"]}
+          required
+        />
+        {unitType === "Bagian" && (
+          <InputSelect
+            label="Biro induk"
+            value={unitParent}
+            onChange={setUnitParent}
+            options={bureaus.map((bureau) => bureau.name)}
+            required
+            help="Pilih biro tempat bagian ini berada."
+          />
+        )}
+        {unitType !== "Bagian" && (
+          <p className="col-span-full rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+            {unitType === "Biro"
+              ? "Biro berada pada tingkat utama organisasi."
+              : "Unit pendukung dicatat sebagai unit tersendiri, di luar struktur biro dan bagian."}
+          </p>
+        )}
+      </FormGrid>,
+    },
+    {
+      label: "Nama unit",
+      title: "Nama unit organisasi",
+      description: "Gunakan nomenklatur yang sedang diuji. Nama unit dapat ditinjau kembali sebelum disimpan.",
+      content: (
+        <InputField
+          label={unitType === "Biro" ? "Nama biro" : unitType === "Bagian" ? "Nama bagian" : "Nama unit pendukung"}
+          value={unitName}
+          onChange={setUnitName}
+          required
+          placeholder={unitType === "Bagian" ? "Contoh: Bagian Administrasi" : unitType === "Biro" ? "Contoh: Biro Organisasi" : "Contoh: Unit Pendukung"}
+          help="Maksimal gunakan satu nama unit yang jelas dan tidak kosong."
+        />
+      ),
+    },
+    {
+      label: "Periksa",
+      title: "Periksa struktur",
+      description: "Unit akan ditambahkan hanya pada konfigurasi simulasi di browser ini.",
+      content: (
+        <ReviewRows rows={[
+          ["Jenis", unitType],
+          ["Nama", unitName],
+          ["Induk", unitType === "Bagian" ? unitParent : unitType === "Biro" ? "Tingkat biro" : "Di luar biro"],
+        ]} />
+      ),
+    },
   ];
 
   return (
