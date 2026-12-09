@@ -93,3 +93,15 @@ Sebelum penggunaan data riil, definisikan skema final, ID referensi, peran dan c
 ## Cakupan implementasi
 
 Implementasi aktif berada di app/input-flow.tsx, lib/use-demo-collection.ts, app/demo-admin-preview.tsx, app/demo-workspace.tsx, dan app/witness-workspace.tsx. Komponen langkah input dibuat bersama agar pola validasi, review, tombol, dan responsivitas tetap seragam.
+
+
+## Akses langsung dari Pusat Input Data
+
+Pusat Input Data menjadi pintu masuk utama untuk memulai pengisian. Dalam mode simulasi, setiap tombol pada tujuh langkah membuka formulir tambah yang sesuai secara langsung, bukan sekadar membuka halaman modul. Sesudah formulir ditutup, pengguna kembali ke ruang modul terkait tanpa kehilangan data lain yang sudah tersimpan.
+
+Form Organisasi memiliki tiga tahap terpisah:
+1. Jenis unit dan biro induk (bila jenisnya Bagian).
+2. Nama unit.
+3. Ringkasan pemeriksaan sebelum penambahan.
+
+Seluruh alur tetap memakai data simulasi lokal. Tidak ada perubahan schema, Supabase, RLS, autentikasi, atau data produksi.
