@@ -93,7 +93,7 @@ export function InputFlowModal({
           <button type="button" className="input-flow-close" onClick={requestClose} aria-label="Tutup formulir">×</button>
         </header>
 
-        <ol className="input-flow-steps" aria-label="Tahapan pengisian">
+        <ol className="input-flow-steps" aria-label="Tahapan pengisian" style={{ gridTemplateColumns: `repeat(${Math.min(steps.length, 3)}, minmax(0, 1fr))` }}>
           {steps.map((step, index) => (
             <li key={step.label} aria-current={index === activeStep ? "step" : undefined} className={index === activeStep ? "is-current" : index < activeStep ? "is-done" : ""}>
               <span>{index < activeStep ? "✓" : index + 1}</span>
