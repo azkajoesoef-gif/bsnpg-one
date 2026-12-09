@@ -211,9 +211,25 @@ async function main() {
     if (await page.locator(".input-center-card").count() !== 7) {
       throw new Error("The input center does not show all seven ordered data-entry steps.");
     }
-    await page.getByRole("link", { name: /Buka organisasi/ }).waitFor();
-    await page.getByRole("link", { name: /Buka personel/ }).waitFor();
-    console.log("PASS: Pusat Input Data documents seven ordered steps and module shortcuts.");
+    const quickStartFlows = [
+      { label: /Tambah unit organisasi/, path: "/organisasi", title: "Tambah unit organisasi" },
+      { label: /Tambah personel/, path: "/personel", title: "Tambah personel" },
+      { label: /Tambah program Academy/, path: "/academy", title: "Tambah program Academy" },
+      { label: /Tambah pendaftar/, path: "/", title: "Pendaftaran saksi" },
+      { label: /Tambah kegiatan/, path: "/kegiatan", title: "Tambah kegiatan" },
+      { label: /Buat laporan/, path: "/laporan", title: "Buat laporan" },
+      { label: /Tambah dokumen/, path: "/dokumen", title: "Tambah dokumen" },
+    ];
+    for (const flow of quickStartFlows) {
+      await page.goto(baseUrl + "/input-data", { waitUntil: "domcontentloaded" });
+      await page.getByRole("link", { name: flow.label }).click();
+      await page.waitForURL((url) => url.pathname === flow.path, { timeout: 10000 });
+      await page.locator(".input-flow-modal").waitFor({ state: "visible", timeout: 10000 });
+      await page.locator(".input-flow-header h2").getByText(flow.title, { exact: true }).waitFor();
+      await page.locator(".input-flow-cancel").click();
+      await page.locator(".input-flow-modal").waitFor({ state: "detached" });
+    }
+    console.log("PASS: all seven Pusat Input Data shortcuts open the correct guided form directly.");
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Tambah personel/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Draft Discard Guard");
@@ -238,11 +254,12 @@ async function main() {
 
     await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
     await page.locator(".input-flow-launch").click();
-    await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
     await advanceInputFlow(page, 2);
+    await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
+    await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Bagian Uji Input Terarah", { exact: true }).waitFor();
-    console.log("PASS: organization input adds a child unit under the selected bureau.");
+    console.log("PASS: organization input follows structure, unit name, review, and local save.");
 
     await page.goto(baseUrl + "/academy", { waitUntil: "domcontentloaded" });
     await page.locator(".input-flow-launch").click();
