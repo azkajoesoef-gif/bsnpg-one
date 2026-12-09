@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { demoSeedVersion } from "@/lib/demo-dataset";
 import { useDemoCollection } from "@/lib/use-demo-collection";
 import { InputField, InputFlowModal, InputReview, InputSelect, InputTextarea, type InputFlowStep } from "@/app/input-flow";
@@ -69,6 +69,47 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("buat") !== "1") return;
+
+    if (module === "kegiatan") {
+      setActivityTitle("");
+      setActivityCategory("");
+      setActivityDate("");
+      setActivityLocation("");
+      setActivitySummary("");
+      setShowActivityForm(true);
+      setNotice("");
+    } else if (module === "laporan") {
+      setReportTitle("");
+      setReportCategory("");
+      setReportPriority("Sedang");
+      setReportDate(new Date().toISOString().slice(0, 10));
+      setReportReporter("");
+      setReportRegion("");
+      setReportTps("");
+      setReportSummary("");
+      setShowReportForm(true);
+      setNotice("");
+    } else if (module === "dokumen") {
+      setDocumentTitle("");
+      setDocumentCategory("");
+      setDocumentDescription("");
+      setDocumentFileName("");
+      setShowDocumentForm(true);
+      setNotice("");
+    }
+
+    params.delete("buat");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + (query ? "?" + query : "") + window.location.hash
+    );
+  }, [module]);
 
   const filteredActivities = activities.filter((activity) => {
     const matchesText = `${activity.title} ${activity.category} ${activity.location}`
@@ -256,13 +297,13 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
           status={activityStatus}
           onSearch={setActivitySearch}
           onStatus={setActivityStatus}
-          onCreate={() => setShowActivityForm(true)}
+          onCreate={() => { setActivityTitle(""); setActivityCategory(""); setActivityDate(""); setActivityLocation(""); setActivitySummary(""); setShowActivityForm(true); setNotice(""); }}
           onComplete={(id) => setActivities((current) => current.map((item) => item.id === id ? { ...item, status: "Selesai" } : item))}
           onDelete={(id) => { if (window.confirm("Hapus kegiatan demo ini?")) setActivities((current) => current.filter((item) => item.id !== id)); }}
         />
       )}
-      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onAdd={() => setShowReportForm(true)} onExport={exportReports} onStatus={(id, status) => setReports((current) => current.map((report) => report.id === id ? { ...report, status } : report))} />}
-      {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => setShowDocumentForm(true)} onDownload={downloadDocument} />}
+      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onAdd={() => { setReportTitle(""); setReportCategory(""); setReportPriority("Sedang"); setReportDate(new Date().toISOString().slice(0, 10)); setReportReporter(""); setReportRegion(""); setReportTps(""); setReportSummary(""); setShowReportForm(true); setNotice(""); }} onExport={exportReports} onStatus={(id, status) => setReports((current) => current.map((report) => report.id === id ? { ...report, status } : report))} />}
+      {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => { setDocumentTitle(""); setDocumentCategory(""); setDocumentDescription(""); setDocumentFileName(""); setShowDocumentForm(true); setNotice(""); }} onDownload={downloadDocument} />}
       {module === "ai-assistant" && <AssistantView messages={chatMessages} input={chatInput} loading={chatLoading} onInput={setChatInput} onSubmit={replyToAssistant} />}
       {showActivityForm && <InputFlowModal title="Tambah kegiatan" description="Isi tahap utama, pelaksanaan, lalu periksa sebelum menyimpan." steps={activitySteps} onClose={() => setShowActivityForm(false)} onSubmit={createActivity} submitLabel="Simpan kegiatan demo"/>}
       {showReportForm && <InputFlowModal title="Buat laporan" description="Klasifikasikan laporan, lengkapi konteks, lalu periksa sebelum dikirim." steps={reportSteps} onClose={() => setShowReportForm(false)} onSubmit={createReport} submitLabel="Simpan laporan demo"/>}
