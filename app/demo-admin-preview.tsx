@@ -97,46 +97,50 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [unitParent, setUnitParent] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("buat") !== "1") return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("buat") !== "1") return;
 
-    if (module === "personel") {
-      setEditingPersonId(null);
-      setPersonName("");
-      setPersonEmail("");
-      setPersonPhone("");
-      setPersonPosition("");
-      setPersonUnit(bureaus[0]?.name ?? "");
-      setPersonSection(bureaus[0]?.sections[0] ?? "");
-      setPersonRegion("");
-      setPersonStatus("Perlu verifikasi");
-      setShowPersonForm(true);
-      setNotice("");
-    } else if (module === "organisasi") {
-      setUnitType("Bagian");
-      setUnitParent(bureaus[0]?.name ?? "");
-      setUnitName("");
-      setShowUnitForm(true);
-      setNotice("");
-    } else if (module === "academy") {
-      setEditingProgramId(null);
-      setProgramTitle("");
-      setProgramType("");
-      setProgramDate("");
-      setProgramPeople("30");
-      setProgramProgress("0");
-      setProgramStatus("Direncanakan");
-      setShowProgramForm(true);
-      setNotice("");
-    }
+      if (module === "personel") {
+        setEditingPersonId(null);
+        setPersonName("");
+        setPersonEmail("");
+        setPersonPhone("");
+        setPersonPosition("");
+        setPersonUnit(bureaus[0]?.name ?? "");
+        setPersonSection(bureaus[0]?.sections[0] ?? "");
+        setPersonRegion("");
+        setPersonStatus("Perlu verifikasi");
+        setShowPersonForm(true);
+        setNotice("");
+      } else if (module === "organisasi") {
+        setUnitType("Bagian");
+        setUnitParent(bureaus[0]?.name ?? "");
+        setUnitName("");
+        setShowUnitForm(true);
+        setNotice("");
+      } else if (module === "academy") {
+        setEditingProgramId(null);
+        setProgramTitle("");
+        setProgramType("");
+        setProgramDate("");
+        setProgramPeople("30");
+        setProgramProgress("0");
+        setProgramStatus("Direncanakan");
+        setShowProgramForm(true);
+        setNotice("");
+      }
 
-    params.delete("buat");
-    const query = params.toString();
-    window.history.replaceState(
-      window.history.state,
-      "",
-      window.location.pathname + (query ? "?" + query : "") + window.location.hash
-    );
+      params.delete("buat");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + (query ? "?" + query : "") + window.location.hash
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [module, bureaus]);
 
   const peopleFiltered = useMemo(() => people.filter((person) => {
