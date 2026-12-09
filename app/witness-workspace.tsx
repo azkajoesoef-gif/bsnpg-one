@@ -85,6 +85,28 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     }
   }, [hydrated, witnesses, reports]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("buat") !== "1" || mode !== "pengelola") return;
+
+    setWitnessName("");
+    setWitnessPhone("");
+    setWitnessCity(cities[0]);
+    setWitnessDistrict("");
+    setWitnessVillage("");
+    setWitnessTps("");
+    setShowWitnessForm(true);
+    setError("");
+
+    params.delete("buat");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + (query ? "?" + query : "") + window.location.hash
+    );
+  }, [mode]);
+
   const selectedWitness = witnesses.find((witness) => witness.id === selectedWitnessId) ?? witnesses[0];
   const activeCount = witnesses.filter((witness) => witness.status === "Aktif di TPS").length;
   const assignedCount = witnesses.filter((witness) => ["Ditugaskan", "Belum check-in", "Aktif di TPS", "Selesai"].includes(witness.status)).length;
