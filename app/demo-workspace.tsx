@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { demoSeedVersion } from "@/lib/demo-dataset";
+import { useDemoCollection } from "@/lib/use-demo-collection";
+import { InputField, InputFlowModal, InputReview, InputSelect, InputTextarea, type InputFlowStep } from "@/app/input-flow";
 import {
   demoActivities,
   demoDocuments,
@@ -9,7 +12,7 @@ import {
   type DemoDocument,
   type DemoReport,
 } from "@/lib/prototype-data";
-import { activityCategories, documentCategories, priorityStyles } from "@/lib/master-data";
+import { activityCategories, reportCategories, documentCategories, priorityStyles } from "@/lib/master-data";
 import { Button, EmptyState as SharedEmptyState, MetricCard, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 
 export type DemoModule = "kegiatan" | "laporan" | "dokumen" | "ai-assistant";
@@ -35,19 +38,82 @@ function DemoBanner() {
 }
 
 export function DemoWorkspace({ module }: { module: DemoModule }) {
-  const [activities, setActivities] = useState<DemoActivity[]>(demoActivities);
-  const [reports] = useState<DemoReport[]>(demoReports);
-  const [documents, setDocuments] = useState<(DemoDocument & { file?: File })[]>(demoDocuments);
+  const [activities, setActivities] = useDemoCollection<DemoActivity>("bsnpg-one-demo-activities-" + demoSeedVersion, demoActivities);
+  const [reports, setReports] = useDemoCollection<DemoReport>("bsnpg-one-demo-reports-" + demoSeedVersion, demoReports);
+  const [documents, setDocuments] = useDemoCollection<DemoDocument>("bsnpg-one-demo-documents-" + demoSeedVersion, demoDocuments);
   const [activitySearch, setActivitySearch] = useState("");
   const [activityStatus, setActivityStatus] = useState("");
   const [reportSearch, setReportSearch] = useState("");
   const [documentSearch, setDocumentSearch] = useState("");
   const [showActivityForm, setShowActivityForm] = useState(false);
+  const [showReportForm, setShowReportForm] = useState(false);
   const [showDocumentForm, setShowDocumentForm] = useState(false);
   const [notice, setNotice] = useState("");
+  const [activityTitle, setActivityTitle] = useState("");
+  const [activityCategory, setActivityCategory] = useState("");
+  const [activityDate, setActivityDate] = useState("");
+  const [activityLocation, setActivityLocation] = useState("");
+  const [activitySummary, setActivitySummary] = useState("");
+  const [reportTitle, setReportTitle] = useState("");
+  const [reportCategory, setReportCategory] = useState("");
+  const [reportPriority, setReportPriority] = useState("Sedang");
+  const [reportDate, setReportDate] = useState(new Date().toISOString().slice(0, 10));
+  const [reportReporter, setReportReporter] = useState("");
+  const [reportRegion, setReportRegion] = useState("");
+  const [reportTps, setReportTps] = useState("");
+  const [reportSummary, setReportSummary] = useState("");
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentCategory, setDocumentCategory] = useState("");
+  const [documentDescription, setDocumentDescription] = useState("");
+  const [documentFileName, setDocumentFileName] = useState("");
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("buat") !== "1") return;
+
+      if (module === "kegiatan") {
+        setActivityTitle("");
+        setActivityCategory("");
+        setActivityDate("");
+        setActivityLocation("");
+        setActivitySummary("");
+        setShowActivityForm(true);
+        setNotice("");
+      } else if (module === "laporan") {
+        setReportTitle("");
+        setReportCategory("");
+        setReportPriority("Sedang");
+        setReportDate(new Date().toISOString().slice(0, 10));
+        setReportReporter("");
+        setReportRegion("");
+        setReportTps("");
+        setReportSummary("");
+        setShowReportForm(true);
+        setNotice("");
+      } else if (module === "dokumen") {
+        setDocumentTitle("");
+        setDocumentCategory("");
+        setDocumentDescription("");
+        setDocumentFileName("");
+        setShowDocumentForm(true);
+        setNotice("");
+      }
+
+      params.delete("buat");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + (query ? "?" + query : "") + window.location.hash
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [module]);
 
   const filteredActivities = activities.filter((activity) => {
     const matchesText = `${activity.title} ${activity.category} ${activity.location}`
@@ -67,62 +133,56 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   );
 
 
+  function resetActivityForm() {
+    setActivityTitle(""); setActivityCategory(""); setActivityDate(""); setActivityLocation(""); setActivitySummary("");
+  }
+
   function createActivity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const title = String(formData.get("title") ?? "").trim();
-    if (!title) return;
     const item: DemoActivity = {
-      id: `demo-activity-${crypto.randomUUID()}`,
-      title,
-      category: String(formData.get("category") ?? "Umum").trim() || "Umum",
-      date: String(formData.get("date") ?? ""),
-      location: String(formData.get("location") ?? "").trim() || "Belum ditentukan",
-      status: "Direncanakan",
-      summary: String(formData.get("summary") ?? "").trim() || "Catatan demo.",
+      id: `DEMO-AKT-${crypto.randomUUID()}`,
+      title: activityTitle.trim(), category: activityCategory, date: activityDate,
+      location: activityLocation.trim() || "Belum ditentukan",
+      status: "Direncanakan", summary: activitySummary.trim() || "Belum ada ringkasan.",
     };
     setActivities((current) => [item, ...current]);
-    setShowActivityForm(false);
-    setNotice("Kegiatan demo ditambahkan. Perubahan ini hanya berlaku selama sesi browser.");
+    setShowActivityForm(false); resetActivityForm();
+    setNotice("Kegiatan simulasi berhasil dibuat. Data tersimpan lokal pada browser ini.");
+  }
+
+  function createReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const item: DemoReport = {
+      id: `DEMO-LAP-${crypto.randomUUID()}`, title: reportTitle.trim(), category: reportCategory,
+      date: reportDate, status: "Diterima", summary: reportSummary.trim(), priority: reportPriority,
+      reporter: reportReporter.trim(), region: reportRegion, tps: reportTps.trim() || "Belum ditentukan",
+    };
+    setReports((current) => [item, ...current]);
+    setShowReportForm(false);
+    setNotice("Laporan simulasi berhasil dibuat dan masuk ke daftar laporan.");
+    setReportTitle(""); setReportCategory(""); setReportPriority("Sedang"); setReportDate(new Date().toISOString().slice(0, 10));
+    setReportReporter(""); setReportRegion(""); setReportTps(""); setReportSummary("");
   }
 
   function createDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const file = form.elements.namedItem("file");
-    const selectedFile = file instanceof HTMLInputElement ? file.files?.[0] : undefined;
-    const title = String(data.get("title") ?? "").trim();
-    if (!title) return;
-    const item: DemoDocument & { file?: File } = {
-      id: `demo-document-${crypto.randomUUID()}`,
-      title,
-      category: String(data.get("category") ?? "Dokumen").trim() || "Dokumen",
+    const title = documentTitle.trim();
+    const item: DemoDocument = {
+      id: `DEMO-DOC-${crypto.randomUUID()}`, title, category: documentCategory,
       date: new Date().toISOString().slice(0, 10),
-      description: String(data.get("description") ?? "").trim() || "Dokumen demo lokal.",
-      fileName: selectedFile?.name ?? `${title.replace(/\s+/g, "-")}-DEMO.txt`,
-      file: selectedFile,
+      description: documentDescription.trim() || "Belum ada deskripsi.",
+      fileName: documentFileName || `${title.replace(/\\s+/g, "-")}-DEMO.txt`,
     };
     setDocuments((current) => [item, ...current]);
     setShowDocumentForm(false);
-    setNotice("Dokumen demo ditambahkan. File tidak diunggah ke server.");
+    setNotice("Metadata dokumen demo berhasil ditambahkan. Konten file tidak diunggah atau disimpan.");
+    setDocumentTitle(""); setDocumentCategory(""); setDocumentDescription(""); setDocumentFileName("");
   }
 
-  function downloadDocument(demoDocument: DemoDocument & { file?: File }) {
-    if (demoDocument.file) {
-      const url = URL.createObjectURL(demoDocument.file);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = demoDocument.file.name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
-    }
+  function downloadDocument(demoDocument: DemoDocument) {
     downloadText(
       demoDocument.fileName,
-      `DOKUMEN DEMO BSNPG ONE\n${demoDocument.title}\n\n${demoDocument.description}\n\nContoh lokal untuk demonstrasi. Bukan dokumen resmi.`
+      `DOKUMEN DEMO BSNPG ONE\\n${demoDocument.title}\\n\\n${demoDocument.description}\\n\\nFile ini dibuat otomatis untuk simulasi. Bukan dokumen resmi.`
     );
   }
 
@@ -181,6 +241,54 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
     }
   }
 
+  const activitySteps: InputFlowStep[] = [
+    { label: "Kegiatan", title: "Identitas kegiatan", description: "Tentukan nama kegiatan dan kategori agar mudah ditemukan kembali.", content: <div className="input-flow-grid">
+      <InputField label="Nama kegiatan" value={activityTitle} onChange={setActivityTitle} required placeholder="Contoh: Rapat koordinasi wilayah"/>
+      <InputSelect label="Kategori" value={activityCategory} onChange={setActivityCategory} options={[...activityCategories]} required/>
+    </div> },
+    { label: "Pelaksanaan", title: "Jadwal dan ringkasan", description: "Jadwal dan lokasi boleh dilengkapi sekarang atau diperbarui kemudian.", content: <div className="space-y-4">
+      <div className="input-flow-grid"><InputField label="Tanggal" value={activityDate} onChange={setActivityDate} type="date"/><InputField label="Lokasi" value={activityLocation} onChange={setActivityLocation} placeholder="Lokasi atau wilayah"/></div>
+      <InputTextarea label="Ringkasan / tujuan" value={activitySummary} onChange={setActivitySummary} placeholder="Apa tujuan kegiatan dan hasil yang diharapkan?"/>
+    </div> },
+    { label: "Periksa", title: "Periksa kegiatan", description: "Setelah disimpan, kegiatan masuk ke daftar dengan status awal Direncanakan.", content: <InputReview rows={[
+      ["Nama kegiatan", activityTitle], ["Kategori", activityCategory], ["Tanggal", activityDate || "Belum ditentukan"],
+      ["Lokasi", activityLocation || "Belum ditentukan"], ["Ringkasan", activitySummary || "Belum ada ringkasan"], ["Status awal", "Direncanakan"],
+    ]}/> },
+  ];
+
+  const reportSteps: InputFlowStep[] = [
+    { label: "Laporan", title: "Identitas laporan", description: "Beri judul dan klasifikasi awal agar laporan mudah disaring dan ditindaklanjuti.", content: <div className="input-flow-grid">
+      <InputField label="Judul laporan" value={reportTitle} onChange={setReportTitle} required placeholder="Ringkasan kendala atau kejadian"/>
+      <InputSelect label="Kategori" value={reportCategory} onChange={setReportCategory} options={[...reportCategories]} required/>
+      <InputSelect label="Prioritas" value={reportPriority} onChange={setReportPriority} options={["Rendah","Sedang","Tinggi","Mendesak"]}/>
+      <InputField label="Tanggal laporan" value={reportDate} onChange={setReportDate} type="date" required/>
+    </div> },
+    { label: "Konteks", title: "Pelapor dan lokasi", description: "Lengkapi konteks agar petugas penerima memahami asal laporan.", content: <div className="space-y-4">
+      <div className="input-flow-grid"><InputField label="Nama pelapor" value={reportReporter} onChange={setReportReporter} required placeholder="Nama contoh"/><InputSelect label="Wilayah" value={reportRegion} onChange={setReportRegion} options={["Jakarta Pusat","Jakarta Utara","Jakarta Barat","Jakarta Selatan","Jakarta Timur","Kepulauan Seribu"]} required/></div>
+      <InputField label="Nomor / ID TPS" value={reportTps} onChange={setReportTps} placeholder="Opsional bila tidak terkait TPS"/>
+      <InputTextarea label="Uraian laporan" value={reportSummary} onChange={setReportSummary} required minLength={8} placeholder="Tuliskan apa yang terjadi, kapan, dan tindak lanjut yang dibutuhkan." help="Sampaikan fakta, hindari asumsi. Minimal 8 karakter."/>
+    </div> },
+    { label: "Periksa", title: "Periksa laporan", description: "Laporan simulasi akan masuk dengan status awal Diterima.", content: <InputReview rows={[
+      ["Judul", reportTitle], ["Kategori", reportCategory], ["Prioritas", reportPriority], ["Tanggal", reportDate],
+      ["Pelapor", reportReporter], ["Wilayah", reportRegion], ["TPS", reportTps || "Tidak dicantumkan"], ["Uraian", reportSummary], ["Status awal", "Diterima"],
+    ]}/> },
+  ];
+
+  const documentSteps: InputFlowStep[] = [
+    { label: "Dokumen", title: "Identitas dokumen", description: "Beri nama dan kategori yang menggambarkan isi dokumen.", content: <div className="input-flow-grid">
+      <InputField label="Nama dokumen" value={documentTitle} onChange={setDocumentTitle} required placeholder="Contoh: Pedoman Administrasi Kegiatan"/>
+      <InputSelect label="Kategori" value={documentCategory} onChange={setDocumentCategory} options={[...documentCategories]} required/>
+    </div> },
+    { label: "Lampiran", title: "Deskripsi dan referensi file", description: "Pada mode simulasi, hanya nama file yang dicatat. Konten file tidak diunggah.", content: <div className="space-y-4">
+      <InputTextarea label="Deskripsi" value={documentDescription} onChange={setDocumentDescription} placeholder="Ringkasan isi dan kegunaan dokumen."/>
+      <label className="input-flow-field"><span>File referensi (opsional)</span><input type="file" onChange={(event) => setDocumentFileName(event.target.files?.[0]?.name ?? "")}/><small>{documentFileName ? "Nama file: " + documentFileName : "Pilih file untuk mencatat nama lampiran pada data demo."}</small></label>
+    </div> },
+    { label: "Periksa", title: "Periksa dokumen", description: "Periksa metadata sebelum ditambahkan ke repositori simulasi.", content: <InputReview rows={[
+      ["Nama dokumen", documentTitle], ["Kategori", documentCategory], ["Deskripsi", documentDescription || "Belum ada deskripsi"],
+      ["File", documentFileName || "Belum ada file"], ["Tanggal input", new Date().toLocaleDateString("id-ID")],
+    ]}/> },
+  ];
+
   return (
     <div className="space-y-5">
       {module !== "ai-assistant" && <DemoBanner />}
@@ -193,16 +301,17 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
           status={activityStatus}
           onSearch={setActivitySearch}
           onStatus={setActivityStatus}
-          onCreate={() => setShowActivityForm(true)}
+          onCreate={() => { setActivityTitle(""); setActivityCategory(""); setActivityDate(""); setActivityLocation(""); setActivitySummary(""); setShowActivityForm(true); setNotice(""); }}
           onComplete={(id) => setActivities((current) => current.map((item) => item.id === id ? { ...item, status: "Selesai" } : item))}
           onDelete={(id) => { if (window.confirm("Hapus kegiatan demo ini?")) setActivities((current) => current.filter((item) => item.id !== id)); }}
         />
       )}
-      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onExport={exportReports} />}
-      {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => setShowDocumentForm(true)} onDownload={downloadDocument} />}
+      {module === "laporan" && <ReportsView reports={filteredReports} search={reportSearch} onSearch={setReportSearch} onAdd={() => { setReportTitle(""); setReportCategory(""); setReportPriority("Sedang"); setReportDate(new Date().toISOString().slice(0, 10)); setReportReporter(""); setReportRegion(""); setReportTps(""); setReportSummary(""); setShowReportForm(true); setNotice(""); }} onExport={exportReports} onStatus={(id, status) => setReports((current) => current.map((report) => report.id === id ? { ...report, status } : report))} />}
+      {module === "dokumen" && <DocumentsView documents={filteredDocuments} search={documentSearch} onSearch={setDocumentSearch} onAdd={() => { setDocumentTitle(""); setDocumentCategory(""); setDocumentDescription(""); setDocumentFileName(""); setShowDocumentForm(true); setNotice(""); }} onDownload={downloadDocument} />}
       {module === "ai-assistant" && <AssistantView messages={chatMessages} input={chatInput} loading={chatLoading} onInput={setChatInput} onSubmit={replyToAssistant} />}
-      {showActivityForm && <ActivityForm onClose={() => setShowActivityForm(false)} onSubmit={createActivity} />}
-      {showDocumentForm && <DocumentForm onClose={() => setShowDocumentForm(false)} onSubmit={createDocument} />}
+      {showActivityForm && <InputFlowModal title="Tambah kegiatan" description="Isi tahap utama, pelaksanaan, lalu periksa sebelum menyimpan." steps={activitySteps} onClose={() => setShowActivityForm(false)} onSubmit={createActivity} submitLabel="Simpan kegiatan demo"/>}
+      {showReportForm && <InputFlowModal title="Buat laporan" description="Klasifikasikan laporan, lengkapi konteks, lalu periksa sebelum dikirim." steps={reportSteps} onClose={() => setShowReportForm(false)} onSubmit={createReport} submitLabel="Simpan laporan demo"/>}
+      {showDocumentForm && <InputFlowModal title="Tambah dokumen" description="Lengkapi metadata dan referensi file untuk repositori simulasi." steps={documentSteps} onClose={() => setShowDocumentForm(false)} onSubmit={createDocument} submitLabel="Simpan dokumen demo"/>}
     </div>
   );
 }
@@ -337,12 +446,16 @@ function ReportsView({
   reports,
   search,
   onSearch,
+  onAdd,
   onExport,
+  onStatus,
 }: {
   reports: DemoReport[];
   search: string;
   onSearch: (value: string) => void;
+  onAdd: () => void;
   onExport: () => void;
+  onStatus: (id: string, status: DemoReport["status"]) => void;
 }) {
   const openCount = reports.filter((report) => report.status !== "Selesai").length;
   const completedCount = reports.filter((report) => report.status === "Selesai").length;
@@ -353,7 +466,7 @@ function ReportsView({
         eyebrow="OPERASIONAL · PEMANTAUAN"
         title="Pusat Laporan"
         description="Telusuri contoh laporan dan ekspor ringkasan untuk demonstrasi."
-        action={<Button variant="secondary" onClick={onExport}>⇩ Ekspor CSV</Button>}
+        action={<div className="flex flex-wrap gap-2"><Button onClick={onAdd}>＋ Laporan baru</Button><Button variant="secondary" onClick={onExport}>⇩ Ekspor CSV</Button></div>}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <Metric label="Total laporan demo" value={reports.length} />
@@ -385,7 +498,14 @@ function ReportsView({
               <span className="rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[#475569]">{report.tps}</span>
             </div>
             <p className="mt-2 text-[10px] text-[#8995A6]">{report.reporter} · {report.region}</p>
-            <p className="mt-3 text-[10px] text-amber-800">Data demonstrasi, bukan laporan resmi.</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E8EF] pt-3">
+              <p className="text-[10px] text-amber-800">Data simulasi</p>
+              <label className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">Status
+                <select value={report.status} onChange={(event) => onStatus(report.id, event.target.value as DemoReport["status"])} className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[10px]">
+                  {["Diterima","Ditinjau","Perlu informasi","Ditindaklanjuti","Selesai"].map((value) => <option key={value}>{value}</option>)}
+                </select>
+              </label>
+            </div>
           </SectionCard>
         )) : (
           <div className="xl:col-span-2">
@@ -539,57 +659,4 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 
 function EmptyState({ title, detail }: { title: string; detail: string }) {
   return <SharedEmptyState title={title} description={detail} />;
-}
-
-function ActivityForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return (
-    <Modal title="Kegiatan Baru (Demo)" onClose={onClose}>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <TextField label="Nama kegiatan" name="title" required />
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-slate-700">Kategori *</span>
-          <select name="category" required defaultValue="" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
-            <option value="" disabled>Pilih kategori kegiatan</option>
-            {activityCategories.map((category) => <option key={category} value={category}>{category}</option>)}
-          </select>
-        </label>
-        <TextField label="Tanggal" name="date" type="date" />
-        <TextField label="Lokasi" name="location" />
-        <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">Ringkasan</span><textarea name="summary" rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"/></label>
-        <ModalActions onClose={onClose} submitLabel="Tambah kegiatan" />
-      </form>
-    </Modal>
-  );
-}
-
-function DocumentForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return (
-    <Modal title="Tambah Dokumen Demo" onClose={onClose}>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <TextField label="Nama dokumen" name="title" required />
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-slate-700">Kategori *</span>
-          <select name="category" required defaultValue="" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
-            <option value="" disabled>Pilih kategori dokumen</option>
-            {documentCategories.map((category) => <option key={category} value={category}>{category}</option>)}
-          </select>
-        </label>
-        <TextField label="Deskripsi" name="description" />
-        <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">File (disimpan di memori browser saja)</span><input name="file" type="file" className="w-full rounded-lg border border-slate-200 p-2 text-sm"/></label>
-        <ModalActions onClose={onClose} submitLabel="Tambah demo" />
-      </form>
-    </Modal>
-  );
-}
-
-function TextField({ label, name, type = "text", required = false }: { label: string; name: string; type?: string; required?: boolean }) {
-  return <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">{label}{required && " *"}</span><input name={name} type={type} required={required} className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"/></label>;
-}
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"><section role="dialog" aria-modal="true" className="w-full max-w-xl rounded-xl bg-white p-6 shadow-xl"><div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold text-[#101c35]">{title}</h2><button type="button" onClick={onClose} aria-label="Tutup" className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100">×</button></div>{children}</section></div>;
-}
-
-function ModalActions({ onClose, submitLabel }: { onClose: () => void; submitLabel: string }) {
-  return <div className="flex justify-end gap-3 border-t border-slate-100 pt-4"><button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm">Batal</button><button type="submit" className="rounded-lg bg-[#101c35] px-4 py-2.5 text-sm font-medium text-white">{submitLabel}</button></div>;
 }

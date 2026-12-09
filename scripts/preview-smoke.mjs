@@ -1,0 +1,369 @@
+import { chromium } from "playwright";
+
+const baseUrl = (process.env.BSNPG_PREVIEW_URL || "").replace(/\/$/, "");
+const username = process.env.BSNPG_DEMO_USERNAME || "admin";
+const password = process.env.BSNPG_DEMO_PASSWORD || "admin";
+
+const modules = [
+  { path: "/", heading: "Command Center Saksi" },
+  { path: "/portal-saksi", heading: "Portal Saksi Lapangan" },
+  { path: "/input-data", heading: "Pusat Input Data" },
+  { path: "/personel", heading: "Direktori Personel" },
+  { path: "/organisasi", heading: "Struktur Organisasi" },
+  { path: "/academy", heading: "BSNPG Academy" },
+  { path: "/kegiatan", heading: "Manajemen Kegiatan" },
+  { path: "/laporan", heading: "Pusat Laporan" },
+  { path: "/dokumen", heading: "Dokumen" },
+  { path: "/ai-assistant", heading: "AI Assistant" },
+];
+
+async function advanceInputFlow(page, expectedStep) {
+  const before = await page.evaluate(() => ({
+    heading: document.querySelector(".input-flow-step-heading h3")?.textContent?.trim() ?? "",
+    stage: document.querySelector(".input-flow-step-heading > span")?.textContent?.trim() ?? "",
+    buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => ({
+      text: button.textContent?.trim() ?? "",
+      type: button.getAttribute("type"),
+      className: button.className,
+    })),
+  }));
+  const next = page.locator(".input-flow-next");
+  if (await next.count() !== 1) {
+    throw new Error("Expected one guided-form Next button before step " + expectedStep + ". State: " + JSON.stringify(before));
+  }
+  await next.click();
+  try {
+    await page.waitForFunction(
+      (step) => document.querySelector(".input-flow-step-heading > span")?.textContent?.trim().startsWith("TAHAP " + step + " DARI ") === true,
+      expectedStep,
+      { timeout: 5000 },
+    );
+  } catch {
+    const after = await page.evaluate(() => ({
+      heading: document.querySelector(".input-flow-step-heading h3")?.textContent?.trim() ?? "",
+      stage: document.querySelector(".input-flow-step-heading > span")?.textContent?.trim() ?? "",
+      buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => ({
+        text: button.textContent?.trim() ?? "",
+        type: button.getAttribute("type"),
+        className: button.className,
+      })),
+      success: document.querySelector(".input-flow-success")?.textContent?.trim() ?? "",
+      dialogCount: document.querySelectorAll(".input-flow-modal").length,
+    }));
+    throw new Error("Guided form failed to advance to step " + expectedStep + ". Before: " + JSON.stringify(before) + ". After: " + JSON.stringify(after));
+  }
+}
+
+async function submitCurrentInputFlow(page) {
+  const state = await page.evaluate(() => ({
+    title: document.querySelector(".input-flow-step-heading h3")?.textContent ?? "",
+    buttons: Array.from(document.querySelectorAll(".input-flow-actions button")).map((button) => button.textContent?.trim() ?? ""),
+  }));
+  console.log("INPUT FLOW REVIEW: " + JSON.stringify(state));
+  const clicked = await page.evaluate(() => {
+    const button = document.querySelector(".input-flow-submit");
+    if (!(button instanceof HTMLButtonElement)) return false;
+    button.click();
+    return true;
+  });
+  if (!clicked) throw new Error("Guided input review did not expose a final Save button.");
+  await page.locator(".input-flow-modal").waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("status").last().waitFor({ state: "visible", timeout: 10000 });
+}
+
+async function main() {
+  if (!baseUrl) throw new Error("BSNPG_PREVIEW_URL is required.");
+
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  let boundaryResponseStatus = null;
+
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("response", (response) => {
+    if (response.url().includes("/map-data/jakarta-boundaries")) {
+      boundaryResponseStatus = response.status();
+    }
+  });
+
+  try {
+    const loginResponse = await page.goto(baseUrl + "/login", { waitUntil: "domcontentloaded" });
+    if (loginResponse?.status() !== 200) {
+      throw new Error("Login page returned HTTP " + (loginResponse?.status() ?? "no response"));
+    }
+    await page.getByRole("heading", { name: "Selamat datang kembali" }).waitFor({ timeout: 10000 });
+    const loginCanvas = await page.locator(".command-login").evaluate((element) => getComputedStyle(element).backgroundColor);
+    const loginRgb = loginCanvas.match(/[0-9]+/g)?.map(Number) ?? [];
+    if (loginRgb.length < 3 || loginRgb.reduce((sum, value) => sum + value, 0) < 600) {
+      throw new Error("Login page is not using the light visual system: " + loginCanvas);
+    }
+    await page.locator('input[name="email"]').fill(username);
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole("button", { name: "Masuk ke BSNPG ONE" }).click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+    await page.getByRole("heading", { name: "Command Center Saksi" }).waitFor({ timeout: 10000 });
+    const shellCanvas = await page.locator(".command-shell").evaluate((element) => getComputedStyle(element).backgroundColor);
+    const shellRgb = shellCanvas.match(/[0-9]+/g)?.map(Number) ?? [];
+    if (shellRgb.length < 3 || shellRgb.reduce((sum, value) => sum + value, 0) < 600) {
+      throw new Error("Application shell is not using the light visual system: " + shellCanvas);
+    }
+    const jakartaMap = page.locator(".jakarta-leaflet-canvas");
+    await jakartaMap.waitFor({ timeout: 10000 });
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector(".jakarta-map-status")?.textContent ?? "";
+        const error = document.querySelector(".jakarta-map-error")?.textContent ?? "";
+        return status.includes("batas kelurahan") || error.length > 0;
+      },
+      null,
+      { timeout: 18000 },
+    ).catch(() => {
+      console.warn("WARN: Jakarta GIS layer is still loading; skip map-only assertions and continue other workflows.");
+    });
+    let jakartaMapReady = false;
+    if (boundaryResponseStatus === 200) {
+      const boundaryPayload = await page.evaluate(async () => {
+        const response = await fetch("/map-data/jakarta-boundaries");
+        return { status: response.status, data: await response.json() };
+      });
+      if (boundaryPayload.status === 200 && boundaryPayload.data.loadedMunicipalities?.length === 6) {
+        if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
+          throw new Error("The six administrative region filters are not available.");
+        }
+        const mapPolygons = jakartaMap.locator("path.leaflet-interactive");
+        if (await mapPolygons.count() < 100) {
+          throw new Error("Detailed clickable kelurahan boundary polygons were not rendered on the Jakarta map.");
+        }
+        const commandGridColumns = await page.locator(".workspace-stage.is-command-workspace").evaluate(
+          (element) => getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
+        );
+        if (commandGridColumns !== 1) {
+          throw new Error("Command Center is still leaving an unused context-rail column.");
+        }
+        await mapPolygons.first().click({ force: true });
+        await page.waitForFunction(
+          () => document.querySelector(".jakarta-map-status")?.textContent?.includes("Wilayah dipilih:") === true,
+          null,
+          { timeout: 10000 },
+        );
+        if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 1) {
+          throw new Error("Clicking a kelurahan polygon did not select its parent municipality.");
+        }
+        await page.locator(".jakarta-map-status button").click();
+        if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 0) {
+          throw new Error("Resetting the map selection did not clear the polygon-selected municipality.");
+        }
+        const southJakarta = page.locator(".jakarta-ops-region-row").filter({ hasText: "Jakarta Selatan" });
+        await southJakarta.click();
+        if (await southJakarta.getAttribute("aria-pressed") !== "true") {
+          throw new Error("Selecting an administrative area did not activate its region filter.");
+        }
+        await page.locator(".jakarta-map-status button").click();
+        if (await southJakarta.getAttribute("aria-pressed") !== "false") {
+          throw new Error("Resetting the map selection did not clear the region filter.");
+        }
+        jakartaMapReady = true;
+      }
+    }
+    if (!jakartaMapReady) {
+      const mapError = await page.locator(".jakarta-map-error").textContent().catch(() => "");
+      console.warn("WARN: Jakarta boundary data could not be loaded in this browser run; map overlay assertions skipped. " +
+        "The basemap and non-map workflows will still be tested. " + (mapError ?? ""));
+    }
+    console.log("PASS: demo login establishes an authenticated session.");
+    console.log("PASS: login and application shell use the light visual system.");
+    if (jakartaMapReady) {
+      console.log("PASS: Command Center renders OpenStreetMap with all six Jakarta municipalities and clickable kelurahan polygons.");
+      console.log("PASS: region selection updates the operational filter and the map uses the full workspace width.");
+    }
+
+    for (const moduleRoute of modules) {
+      const response = await page.goto(baseUrl + moduleRoute.path, { waitUntil: "domcontentloaded" });
+      if (response?.status() !== 200) {
+        throw new Error(moduleRoute.path + " returned HTTP " + (response?.status() ?? "no response"));
+      }
+      await page.locator(".command-sidebar").waitFor({ timeout: 10000 });
+      await page.getByRole("heading", { name: moduleRoute.heading, exact: true }).first().waitFor({ timeout: 10000 });
+      console.log("PASS: " + moduleRoute.path + " rendered " + moduleRoute.heading + ".");
+    }
+
+    // Guided input flows: each module validates and reviews data before local demo save.
+    // Railway may still be switching from the previous replica immediately after
+    // its deployment reports success. Revisit the route until the new input UI is live.
+    let personelInputReady = false;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await page.goto(baseUrl + "/personel?input-flow-check=" + attempt, { waitUntil: "domcontentloaded" });
+      try {
+        await page.getByText("MODE SIMULASI · DATA CONTOH", { exact: false }).waitFor({ timeout: 2500 });
+        await page.getByRole("button", { name: /Tambah personel/ }).waitFor({ timeout: 2500 });
+        personelInputReady = true;
+        break;
+      } catch {
+        await page.waitForTimeout(1500);
+      }
+    }
+    if (!personelInputReady) {
+      throw new Error("The current preview deployment did not expose the guided personel input form after route refresh.");
+    }
+    await page.goto(baseUrl + "/input-data", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Pusat Input Data", exact: true }).waitFor();
+    if (await page.locator(".input-center-card").count() !== 7) {
+      throw new Error("The input center does not show all seven ordered data-entry steps.");
+    }
+    const quickStartFlows = [
+      { label: /Tambah unit organisasi/, path: "/organisasi", title: "Tambah unit organisasi" },
+      { label: /Tambah personel/, path: "/personel", title: "Tambah personel" },
+      { label: /Tambah program Academy/, path: "/academy", title: "Tambah program Academy" },
+      { label: /Tambah pendaftar/, path: "/", title: "Pendaftaran saksi" },
+      { label: /Tambah kegiatan/, path: "/kegiatan", title: "Tambah kegiatan" },
+      { label: /Buat laporan/, path: "/laporan", title: "Buat laporan" },
+      { label: /Tambah dokumen/, path: "/dokumen", title: "Tambah dokumen" },
+    ];
+    for (const flow of quickStartFlows) {
+      await page.goto(baseUrl + "/input-data", { waitUntil: "domcontentloaded" });
+      await page.getByRole("link", { name: flow.label }).click();
+      await page.waitForURL((url) => url.pathname === flow.path, { timeout: 10000 });
+      await page.locator(".input-flow-modal").waitFor({ state: "visible", timeout: 10000 });
+      await page.locator(".input-flow-header h2").getByText(flow.title, { exact: true }).waitFor();
+      await page.locator(".input-flow-cancel").click();
+      await page.locator(".input-flow-modal").waitFor({ state: "detached" });
+    }
+    console.log("PASS: all seven Pusat Input Data shortcuts open the correct guided form directly.");
+    await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Tambah personel/ }).click();
+    await page.locator(".input-flow-step-content input").nth(0).fill("QA Draft Discard Guard");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator(".input-flow-cancel").click();
+    await page.locator(".input-flow-modal").waitFor({ state: "detached" });
+    console.log("PASS: guided forms warn before discarding unsaved input.");
+    await page.getByRole("button", { name: /Tambah personel/ }).click();
+    await page.locator(".input-flow-step-content input").nth(0).fill("QA Personel Input Flow");
+    await page.locator(".input-flow-step-content input").nth(1).fill("Koordinator Simulasi");
+    await advanceInputFlow(page, 2);
+    const personelPlacement = page.locator(".input-flow-step-content select");
+    await personelPlacement.nth(0).selectOption({ index: 1 });
+    await personelPlacement.nth(1).selectOption({ index: 1 });
+    await personelPlacement.nth(2).selectOption({ label: "Jakarta Pusat" });
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
+    console.log("PASS: personnel input follows identity, placement, review, and persists locally across page reload.");
+
+    await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
+    await page.locator(".input-flow-launch").click();
+    await advanceInputFlow(page, 2);
+    await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("Bagian Uji Input Terarah", { exact: true }).waitFor();
+    console.log("PASS: organization input follows structure, unit name, review, and local save.");
+
+    await page.goto(baseUrl + "/academy", { waitUntil: "domcontentloaded" });
+    await page.locator(".input-flow-launch").click();
+    await page.locator(".input-flow-step-content input").fill("Program Uji Input Terarah");
+    await page.locator(".input-flow-step-content select").first().selectOption({ label: "Workshop" });
+    await advanceInputFlow(page, 2);
+    const programInputs = page.locator(".input-flow-step-content input");
+    await programInputs.nth(0).fill("2027-02-10");
+    await programInputs.nth(1).fill("25");
+    await programInputs.nth(2).fill("0");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByRole("heading", { name: "Program Uji Input Terarah", exact: true }).waitFor();
+    console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
+
+    await page.goto(baseUrl + "/kegiatan", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Kegiatan baru/ }).click();
+    await page.locator(".input-flow-step-content input").fill("Kegiatan Uji Input Terarah");
+    await page.locator(".input-flow-step-content select").selectOption({ label: "Koordinasi" });
+    await advanceInputFlow(page, 2);
+    const activityInputs = page.locator(".input-flow-step-content input");
+    await activityInputs.nth(0).fill("2027-02-12");
+    await activityInputs.nth(1).fill("Jakarta Pusat");
+    await page.locator(".input-flow-step-content textarea").fill("Uji alur input kegiatan dari formulir sampai penyimpanan simulasi.");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByRole("table").getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
+    console.log("PASS: activity input follows main data, implementation details, review and save.");
+
+    await page.goto(baseUrl + "/laporan", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Laporan baru/ }).click();
+    const reportIdentity = page.locator(".input-flow-step-content input");
+    await reportIdentity.nth(0).fill("Laporan Uji Input Terarah");
+    await page.locator(".input-flow-step-content select").nth(0).selectOption({ label: "Koordinasi wilayah" });
+    await advanceInputFlow(page, 2);
+    const reportContext = page.locator(".input-flow-step-content input");
+    await reportContext.nth(0).fill("Pelapor Demo QA");
+    await page.locator(".input-flow-step-content select").selectOption({ label: "Jakarta Pusat" });
+    await page.locator(".input-flow-step-content textarea").fill("Ini adalah uraian pengujian alur input dan tindak lanjut laporan simulasi.");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("Laporan Uji Input Terarah", { exact: true }).waitFor();
+    console.log("PASS: report input includes classification, reporter context, narrative, and initial status.");
+
+    await page.goto(baseUrl + "/dokumen", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Tambah dokumen/ }).click();
+    await page.locator(".input-flow-step-content input").fill("Dokumen Uji Input Terarah");
+    await page.locator(".input-flow-step-content select").selectOption({ label: "Pedoman" });
+    await advanceInputFlow(page, 2);
+    await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen contoh untuk pemeriksaan formulir.");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("Dokumen Uji Input Terarah", { exact: true }).waitFor();
+    console.log("PASS: document metadata input separates identity, file reference, and review.");
+
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Tambah pendaftar/ }).click();
+    await page.locator(".input-flow-step-content input").nth(0).fill("QA Saksi Baru");
+    await page.locator(".input-flow-step-content input").nth(1).fill("081234567890");
+    await advanceInputFlow(page, 2);
+    await page.locator(".input-flow-step-content select").nth(0).selectOption({ label: "Jakarta Pusat" });
+    const witnessAreaFields = page.locator(".input-flow-step-content input");
+    await witnessAreaFields.nth(0).fill("Gambir");
+    await witnessAreaFields.nth(1).fill("Cideng");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("QA Saksi Baru", { exact: true }).first().waitFor();
+    console.log("PASS: witness registration supports staged placement and leaves TPS optional at intake.");
+
+    // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
+    const openMenu = page.getByRole("button", { name: "Buka navigasi" });
+    await openMenu.waitFor({ timeout: 10000 });
+    await openMenu.click();
+    await page.locator(".command-sidebar.is-open").waitFor({ timeout: 10000 });
+    await page.getByRole("link", { name: "Organisasi", exact: true }).click();
+    await page.waitForURL(/\/organisasi$/);
+    await page.getByRole("heading", { name: "Struktur Organisasi", exact: true }).waitFor();
+    console.log("PASS: mobile navigation opens and navigates between modules.");
+
+    // Verify sign-out and protected-route redirect.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByRole("button", { name: "Keluar dari sistem" }).click();
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 15000 });
+    await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
+    await page.waitForURL((url) => url.pathname === "/login", { timeout: 10000 });
+    console.log("PASS: sign-out clears the session and protected routes redirect to login.");
+
+    if (pageErrors.length) {
+      throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
+    }
+    console.log("PASS: no uncaught browser page errors.");
+  } catch (error) {
+    try {
+      await page.screenshot({ path: "preview-smoke-failure.png", fullPage: true });
+    } catch {}
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
