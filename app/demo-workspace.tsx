@@ -71,44 +71,48 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   const [chatLoading, setChatLoading] = useState(false);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("buat") !== "1") return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("buat") !== "1") return;
 
-    if (module === "kegiatan") {
-      setActivityTitle("");
-      setActivityCategory("");
-      setActivityDate("");
-      setActivityLocation("");
-      setActivitySummary("");
-      setShowActivityForm(true);
-      setNotice("");
-    } else if (module === "laporan") {
-      setReportTitle("");
-      setReportCategory("");
-      setReportPriority("Sedang");
-      setReportDate(new Date().toISOString().slice(0, 10));
-      setReportReporter("");
-      setReportRegion("");
-      setReportTps("");
-      setReportSummary("");
-      setShowReportForm(true);
-      setNotice("");
-    } else if (module === "dokumen") {
-      setDocumentTitle("");
-      setDocumentCategory("");
-      setDocumentDescription("");
-      setDocumentFileName("");
-      setShowDocumentForm(true);
-      setNotice("");
-    }
+      if (module === "kegiatan") {
+        setActivityTitle("");
+        setActivityCategory("");
+        setActivityDate("");
+        setActivityLocation("");
+        setActivitySummary("");
+        setShowActivityForm(true);
+        setNotice("");
+      } else if (module === "laporan") {
+        setReportTitle("");
+        setReportCategory("");
+        setReportPriority("Sedang");
+        setReportDate(new Date().toISOString().slice(0, 10));
+        setReportReporter("");
+        setReportRegion("");
+        setReportTps("");
+        setReportSummary("");
+        setShowReportForm(true);
+        setNotice("");
+      } else if (module === "dokumen") {
+        setDocumentTitle("");
+        setDocumentCategory("");
+        setDocumentDescription("");
+        setDocumentFileName("");
+        setShowDocumentForm(true);
+        setNotice("");
+      }
 
-    params.delete("buat");
-    const query = params.toString();
-    window.history.replaceState(
-      window.history.state,
-      "",
-      window.location.pathname + (query ? "?" + query : "") + window.location.hash
-    );
+      params.delete("buat");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + (query ? "?" + query : "") + window.location.hash
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [module]);
 
   const filteredActivities = activities.filter((activity) => {
