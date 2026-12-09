@@ -8,10 +8,11 @@ const phases = [
     phase: "PERSIAPAN",
     title: "Struktur organisasi",
     href: "/organisasi",
-    action: "Buka organisasi",
-    purpose: "Buat biro, bagian, dan unit pendukung lebih dahulu. Struktur ini menjadi pilihan penempatan ketika personel didaftarkan.",
-    fields: ["Biro dan bagian", "Unit pendukung", "Hubungan unit induk"],
-    note: "Mulai di sini sebelum mengisi direktori personel.",
+    action: "Tambah unit organisasi",
+    liveAction: "Buka organisasi",
+    purpose: "Susun biro, bagian, dan unit pendukung terlebih dahulu. Struktur ini menjadi pilihan penempatan personel.",
+    fields: ["Jenis unit dan nama", "Biro induk untuk bagian", "Hubungan antarunit"],
+    note: "Mulai dari sini. Penambahan unit pada mode demo bukan pengesahan SK atau struktur resmi.",
     required: true,
   },
   {
@@ -19,10 +20,11 @@ const phases = [
     phase: "PERSIAPAN",
     title: "Direktori personel",
     href: "/personel",
-    action: "Buka personel",
-    purpose: "Catat identitas, jabatan, unit, wilayah, serta status awal personel.",
-    fields: ["Identitas dan kontak", "Biro dan bagian", "Wilayah dan status"],
-    note: "Unit diambil dari struktur organisasi yang sudah dibuat.",
+    action: "Tambah personel",
+    liveAction: "Buka personel",
+    purpose: "Catat identitas, jabatan, penempatan biro/bagian, wilayah, dan status awal.",
+    fields: ["Nama dan jabatan", "Biro, bagian, dan wilayah", "Kontak opsional"],
+    note: "Pilihan penempatan mengikuti struktur organisasi yang sudah disusun.",
     required: true,
   },
   {
@@ -30,10 +32,11 @@ const phases = [
     phase: "PEMBEKALAN",
     title: "Program Academy",
     href: "/academy",
-    action: "Buka Academy",
-    purpose: "Siapkan jenis program, jadwal, kapasitas, dan progres pembekalan.",
+    action: "Tambah program Academy",
+    liveAction: "Buka Academy",
+    purpose: "Siapkan katalog program, jenis pembelajaran, jadwal, kapasitas, dan progres.",
     fields: ["Nama dan jenis program", "Tanggal pelaksanaan", "Kapasitas dan progres"],
-    note: "Opsional pada tahap awal; dapat dilengkapi sesuai kebutuhan.",
+    note: "Opsional. Lengkapi ketika program pembekalan sudah siap direncanakan.",
     required: false,
   },
   {
@@ -41,10 +44,11 @@ const phases = [
     phase: "OPERASIONAL",
     title: "Pendaftaran saksi",
     href: "/",
-    action: "Buka Command Center",
-    purpose: "Masukkan identitas saksi dan wilayah administrasi. Pendaftar dimulai dengan status perlu verifikasi.",
-    fields: ["Nama dan kontak", "Kota/kabupaten", "Kecamatan dan kelurahan"],
-    note: "Penempatan TPS dilakukan setelah proses verifikasi. Jangan mengisi titik atau penugasan yang belum dipastikan.",
+    action: "Tambah pendaftar",
+    liveAction: "Buka Command Center",
+    purpose: "Catat identitas pendaftar serta kota, kecamatan, dan kelurahan tempat pendaftar akan diproses.",
+    fields: ["Nama dan kontak", "Kota/kabupaten administrasi", "Kecamatan dan kelurahan"],
+    note: "TPS dan penugasan belum wajib saat pendaftaran. Status awal selalu Perlu verifikasi.",
     required: true,
   },
   {
@@ -52,10 +56,11 @@ const phases = [
     phase: "OPERASIONAL",
     title: "Kegiatan",
     href: "/kegiatan",
-    action: "Buka kegiatan",
-    purpose: "Rencanakan agenda, kategori, waktu, lokasi, dan tujuan kegiatan.",
-    fields: ["Nama dan kategori", "Tanggal dan lokasi", "Ringkasan / tujuan"],
-    note: "Status awal dibuat sebagai Direncanakan dan bisa diperbarui kemudian.",
+    action: "Tambah kegiatan",
+    liveAction: "Buka kegiatan",
+    purpose: "Rencanakan agenda organisasi dengan kategori, waktu, lokasi, dan tujuan yang jelas.",
+    fields: ["Nama dan kategori", "Tanggal dan lokasi", "Ringkasan atau tujuan"],
+    note: "Status awal kegiatan adalah Direncanakan.",
     required: false,
   },
   {
@@ -63,9 +68,10 @@ const phases = [
     phase: "OPERASIONAL",
     title: "Laporan",
     href: "/laporan",
-    action: "Buka laporan",
-    purpose: "Catat kejadian atau kendala dengan kategori, prioritas, pelapor, wilayah, dan uraian yang jelas.",
-    fields: ["Judul, kategori, prioritas", "Pelapor dan wilayah", "Uraian dan tindak lanjut"],
+    action: "Buat laporan",
+    liveAction: "Buka laporan",
+    purpose: "Catat informasi, kendala, atau kejadian dengan klasifikasi dan konteks yang bisa ditindaklanjuti.",
+    fields: ["Judul, kategori, dan prioritas", "Pelapor dan wilayah", "Uraian faktual"],
     note: "Pisahkan fakta yang diamati dari dugaan atau kesimpulan.",
     required: false,
   },
@@ -74,11 +80,39 @@ const phases = [
     phase: "ARSIP",
     title: "Dokumen",
     href: "/dokumen",
-    action: "Buka dokumen",
-    purpose: "Catat metadata, kategori, deskripsi, dan referensi file untuk bahan pendukung.",
-    fields: ["Nama dan kategori", "Deskripsi", "Referensi file"],
-    note: "Dalam mode simulasi hanya nama file yang dicatat, bukan isi berkas.",
+    action: "Tambah dokumen",
+    liveAction: "Buka dokumen",
+    purpose: "Catat metadata dokumen agar referensi administrasi mudah ditemukan kembali.",
+    fields: ["Nama dan kategori", "Deskripsi opsional", "Nama file referensi"],
+    note: "Pada mode simulasi, konten file tidak diunggah; hanya metadata dan nama file yang dicatat.",
     required: false,
+  },
+] as const;
+
+const inputStages = [
+  { id: "01", title: "Data utama", detail: "Identitas dan klasifikasi" },
+  { id: "02", title: "Detail / konteks", detail: "Penempatan dan informasi pendukung" },
+  { id: "03", title: "Periksa dan simpan", detail: "Tinjau ringkasan sebelum disimpan" },
+];
+
+const groups = [
+  {
+    range: "01 — 03",
+    title: "Persiapan data",
+    description: "Bangun struktur, masukkan personel, lalu siapkan pembekalan bila diperlukan.",
+    items: phases.slice(0, 3),
+  },
+  {
+    range: "04 — 06",
+    title: "Operasional",
+    description: "Daftarkan saksi terlebih dahulu. Kegiatan dan laporan dapat ditambahkan sesuai kebutuhan.",
+    items: phases.slice(3, 6),
+  },
+  {
+    range: "07",
+    title: "Arsip dan referensi",
+    description: "Simpan metadata dokumen pendukung tanpa menganggap file demo sebagai arsip resmi.",
+    items: phases.slice(6),
   },
 ];
 
@@ -87,90 +121,107 @@ export function InputDataCenter({ demoMode }: { demoMode: boolean }) {
     <div className="input-center space-y-6">
       <header className="input-center-header">
         <div>
-          <p className="input-center-eyebrow">PANDUAN PENGISIAN · DATA SIMULASI</p>
+          <p className="input-center-eyebrow">RUANG KERJA · PANDUAN PENGISIAN</p>
           <h1>Pusat Input Data</h1>
           <p className="input-center-intro">
-            Ikuti urutan ini agar data saling mendukung, tidak perlu diisi berulang, dan mudah diperiksa sebelum disimpan.
+            Pilih jenis data yang akan dimasukkan. Setiap formulir dibuka langsung dalam alur bertahap, sehingga pengguna tidak perlu mencari tombol tambah di dalam modul.
           </p>
         </div>
         <div className="input-center-mode">
           <span className="input-center-mode-dot" />
-          <span>{demoMode ? "Mode simulasi" : "Mode terintegrasi"}</span>
+          <span>{demoMode ? "Mode simulasi · data lokal" : "Mode terintegrasi"}</span>
         </div>
       </header>
 
-      <section className="input-center-sequence" aria-label="Urutan pengisian yang disarankan">
-        <div className="input-center-sequence-heading">
-          <strong>Urutan kerja yang disarankan</strong>
-          <span>7 langkah · tidak semua langkah wajib</span>
+      {demoMode && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
+          <strong>PREVIEW / DATA CONTOH.</strong> Perubahan disimpan di browser ini saja. Tidak dikirim ke Supabase, tidak mengunggah file ke server, dan tidak tersinkron antarperangkat.
         </div>
-        <div className="input-center-sequence-track">
-          {phases.map((item, index) => (
-            <Link key={item.id} href={item.href} className="input-center-sequence-item">
-              <span>{item.id}</span>
-              <small>{item.title}</small>
-              {index < phases.length - 1 && <i aria-hidden="true" />}
-            </Link>
+      )}
+
+      <section className="input-center-sequence" aria-label="Tahapan formulir">
+        <div className="input-center-sequence-heading">
+          <strong>Satu pola untuk seluruh formulir</strong>
+          <span>3 tahap · validasi sebelum lanjut</span>
+        </div>
+        <div className="input-center-sequence-track" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+          {inputStages.map((stage, index) => (
+            <div key={stage.id} className="input-center-sequence-item">
+              <span>{stage.id}</span>
+              <small><strong>{stage.title}</strong><br />{stage.detail}</small>
+              {index < inputStages.length - 1 && <i aria-hidden="true" />}
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="input-center-phase">
-        <div className="input-center-phase-heading">
-          <span>01 — 03</span>
-          <div><h2>Persiapan data</h2><p>Bangun struktur dan data personel terlebih dahulu.</p></div>
-        </div>
-        <div className="input-center-grid">
-          {phases.slice(0, 3).map((item) => <InputStep key={item.id} item={item} />)}
-        </div>
-      </section>
-
-      <section className="input-center-phase">
-        <div className="input-center-phase-heading">
-          <span>04 — 06</span>
-          <div><h2>Operasional</h2><p>Daftarkan saksi, susun kegiatan, lalu catat laporan.</p></div>
-        </div>
-        <div className="input-center-grid">
-          {phases.slice(3, 6).map((item) => <InputStep key={item.id} item={item} />)}
-        </div>
-      </section>
-
-      <section className="input-center-phase">
-        <div className="input-center-phase-heading">
-          <span>07</span>
-          <div><h2>Arsip dan referensi</h2><p>Lengkapi dokumentasi pendukung.</p></div>
-        </div>
-        <div className="input-center-grid input-center-grid-single">
-          <InputStep item={phases[6]} />
-        </div>
-      </section>
+      {groups.map((group) => (
+        <section key={group.range} className="input-center-phase">
+          <div className="input-center-phase-heading">
+            <span>{group.range}</span>
+            <div>
+              <h2>{group.title}</h2>
+              <p>{group.description}</p>
+            </div>
+          </div>
+          <div className={"input-center-grid" + (group.items.length === 1 ? " input-center-grid-single" : "")}>
+            {group.items.map((item) => (
+              <InputStep key={item.id} item={item} demoMode={demoMode} />
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="input-center-rules">
-        <h2>Aturan pengisian</h2>
+        <h2>Aturan pengisian yang perlu diingat</h2>
         <div className="input-center-rules-grid">
-          <article><strong>Isi sekali, periksa sebelum simpan</strong><p>Setiap formulir menggunakan tahapan Identitas → Rincian → Periksa. Gunakan tombol Kembali untuk mengoreksi data.</p></article>
-          <article><strong>Lengkapi yang wajib dahulu</strong><p>Kolom bertanda * harus diisi. Informasi yang memang belum tersedia boleh dibiarkan kosong bila ditandai opsional.</p></article>
-          <article><strong>Jangan mengarang data lapangan</strong><p>TPS, penugasan, koordinat, dan status operasional hanya diisi setelah ada dasar yang dapat diverifikasi.</p></article>
-          <article><strong>{demoMode ? "Perubahan masih lokal" : "Penyimpanan terintegrasi"}</strong><p>{demoMode ? "Data yang disimpan pada tahap ini hanya berada di penyimpanan browser untuk simulasi. Belum dikirim ke Supabase dan tidak tersinkron antarperangkat." : "Data mengikuti mekanisme penyimpanan modul dan hak akses akun. Pastikan setiap perubahan sudah mendapat konfirmasi berhasil."}</p></article>
+          <article>
+            <strong>Isi yang wajib dahulu</strong>
+            <p>Kolom bertanda * harus diisi. Kolom opsional boleh dibiarkan kosong bila informasinya memang belum tersedia.</p>
+          </article>
+          <article>
+            <strong>Periksa sebelum menyimpan</strong>
+            <p>Gunakan tombol Kembali untuk koreksi. Simpan hanya setelah ringkasan sesuai dengan input yang dimaksud.</p>
+          </article>
+          <article>
+            <strong>Jangan menetapkan data lebih awal</strong>
+            <p>TPS, koordinator, penugasan, dan koordinat tidak dibuat otomatis pada pendaftaran awal. Lengkapi setelah ada dasar verifikasi.</p>
+          </article>
+          <article>
+            <strong>{demoMode ? "Data tetap lokal" : "Ikuti akses akun"}</strong>
+            <p>{demoMode ? "Data simulasi hanya ada pada browser dan perangkat ini. Data tidak mewakili personel, saksi, TPS, atau penugasan resmi." : "Penyimpanan mengikuti hak akses dan mekanisme modul. Periksa notifikasi setelah setiap penyimpanan."}</p>
+          </article>
         </div>
       </section>
     </div>
   );
 }
 
-function InputStep({ item }: { item: (typeof phases)[number] }) {
+function InputStep({
+  item,
+  demoMode,
+}: {
+  item: (typeof phases)[number];
+  demoMode: boolean;
+}) {
+  const href = demoMode ? item.href + "?buat=1" : item.href;
   return (
     <article className="input-center-card">
       <div className="input-center-card-top">
         <span className="input-center-number">{item.id}</span>
         <span className="input-center-card-phase">{item.phase}</span>
-        <span className={item.required ? "input-center-tag is-required" : "input-center-tag"}>{item.required ? "Utama" : "Opsional"}</span>
+        <span className={item.required ? "input-center-tag is-required" : "input-center-tag"}>
+          {item.required ? "Utama" : "Opsional"}
+        </span>
       </div>
       <h3>{item.title}</h3>
       <p className="input-center-purpose">{item.purpose}</p>
       <ul>{item.fields.map((field) => <li key={field}>{field}</li>)}</ul>
       <p className="input-center-note">{item.note}</p>
-      <Link href={item.href} className="input-center-link">{item.action}<span aria-hidden="true">→</span></Link>
+      <Link href={href} className="input-center-link">
+        {demoMode ? item.action : item.liveAction}
+        <span aria-hidden="true">→</span>
+      </Link>
     </article>
   );
 }
