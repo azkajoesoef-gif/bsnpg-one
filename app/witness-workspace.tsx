@@ -86,25 +86,29 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   }, [hydrated, witnesses, reports]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("buat") !== "1" || mode !== "pengelola") return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("buat") !== "1" || mode !== "pengelola") return;
 
-    setWitnessName("");
-    setWitnessPhone("");
-    setWitnessCity(cities[0]);
-    setWitnessDistrict("");
-    setWitnessVillage("");
-    setWitnessTps("");
-    setShowWitnessForm(true);
-    setError("");
+      setWitnessName("");
+      setWitnessPhone("");
+      setWitnessCity(cities[0]);
+      setWitnessDistrict("");
+      setWitnessVillage("");
+      setWitnessTps("");
+      setShowWitnessForm(true);
+      setError("");
 
-    params.delete("buat");
-    const query = params.toString();
-    window.history.replaceState(
-      window.history.state,
-      "",
-      window.location.pathname + (query ? "?" + query : "") + window.location.hash
-    );
+      params.delete("buat");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + (query ? "?" + query : "") + window.location.hash
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [mode]);
 
   const selectedWitness = witnesses.find((witness) => witness.id === selectedWitnessId) ?? witnesses[0];
