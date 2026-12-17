@@ -1135,13 +1135,109 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
       </>}
 
       {module === "academy" && <>
-        <section className="demo-workspace-stats"><Stat label="Program" value={String(programs.length)} detail="Katalog simulasi"/><Stat label="Kapasitas peserta" value={participants.toLocaleString("id-ID")} detail="Akumulasi simulasi"/><Stat label="Rata-rata progres" value={averageProgress+"%"} detail="Seluruh program"/><Stat label="Selesai" value={String(completedPrograms)} detail="Status program"/></section>
+        <section className="demo-workspace-stats">
+          <Stat label="Program" value={String(programs.length)} detail="Katalog simulasi"/>
+          <Stat label="Kapasitas peserta" value={participants.toLocaleString("id-ID")} detail="Akumulasi kapasitas"/>
+          <Stat label="Peserta terdaftar" value={String(academyEnrollments.length)} detail="Pendaftaran lokal"/>
+          <Stat label="Lulus evaluasi" value={String(academyPassedCount)} detail="Ambang nilai ≥ 70"/>
+        </section>
         <div className="demo-workspace-split">
-          <WorkspacePanel title="KATALOG PEMBELAJARAN"><div className="demo-workspace-toolbar"><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari program atau kategori…" aria-label="Cari program"/><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter program"><option>Semua status</option>{programStatuses.map((value) => <option key={value}>{value}</option>)}</select></div>
-            <div className="demo-program-list">{programsFiltered.map((program) => <button type="button" key={program.id} onClick={() => setSelectedProgramId(program.id)} className={"demo-program-row"+(selectedProgram?.id===program.id?" is-selected":"")}><span className="demo-program-icon">▣</span><span className="demo-program-main"><strong>{program.title}</strong><small>{program.type} · {program.date}</small></span><StatusPill value={program.status}/><span className="demo-row-chevron">›</span></button>)}{programsFiltered.length===0 && <div className="demo-workspace-empty">Program tidak ditemukan.</div>}</div>
+          <WorkspacePanel title="KATALOG PEMBELAJARAN">
+            <div className="demo-workspace-toolbar">
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari program atau kategori…" aria-label="Cari program"/>
+              <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter program">
+                <option>Semua status</option>{programStatuses.map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </div>
+            <div className="demo-program-list">
+              {programsFiltered.map((program) => {
+                const enrolled = academyEnrollments.filter((item) => item.programId === program.id).length;
+                return <button type="button" key={program.id} onClick={() => setSelectedProgramId(program.id)} className={"demo-program-row"+(selectedProgram?.id===program.id?" is-selected":"")}>
+                  <span className="demo-program-icon">▣</span>
+                  <span className="demo-program-main"><strong>{program.title}</strong><small>{program.type} · {program.date} · {enrolled}/{program.people} peserta</small></span>
+                  <StatusPill value={program.status}/>
+                  <span className="demo-row-chevron">›</span>
+                </button>;
+              })}
+              {programsFiltered.length===0 && <div className="demo-workspace-empty">Program tidak ditemukan.</div>}
+            </div>
           </WorkspacePanel>
-          <WorkspacePanel title="DETAIL PROGRAM">{selectedProgram ? <div className="demo-record-context"><span className="demo-workspace-eyebrow">{selectedProgram.type} · {selectedProgram.id}</span><h2 className="demo-context-title">{selectedProgram.title}</h2><StatusPill value={selectedProgram.status}/><dl className="demo-record-fields"><div><dt>Tanggal</dt><dd>{new Date(selectedProgram.date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</dd></div><div><dt>Kapasitas</dt><dd>{selectedProgram.people.toLocaleString("id-ID")} peserta</dd></div><div><dt>Progress</dt><dd>{selectedProgram.progress}%</dd></div></dl><div className="demo-progress-track"><i style={{width:selectedProgram.progress+"%"}}/></div><button type="button" className="input-flow-inline-action" onClick={() => openEditProgram(selectedProgram)}>Ubah program</button><p className="demo-context-disclaimer">Jadwal dan peserta adalah data sintetis; bukan daftar pelatihan resmi.</p></div> : <div className="demo-workspace-empty">Pilih program dari katalog untuk melihat detail.</div>}</WorkspacePanel>
+          <WorkspacePanel title="DETAIL PROGRAM">
+            {selectedProgram ? <div className="demo-record-context">
+              <span className="demo-workspace-eyebrow">{selectedProgram.type} · {selectedProgram.id}</span>
+              <h2 className="demo-context-title">{selectedProgram.title}</h2>
+              <StatusPill value={selectedProgram.status}/>
+              <dl className="demo-record-fields">
+                <div><dt>Tanggal</dt><dd>{new Date(selectedProgram.date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</dd></div>
+                <div><dt>Kapasitas</dt><dd>{selectedProgram.people.toLocaleString("id-ID")} peserta</dd></div>
+                <div><dt>Terdaftar</dt><dd>{selectedProgramEnrollments.length} peserta</dd></div>
+                <div><dt>Hadir</dt><dd>{selectedProgramEnrollments.filter((item) => item.attendance === "Hadir").length} peserta</dd></div>
+                <div><dt>Lulus</dt><dd>{selectedProgramEnrollments.filter((item) => item.result === "Lulus").length} peserta</dd></div>
+                <div><dt>Progress program</dt><dd>{selectedProgram.progress}%</dd></div>
+              </dl>
+              <div className="demo-progress-track"><i style={{width:selectedProgram.progress+"%"}}/></div>
+              <button type="button" className="input-flow-inline-action" onClick={() => openEditProgram(selectedProgram)}>Ubah program</button>
+              <p className="demo-context-disclaimer">Program, jadwal dan peserta adalah data sintetis; bukan daftar pelatihan resmi.</p>
+            </div> : <div className="demo-workspace-empty">Pilih program dari katalog untuk melihat detail.</div>}
+          </WorkspacePanel>
         </div>
+
+        <WorkspacePanel title="PESERTA · KEHADIRAN · EVALUASI">
+          {selectedProgram ? <>
+            <div className="demo-academy-enrollment-context">
+              <div><span>PROGRAM TERPILIH</span><strong>{selectedProgram.title}</strong><small>{selectedProgramEnrollments.length} dari {selectedProgram.people} kapasitas · Ambang kelulusan {academyPassingScore}/100</small></div>
+              <button type="button" className="demo-academy-export" onClick={exportAcademyParticipants} disabled={selectedProgramEnrollments.length === 0}>Ekspor peserta CSV</button>
+            </div>
+            <form className="demo-academy-enrollment-form" onSubmit={enrollAcademyParticipant}>
+              <label><span>Tambah peserta aktif</span>
+                <select aria-label="Pilih peserta Academy" value={academyParticipantId} onChange={(event) => setAcademyParticipantId(event.target.value)} required>
+                  <option value="">Pilih personel</option>
+                  {activeAcademyPeople.filter((person) => !academyEnrollments.some((item) => item.programId === selectedProgram.id && item.personId === person.id)).map((person) => <option key={person.id} value={person.id}>{person.name} · {person.unit}</option>)}
+                </select>
+              </label>
+              <button type="submit" disabled={!academyParticipantId || selectedProgram.status === "Selesai" || selectedProgramEnrollments.length >= selectedProgram.people}>Daftarkan peserta</button>
+              <p>Hanya personel berstatus Aktif yang dapat dipilih. Satu personel hanya satu kali per program; program Selesai tidak menerima pendaftaran baru.</p>
+            </form>
+            <div className="demo-academy-enrollment-list">
+              {selectedProgramEnrollments.length ? selectedProgramEnrollments.map((enrollment) => (
+                <article key={enrollment.id} className="demo-academy-enrollment-card">
+                  <div className="demo-academy-enrollment-person">
+                    <div><strong>{enrollment.personName}</strong><small>{enrollment.personUnit} · {enrollment.personRegion} · Terdaftar {new Date(enrollment.enrolledAt).toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}</small></div>
+                    <div className="demo-academy-enrollment-status"><StatusPill value={enrollment.attendance}/><StatusPill value={enrollment.result}/></div>
+                  </div>
+                  <div className="demo-academy-evaluation-grid">
+                    <label><span>Rekap kehadiran</span>
+                      <select aria-label={"Kehadiran " + enrollment.personName} value={enrollment.attendance} onChange={(event) => updateAcademyAttendance(enrollment.id, event.target.value as AcademyAttendance)}>
+                        {(["Belum direkap","Hadir","Izin","Tidak hadir"] as AcademyAttendance[]).map((value) => <option key={value}>{value}</option>)}
+                      </select>
+                    </label>
+                    <form onSubmit={(event) => saveAcademyEvaluation(event, enrollment)}>
+                      <label><span>Nilai evaluasi (0–100)</span><input name="score" aria-label={"Nilai evaluasi " + enrollment.personName} type="number" min="0" max="100" step="1" defaultValue={enrollment.score ?? ""} disabled={enrollment.attendance !== "Hadir"} required/></label>
+                      <label><span>Catatan evaluasi</span><textarea name="note" defaultValue={enrollment.evaluationNote} placeholder="Catatan pembelajaran / umpan balik" disabled={enrollment.attendance !== "Hadir"}/></label>
+                      <button type="submit" disabled={enrollment.attendance !== "Hadir"}>Simpan evaluasi</button>
+                    </form>
+                    <div className="demo-academy-certificate">
+                      <span>Status sertifikat (simulasi)</span>
+                      <StatusPill value={enrollment.certificateStatus}/>
+                      {enrollment.certificateCode && <small>Referensi: {enrollment.certificateCode}</small>}
+                      {enrollment.certificateStatus === "Siap dicatat (simulasi)" && <button type="button" onClick={() => recordAcademyCertificate(enrollment)}>Catat sertifikat simulasi</button>}
+                    </div>
+                  </div>
+                </article>
+              )) : <div className="demo-workspace-empty">Belum ada peserta pada program ini. Daftarkan personel Aktif menggunakan formulir di atas.</div>}
+            </div>
+            <p className="demo-context-disclaimer">Kehadiran dan evaluasi adalah catatan latihan. Nilai minimum 70 dan status sertifikat di atas hanya aturan simulasi; tidak menerbitkan sertifikat resmi atau dokumen PDF.</p>
+          </> : <div className="demo-workspace-empty">Pilih program terlebih dahulu untuk mendaftarkan peserta.</div>}
+        </WorkspacePanel>
+
+        <WorkspacePanel title="RIWAYAT AKADEMY · SIMULASI">
+          <div className="demo-history-list compact">
+            {academyHistory.filter((item) => !selectedProgram || item.programId === selectedProgram.id).slice(0, 12).map((item) => (
+              <article key={item.id}><span className="demo-history-dot"/><div><strong>{item.action} · {item.participantName}</strong><small>{new Date(item.changedAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"})}</small><p>{item.detail}</p></div></article>
+            ))}
+            {academyHistory.filter((item) => !selectedProgram || item.programId === selectedProgram.id).length === 0 && <div className="demo-workspace-empty">Belum ada riwayat peserta, kehadiran, atau evaluasi untuk program ini.</div>}
+          </div>
+        </WorkspacePanel>
       </>}
 
       {showPersonForm && <InputFlowModal title={editingPersonId ? "Ubah profil personel" : "Tambah personel"} description="Isi formulir terarah. Kolom bertanda * wajib dilengkapi." steps={personSteps} onClose={() => setShowPersonForm(false)} onSubmit={savePerson} submitLabel={editingPersonId ? "Simpan perubahan" : "Simpan personel demo"}/>}
