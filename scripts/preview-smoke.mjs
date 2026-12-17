@@ -356,6 +356,39 @@ async function main() {
     await page.getByRole("heading", { name: "Program Uji Input Terarah", exact: true }).waitFor();
     console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
 
+    // Stage 5: Academy enrollment, attendance, assessment, simulated certificate record and export.
+    await page.getByLabel("Pilih peserta Academy").selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Daftarkan peserta" }).click();
+    const academyEnrollmentCard = page.locator(".demo-academy-enrollment-card").first();
+    await academyEnrollmentCard.waitFor();
+    const academyParticipantName = (await academyEnrollmentCard.locator(".demo-academy-enrollment-person strong").textContent())?.trim();
+    if (!academyParticipantName) throw new Error("Academy participant name did not render after enrollment.");
+    await academyEnrollmentCard.locator('select[aria-label^="Kehadiran"]').selectOption({ label: "Hadir" });
+    await academyEnrollmentCard.locator('input[name="score"]').fill("88");
+    await academyEnrollmentCard.locator('textarea[name="note"]').fill("Lulus evaluasi simulasi dengan pemahaman prosedur dan administrasi saksi.");
+    await academyEnrollmentCard.getByRole("button", { name: "Simpan evaluasi" }).click();
+    await academyEnrollmentCard.getByText("Lulus", { exact: true }).waitFor();
+    await academyEnrollmentCard.getByRole("button", { name: "Catat sertifikat simulasi" }).click();
+    await academyEnrollmentCard.getByText("Dicatat (simulasi)", { exact: true }).waitFor();
+    await academyEnrollmentCard.getByText(/DEMO-CERT-/).waitFor();
+    const academyRosterDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor peserta CSV" }).click();
+    const academyRosterFile = await academyRosterDownload;
+    if (!academyRosterFile.suggestedFilename().endsWith(".csv")) {
+      throw new Error("Academy participant export did not generate a CSV file.");
+    }
+    await page.waitForFunction((participantName) => {
+      const enrollments = JSON.parse(localStorage.getItem("bsnpg-one-demo-academy-enrollments-v1-2026-12-03-v3") || "[]");
+      const history = JSON.parse(localStorage.getItem("bsnpg-one-demo-academy-history-v1-2026-12-03-v3") || "[]");
+      const enrollment = enrollments.find((item) => item.personName === participantName && item.programId);
+      return enrollment && enrollment.attendance === "Hadir" && enrollment.score === 88 &&
+        enrollment.result === "Lulus" && enrollment.certificateStatus === "Dicatat (simulasi)" &&
+        Boolean(enrollment.certificateCode) &&
+        history.some((item) => item.participantName === participantName && item.action === "Evaluasi disimpan") &&
+        history.some((item) => item.participantName === participantName && item.action === "Sertifikat simulasi dicatat");
+    }, academyParticipantName);
+    console.log("PASS: Academy participant enrollment, attendance, assessment, simulated certificate reference, audit history and CSV export persist locally.");
+
     // Stage 4: linked Kegiatan, Laporan and Dokumen demo workflows.
     const qaActivityTitle = "Kegiatan QA Cross Modul";
     await page.goto(baseUrl + "/kegiatan", { waitUntil: "domcontentloaded" });
