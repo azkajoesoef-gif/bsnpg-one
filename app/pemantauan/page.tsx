@@ -14,7 +14,7 @@ export default async function MonitoringPage() {
 
   const email = typeof claims.email === "string" ? claims.email : "";
   return (
-    <UnifiedModuleFrame email={email} activeModule="command-center" demoMode={claims.demo === true}>
+    <UnifiedModuleFrame email={email} activeModule="witness-management" demoMode={claims.demo === true}>
       <WitnessWorkspace initialMode="pengelola" />
     </UnifiedModuleFrame>
   );
