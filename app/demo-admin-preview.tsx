@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
+import { organizationBureaus, additionalOrganizationUnits, coreLeadershipPositions } from "@/lib/organization-structure";
 import { demoPersonel, demoTrainingPrograms, demoSeedVersion } from "@/lib/demo-dataset";
 import { useDemoCollection } from "@/lib/use-demo-collection";
 import { InputField, InputFlowModal, InputReview, InputSelect, type InputFlowStep } from "@/app/input-flow";
@@ -11,7 +11,31 @@ type PreviewModule = "personel" | "organisasi" | "academy";
 type PersonStatus = "Aktif" | "Perlu verifikasi" | "Cuti" | "Nonaktif";
 type DemoPerson = (typeof demoPersonel)[number];
 type DemoProgram = { id: string; title: string; type: string; date: string; people: number; progress: number; status: string };
-type DemoBureau = { name: string; sections: string[] };
+type DemoBureau = { name: string; sections: string[]; headPersonId?: string | null };
+type PlacementHistoryItem = {
+  id: string;
+  personId: string;
+  personName: string;
+  fromUnit: string | null;
+  fromSection: string | null;
+  toUnit: string;
+  toSection: string;
+  changedAt: string;
+  changedBy: string;
+  reason: string;
+};
+type OrganizationHistoryItem = {
+  id: string;
+  action: string;
+  unitKind: string;
+  unitName: string;
+  previousName: string | null;
+  parent: string;
+  changedAt: string;
+  changedBy: string;
+  detail: string;
+};
+type LeadershipAssignment = { position: string; personId: string };
 
 const moduleCopy: Record<PreviewModule, { eyebrow: string; title: string; description: string }> = {
   personel: {
@@ -105,8 +129,11 @@ function ReviewRows({ rows }: { rows: Array<[string, string]> }) {
 export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
   const [programs, setPrograms] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
-  const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections] })));
+  const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections], headPersonId: null })));
   const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
+  const [placementHistory, setPlacementHistory] = useDemoCollection<PlacementHistoryItem>("bsnpg-one-demo-placement-history-" + demoSeedVersion, []);
+  const [organizationHistory, setOrganizationHistory] = useDemoCollection<OrganizationHistoryItem>("bsnpg-one-demo-organization-history-" + demoSeedVersion, []);
+  const [leadershipAssignments, setLeadershipAssignments] = useDemoCollection<LeadershipAssignment>("bsnpg-one-demo-leadership-assignments-" + demoSeedVersion, []);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua status");
   const [unitFilter, setUnitFilter] = useState("Semua biro");
@@ -115,6 +142,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [page, setPage] = useState(1);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [selectedPersonId, setSelectedPersonId] = useState(demoPersonel[0]?.id ?? "");
+  const [selectedPersonTab, setSelectedPersonTab] = useState<"profil" | "riwayat">("profil");
   const [selectedBureauIndex, setSelectedBureauIndex] = useState<number | null>(0);
   const [selectedProgramId, setSelectedProgramId] = useState(demoTrainingPrograms[0]?.id ?? "");
   const [showPersonForm, setShowPersonForm] = useState(false);
@@ -218,8 +246,14 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   }), [programs, search, status]);
 
   const selectedPerson = people.find((person) => person.id === selectedPersonId) ?? peopleFiltered[0];
+  const selectedPersonHistory = selectedPerson
+    ? placementHistory.filter((item) => item.personId === selectedPerson.id).sort((a, b) => b.changedAt.localeCompare(a.changedAt))
+    : [];
   const selectedBureau = selectedBureauIndex === null ? null : bureaus[selectedBureauIndex];
   const selectedBureauPeople = selectedBureau ? people.filter((person) => person.unit === selectedBureau.name) : [];
+  const selectedBureauHistory = selectedBureau
+    ? organizationHistory.filter((item) => item.unitName === selectedBureau.name || item.previousName === selectedBureau.name || item.parent === selectedBureau.name).slice(0, 8)
+    : [];
   const selectedProgram = programs.find((program) => program.id === selectedProgramId) ?? programsFiltered[0];
   const activePeople = people.filter((person) => person.status === "Aktif").length;
   const reviewPeople = people.filter((person) => person.status === "Perlu verifikasi").length;
@@ -243,11 +277,13 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     setShowPersonForm(true); setNotice("");
   }
 
-  function deletePerson(person: DemoPerson) {
-    if (!window.confirm(`Hapus profil simulasi ${person.name}? Tindakan ini hanya memengaruhi data lokal browser.`)) return;
-    setPeople((items) => items.filter((item) => item.id !== person.id));
-    setSelectedPersonId(people.find((item) => item.id !== person.id)?.id ?? "");
-    setNotice(`Profil ${person.name} dihapus dari data simulasi lokal.`);
+  function togglePersonStatus(person: DemoPerson) {
+    const nextStatus: PersonStatus = person.status === "Nonaktif" ? "Aktif" : "Nonaktif";
+    if (nextStatus === "Nonaktif" && !window.confirm(`Nonaktifkan profil ${person.name}? Riwayat dan hubungan unit akan tetap disimpan.`)) return;
+    setPeople((items) => items.map((item) => item.id === person.id ? { ...item, status: nextStatus } : item));
+    setNotice(nextStatus === "Nonaktif"
+      ? `Profil ${person.name} dinonaktifkan. Identitas, penempatan, dan riwayatnya tetap dipertahankan.`
+      : `Profil ${person.name} diaktifkan kembali pada data simulasi.`);
   }
 
   function csvCell(value: string | number) {
@@ -365,7 +401,23 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
         return;
       }
       setPeople((items) => [...imported, ...items]);
+      setPlacementHistory((items) => [
+        ...imported.map((person) => ({
+          id: makeId("DEMO-HIS"),
+          personId: person.id,
+          personName: person.name,
+          fromUnit: null,
+          fromSection: null,
+          toUnit: person.unit,
+          toSection: person.section,
+          changedAt: new Date().toISOString(),
+          changedBy: "Administrator demo",
+          reason: "Penempatan awal melalui impor CSV",
+        })),
+        ...items,
+      ]);
       setSelectedPersonId(imported[0].id);
+      setSelectedPersonTab("riwayat");
       setSearch("");
       setStatus("Semua status");
       setUnitFilter("Semua biro");
@@ -383,6 +435,11 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   function savePerson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const current = people.find((person) => person.id === editingPersonId);
+    const selectedBureau = bureaus.find((bureau) => bureau.name === personUnit);
+    if (!selectedBureau || !selectedBureau.sections.includes(personSection)) {
+      setNotice("Penempatan tidak valid. Pilih biro dan bagian yang masih tercatat pada struktur organisasi.");
+      return;
+    }
     const item: DemoPerson = {
       id: current?.id ?? makeId("DEMO-PER"),
       name: personName.trim(), position: personPosition.trim(), unit: personUnit,
@@ -390,8 +447,28 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
       email: personEmail.trim(), phone: personPhone.trim(),
       joinedAt: current?.joinedAt ?? new Date().toISOString(),
     };
+    const placementChanged = !current || current.unit !== item.unit || current.section !== item.section;
+    if (placementChanged) {
+      setPlacementHistory((items) => [{
+        id: makeId("DEMO-HIS"),
+        personId: item.id,
+        personName: item.name,
+        fromUnit: current?.unit ?? null,
+        fromSection: current?.section ?? null,
+        toUnit: item.unit,
+        toSection: item.section,
+        changedAt: new Date().toISOString(),
+        changedBy: "Administrator demo",
+        reason: current ? "Perubahan penempatan unit" : "Penempatan awal personel",
+      }, ...items]);
+    }
     setPeople((items) => current ? items.map((person) => person.id === current.id ? item : person) : [item, ...items]);
-    setSelectedPersonId(item.id); setShowPersonForm(false); setNotice(editingPersonId ? "Perubahan personel tersimpan di data simulasi browser ini." : "Personel demo berhasil ditambahkan.");
+    setSelectedPersonId(item.id);
+    setSelectedPersonTab(placementChanged ? "riwayat" : "profil");
+    setShowPersonForm(false);
+    setNotice(placementChanged
+      ? "Profil tersimpan dan riwayat penempatan baru ditambahkan pada data simulasi."
+      : editingPersonId ? "Perubahan profil tersimpan pada data simulasi browser ini." : "Personel demo berhasil ditambahkan.");
   }
 
   function openNewProgram() {
@@ -437,6 +514,57 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     setNotice("");
   }
 
+  function recordOrganizationChange(action: string, unitKind: string, unitName: string, previousName: string | null, parent: string, detail: string) {
+    setOrganizationHistory((items) => [{
+      id: makeId("DEMO-ORG"),
+      action,
+      unitKind,
+      unitName,
+      previousName,
+      parent,
+      changedAt: new Date().toISOString(),
+      changedBy: "Administrator demo",
+      detail,
+    }, ...items]);
+  }
+
+  function assignBureauHead(personId: string) {
+    if (!selectedBureau || selectedBureauIndex === null) return;
+    const person = people.find((item) => item.id === personId);
+    setBureaus((items) => items.map((bureau, index) => index === selectedBureauIndex
+      ? { ...bureau, headPersonId: personId || null }
+      : bureau));
+    recordOrganizationChange(
+      "Penanggung jawab diperbarui",
+      "Biro",
+      selectedBureau.name,
+      null,
+      "BSNPG DKI Jakarta",
+      person ? "Penanggung jawab simulasi: " + person.name : "Penanggung jawab dikosongkan."
+    );
+    setNotice(person
+      ? "Penanggung jawab simulasi untuk " + selectedBureau.name + " ditetapkan kepada " + person.name + "."
+      : "Penanggung jawab simulasi untuk " + selectedBureau.name + " dikosongkan.");
+  }
+
+  function assignLeadership(position: string, personId: string) {
+    const person = people.find((item) => item.id === personId);
+    setLeadershipAssignments((items) => personId
+      ? [...items.filter((item) => item.position !== position), { position, personId }]
+      : items.filter((item) => item.position !== position));
+    recordOrganizationChange(
+      "Penugasan posisi pimpinan simulasi",
+      "Posisi pimpinan",
+      position,
+      null,
+      "BSNPG DKI Jakarta",
+      person ? "Nama pada simulasi: " + person.name : "Penugasan posisi dikosongkan."
+    );
+    setNotice(person
+      ? position + " dihubungkan dengan " + person.name + " pada struktur simulasi."
+      : "Penugasan " + position + " pada simulasi dikosongkan.");
+  }
+
   function saveUnit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setUnitFormError("");
@@ -478,7 +606,20 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
         const index = bureaus.findIndex((bureau) => bureau.name === oldUnit.name);
         if (index < 0) return;
         setBureaus((items) => items.map((bureau) => bureau.name === oldUnit.name ? { ...bureau, name } : bureau));
+        const impactedPeople = people.filter((person) => person.unit === oldUnit.name);
         setPeople((items) => items.map((person) => person.unit === oldUnit.name ? { ...person, unit: name } : person));
+        if (impactedPeople.length) {
+          setPlacementHistory((items) => [
+            ...impactedPeople.map((person) => ({
+              id: makeId("DEMO-HIS"), personId: person.id, personName: person.name,
+              fromUnit: oldUnit.name, fromSection: person.section, toUnit: name, toSection: person.section,
+              changedAt: new Date().toISOString(), changedBy: "Administrator demo",
+              reason: "Penyesuaian nama biro mengikuti perubahan struktur simulasi",
+            })),
+            ...items,
+          ]);
+        }
+        recordOrganizationChange("Ubah nama", "Biro", name, oldUnit.name, "BSNPG DKI Jakarta", impactedPeople.length + " profil ikut diperbarui.");
         setSelectedBureauIndex(index);
       } else if (oldUnit.kind === "Bagian") {
         const oldIndex = bureaus.findIndex((bureau) => bureau.name === oldUnit.parent);
@@ -488,25 +629,46 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             : bureau.sections;
           return bureau.name === unitParent ? { ...bureau, sections: [...withoutOld, name] } : { ...bureau, sections: withoutOld };
         }));
+        const impactedPeople = people.filter((person) => person.unit === oldUnit.parent && person.section === oldUnit.name);
         setPeople((items) => items.map((person) =>
           person.unit === oldUnit.parent && person.section === oldUnit.name
             ? { ...person, unit: unitParent, section: name }
             : person
         ));
+        if (impactedPeople.length) {
+          setPlacementHistory((items) => [
+            ...impactedPeople.map((person) => ({
+              id: makeId("DEMO-HIS"), personId: person.id, personName: person.name,
+              fromUnit: oldUnit.parent, fromSection: oldUnit.name, toUnit: unitParent, toSection: name,
+              changedAt: new Date().toISOString(), changedBy: "Administrator demo",
+              reason: oldUnit.parent === unitParent ? "Perubahan nama bagian" : "Pemindahan bagian ke biro induk lain",
+            })),
+            ...items,
+          ]);
+        }
+        recordOrganizationChange(
+          oldUnit.parent === unitParent ? "Ubah nama" : "Pindah bagian",
+          "Bagian", name, oldUnit.name, unitParent,
+          oldUnit.parent === unitParent ? impactedPeople.length + " profil ikut diperbarui." : "Dari " + oldUnit.parent + " ke " + unitParent + "; " + impactedPeople.length + " profil ikut diperbarui."
+        );
         setSelectedBureauIndex(targetBureauIndex >= 0 ? targetBureauIndex : oldIndex);
       } else {
         setSupportUnits((items) => items.map((unit) => unit === oldUnit.name ? name : unit));
+        recordOrganizationChange("Ubah nama", "Unit pendukung", name, oldUnit.name, "Di luar biro", "Nama unit pendukung diperbarui.");
       }
       setNotice("Perubahan unit tersimpan pada struktur simulasi lokal.");
     } else {
       if (kind === "Biro") {
-        setBureaus((items) => [...items, { name, sections: [] }]);
+        setBureaus((items) => [...items, { name, sections: [], headPersonId: null }]);
         setSelectedBureauIndex(bureaus.length);
+        recordOrganizationChange("Tambah", "Biro", name, null, "BSNPG DKI Jakarta", "Biro ditambahkan dalam konfigurasi simulasi.");
       } else if (kind === "Bagian") {
         setBureaus((items) => items.map((bureau, index) => index === targetBureauIndex ? { ...bureau, sections: [...bureau.sections, name] } : bureau));
         setSelectedBureauIndex(targetBureauIndex);
+        recordOrganizationChange("Tambah", "Bagian", name, null, unitParent, "Bagian ditambahkan dalam konfigurasi simulasi.");
       } else {
         setSupportUnits((items) => [...items, name]);
+        recordOrganizationChange("Tambah", "Unit pendukung", name, null, "Di luar biro", "Unit pendukung ditambahkan dalam konfigurasi simulasi.");
       }
       setNotice("Unit organisasi ditambahkan ke struktur simulasi lokal.");
     }
@@ -537,11 +699,14 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
 
     if (kind === "Biro") {
       const index = bureaus.findIndex((bureau) => bureau.name === name);
+      recordOrganizationChange("Hapus", "Biro", name, null, "BSNPG DKI Jakarta", "Biro dihapus dari konfigurasi simulasi.");
       setBureaus((items) => items.filter((bureau) => bureau.name !== name));
       setSelectedBureauIndex(bureaus.length > 1 ? Math.max(0, Math.min(index, bureaus.length - 2)) : null);
     } else if (kind === "Bagian") {
+      recordOrganizationChange("Hapus", "Bagian", name, null, parent, "Bagian dihapus dari konfigurasi simulasi.");
       setBureaus((items) => items.map((bureau) => bureau.name === parent ? { ...bureau, sections: bureau.sections.filter((section) => section !== name) } : bureau));
     } else {
+      recordOrganizationChange("Hapus", "Unit pendukung", name, null, "Di luar biro", "Unit pendukung dihapus dari konfigurasi simulasi.");
       setSupportUnits((items) => items.filter((unit) => unit !== name));
     }
     setNotice(`${kind} "${name}" dihapus dari struktur simulasi lokal.`);
