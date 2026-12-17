@@ -8,6 +8,7 @@ const modules = [
   { path: "/", heading: "Command Center BSNPG" },
   { path: "/pengelolaan-saksi", heading: "Pengelolaan Saksi" },
   { path: "/portal-saksi", heading: "Portal Saksi Lapangan" },
+  { path: "/pengamanan-suara", heading: "Pengamanan Suara" },
   { path: "/input-data", heading: "Pusat Input Data" },
   { path: "/personel", heading: "Direktori Personel" },
   { path: "/organisasi", heading: "Struktur Organisasi" },
@@ -436,6 +437,50 @@ async function main() {
     await page.getByText("Check-in demo tercatat", { exact: false }).waitFor();
     await page.getByText("Aktif di TPS", { exact: true }).first().waitFor();
     console.log("PASS: field portal only enables check-in after assignment and all three preparation checks are complete.");
+
+
+    // Election-security workflow: period context, master TPS, verified witness assignment,
+    // source-aware result intake, arithmetic validation, and internal review.
+    await page.goto(baseUrl + "/pengamanan-suara", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Pengamanan Suara", exact: true }).waitFor();
+    await page.getByLabel("Nama periode").fill("Periode QA Pengamanan Suara");
+    await page.getByRole("button", { name: "Simpan periode" }).click();
+    await page.getByText("Konfigurasi periode simulasi berhasil disimpan.", { exact: true }).waitFor();
+
+    await page.getByRole("button", { name: "Master TPS & Saksi" }).click();
+    await page.getByRole("button", { name: "Tambah TPS" }).click();
+    await page.getByLabel("Kode TPS").fill("TPS-QA-SUARA-01");
+    await page.getByLabel("Kota administrasi").selectOption({ label: "Jakarta Pusat" });
+    await page.getByLabel("Kecamatan").fill("Gambir");
+    await page.getByLabel("Kelurahan").fill("Cideng");
+    await page.getByRole("button", { name: "Simpan TPS" }).click();
+    await page.getByRole("table").getByText("TPS-QA-SUARA-01", { exact: true }).waitFor();
+
+    await page.getByLabel("Pilih TPS penugasan").selectOption({ label: "TPS-QA-SUARA-01 · Cideng" });
+    await page.getByLabel("Pilih saksi terverifikasi").selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Tetapkan saksi" }).click();
+    await page.getByText("Penugasan simulasi berhasil dicatat.", { exact: true }).waitFor();
+
+    await page.getByRole("button", { name: "Input Hasil" }).click();
+    await page.getByLabel("TPS hasil").selectOption({ label: "TPS-QA-SUARA-01 · Cideng" });
+    await page.getByLabel("Jumlah DPT").fill("1000");
+    await page.getByLabel("Jumlah pemilih hadir").fill("700");
+    await page.getByLabel("Jumlah suara sah").fill("690");
+    await page.getByLabel("Jumlah suara tidak sah").fill("10");
+    await page.getByLabel("Referensi sumber hasil").fill("QA-FORM-001");
+    await page.getByRole("button", { name: "Simpan catatan hasil" }).click();
+    await page.getByText("Data simulasi berhasil dicatat dengan status Dikirim", { exact: false }).waitFor();
+
+    await page.getByRole("button", { name: "Pemeriksaan" }).click();
+    await page.getByText("QA-FORM-001", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Tandai ditinjau" }).click();
+    await page.getByRole("button", { name: "Selesaikan pemeriksaan internal" }).click();
+    await page.getByText("Diperiksa internal", { exact: true }).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Pemeriksaan" }).click();
+    await page.getByText("QA-FORM-001", { exact: true }).waitFor();
+    await page.getByText("Diperiksa internal", { exact: true }).waitFor();
+    console.log("PASS: election period, TPS master, verified witness assignment, sourced result intake, arithmetic checks, and internal-review state persist locally.");
 
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
