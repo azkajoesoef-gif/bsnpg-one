@@ -590,6 +590,21 @@ async function main() {
     await page.getByText("Diperiksa internal", { exact: true }).waitFor();
     console.log("PASS: election period, TPS master, verified witness assignment, sourced result intake, arithmetic checks, and internal-review state persist locally.");
 
+    // Stage 6: Command Center aggregates the local collections written by the other workspaces.
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    const crossModulePanel = page.locator(".cc-cross-module-grid");
+    await crossModulePanel.getByText("Pengamanan Suara", { exact: true }).waitFor();
+    await crossModulePanel.getByText("Academy & Dokumen", { exact: true }).waitFor();
+    await crossModulePanel.getByText("TPS master", { exact: true }).waitFor();
+    await crossModulePanel.getByText("Diperiksa internal", { exact: true }).waitFor();
+    await crossModulePanel.getByText("Peserta terdaftar", { exact: true }).waitFor();
+    await crossModulePanel.getByText("Lulus evaluasi", { exact: true }).waitFor();
+    await crossModulePanel.getByText("Metadata dokumen", { exact: true }).waitFor();
+    await page.getByText("Riwayat operasional terkini", { exact: true }).waitFor();
+    await page.locator(".cc-cross-documents-panel").getByText("Dokumen QA Tertaut", { exact: true }).waitFor();
+    await page.locator(".cc-cross-history-panel").getByText("Evaluasi disimpan", { exact: false }).waitFor();
+    console.log("PASS: Command Center aggregates live local election, Academy, document and cross-module history collections.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
