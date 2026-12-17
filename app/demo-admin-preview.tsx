@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { organizationBureaus, additionalOrganizationUnits } from "@/lib/organization-structure";
 import { demoPersonel, demoTrainingPrograms, demoSeedVersion } from "@/lib/demo-dataset";
@@ -36,6 +36,51 @@ const personStatuses: PersonStatus[] = ["Aktif", "Perlu verifikasi", "Cuti", "No
 const programTypes = ["Pelatihan dasar", "Kelas teknis", "Workshop", "E-learning", "Simulasi", "Orientasi"];
 const programStatuses = ["Direncanakan", "Pendaftaran", "Berlangsung", "Selesai"];
 
+type EditableUnit = {
+  kind: "Biro" | "Bagian" | "Unit pendukung";
+  name: string;
+  parent: string;
+};
+
+function parseCsvRows(source: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const input = source.replace(/^\uFEFF/, "");
+
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (character === '"') {
+      if (quoted && input[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (character === "," && !quoted) {
+      row.push(field);
+      field = "";
+    } else if ((character === "\n" || character === "\r") && !quoted) {
+      if (character === "\r" && input[index + 1] === "\n") index += 1;
+      row.push(field);
+      if (row.some((value) => value.trim())) rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += character;
+    }
+  }
+
+  row.push(field);
+  if (row.some((value) => value.trim())) rows.push(row);
+  return rows;
+}
+
+function normalizeCsvHeader(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]/g, "");
+}
+
 function makeId(prefix: string) {
   return prefix + "-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
 }
@@ -64,7 +109,11 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua status");
+  const [unitFilter, setUnitFilter] = useState("Semua biro");
+  const [sectionFilter, setSectionFilter] = useState("Semua bagian");
+  const [regionFilter, setRegionFilter] = useState("Semua wilayah");
   const [page, setPage] = useState(1);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [selectedPersonId, setSelectedPersonId] = useState(demoPersonel[0]?.id ?? "");
   const [selectedBureauIndex, setSelectedBureauIndex] = useState<number | null>(0);
   const [selectedProgramId, setSelectedProgramId] = useState(demoTrainingPrograms[0]?.id ?? "");
@@ -73,6 +122,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [showProgramForm, setShowProgramForm] = useState(false);
   const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
   const [showUnitForm, setShowUnitForm] = useState(false);
+  const [editingUnit, setEditingUnit] = useState<EditableUnit | null>(null);
   const [notice, setNotice] = useState("");
   const pageSize = 10;
 
@@ -143,11 +193,22 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     return () => window.clearTimeout(timer);
   }, [module, bureaus]);
 
+  const sectionOptions = useMemo(() => {
+    const source = unitFilter === "Semua biro"
+      ? bureaus.flatMap((bureau) => bureau.sections)
+      : bureaus.find((bureau) => bureau.name === unitFilter)?.sections ?? [];
+    return Array.from(new Set(source)).sort((first, second) => first.localeCompare(second, "id"));
+  }, [bureaus, unitFilter]);
+
   const peopleFiltered = useMemo(() => people.filter((person) => {
     const query = search.trim().toLocaleLowerCase("id-ID");
     const matchesQuery = !query || [person.id, person.name, person.position, person.unit, person.section, person.region, person.email].join(" ").toLocaleLowerCase("id-ID").includes(query);
-    return matchesQuery && (status === "Semua status" || person.status === status);
-  }), [people, search, status]);
+    return matchesQuery &&
+      (status === "Semua status" || person.status === status) &&
+      (unitFilter === "Semua biro" || person.unit === unitFilter) &&
+      (sectionFilter === "Semua bagian" || person.section === sectionFilter) &&
+      (regionFilter === "Semua wilayah" || person.region === regionFilter);
+  }), [people, search, status, unitFilter, sectionFilter, regionFilter]);
 
   const programsFiltered = useMemo(() => programs.filter((program) => {
     const query = search.trim().toLocaleLowerCase("id-ID");
@@ -180,6 +241,144 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     setPersonSection(person.section); setPersonRegion(person.region); setPersonStatus(person.status);
     setShowPersonForm(true); setNotice("");
   }
+
+  function deletePerson(person: DemoPerson) {
+    if (!window.confirm(`Hapus profil simulasi ${person.name}? Tindakan ini hanya memengaruhi data lokal browser.`)) return;
+    setPeople((items) => items.filter((item) => item.id !== person.id));
+    setSelectedPersonId(people.find((item) => item.id !== person.id)?.id ?? "");
+    setNotice(`Profil ${person.name} dihapus dari data simulasi lokal.`);
+  }
+
+  function csvCell(value: string | number) {
+    return `"${String(value).replace(/"/g, '""')}"`;
+  }
+
+  function downloadCsv(filename: string, rows: Array<Array<string | number>>) {
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportPeople() {
+    const header = ["ID", "Nama", "Jabatan", "Biro", "Bagian", "Wilayah", "Status", "Email", "Telepon", "Tanggal Bergabung"];
+    const rows = peopleFiltered.map((person) => [
+      person.id, person.name, person.position, person.unit, person.section, person.region,
+      person.status, person.email, person.phone, person.joinedAt,
+    ]);
+    downloadCsv("bsnpg-personel-simulasi.csv", [header, ...rows]);
+    setNotice(`Ekspor CSV dibuat untuk ${peopleFiltered.length} profil sesuai filter aktif. File berisi data simulasi.`);
+  }
+
+  function downloadPeopleTemplate() {
+    downloadCsv("template-import-personel-bsnpg.csv", [[
+      "nama", "jabatan", "biro", "bagian", "wilayah", "email", "telepon", "status",
+    ], [
+      "Contoh Personel", "Staf Administrasi", bureaus[0]?.name ?? "", bureaus[0]?.sections[0] ?? "",
+      regions[0], "contoh@example.test", "081234567890", "Perlu verifikasi",
+    ]]);
+  }
+
+  async function importPeople(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      const rows = parseCsvRows(await file.text());
+      if (rows.length < 2) throw new Error("CSV harus memuat header dan minimal satu baris data.");
+
+      const headers = rows[0].map(normalizeCsvHeader);
+      const column = (aliases: string[]) => aliases.map((alias) => headers.indexOf(alias)).find((index) => index >= 0) ?? -1;
+      const columns = {
+        name: column(["nama", "namalengkap", "name", "fullname"]),
+        position: column(["jabatan", "position"]),
+        unit: column(["biro", "unit"]),
+        section: column(["bagian", "section"]),
+        region: column(["wilayah", "region"]),
+        email: column(["email", "surel"]),
+        phone: column(["telepon", "nomortelepon", "phone", "kontak"]),
+        status: column(["status"]),
+      };
+      const required = ["name", "position", "unit", "section", "region"] as const;
+      const missing = required.filter((key) => columns[key] < 0);
+      if (missing.length) {
+        throw new Error("Kolom wajib belum lengkap. Gunakan template: nama, jabatan, biro, bagian, wilayah.");
+      }
+
+      const duplicateKey = (person: Pick<DemoPerson, "name" | "unit" | "section" | "email" | "phone">) => {
+        const email = person.email.trim().toLocaleLowerCase("id-ID");
+        const phone = person.phone.replace(/\D/g, "");
+        return email ? "email:" + email : phone ? "phone:" + phone : "person:" + [person.name, person.unit, person.section].join("|").toLocaleLowerCase("id-ID");
+      };
+      const known = new Set(people.map(duplicateKey));
+      const imported: DemoPerson[] = [];
+      let skipped = 0;
+
+      for (const row of rows.slice(1)) {
+        const value = (index: number) => index >= 0 ? (row[index] ?? "").trim() : "";
+        const name = value(columns.name);
+        const position = value(columns.position);
+        const unit = bureaus.find((bureau) => bureau.name.toLocaleLowerCase("id-ID") === value(columns.unit).toLocaleLowerCase("id-ID"))?.name ?? "";
+        const section = value(columns.section);
+        const region = regions.find((item) => item.toLocaleLowerCase("id-ID") === value(columns.region).toLocaleLowerCase("id-ID")) ?? "";
+        const email = value(columns.email);
+        const phone = value(columns.phone);
+        const validSection = bureaus.find((bureau) => bureau.name === unit)?.sections.includes(section) ?? false;
+        if (!name || !position || !unit || !validSection || !region) {
+          skipped += 1;
+          continue;
+        }
+
+        const requestedStatus = value(columns.status);
+        const personStatusValue = personStatuses.find((item) => item.toLocaleLowerCase("id-ID") === requestedStatus.toLocaleLowerCase("id-ID")) ?? "Perlu verifikasi";
+        const candidate: DemoPerson = {
+          id: makeId("DEMO-IMP"),
+          name,
+          position,
+          unit,
+          section,
+          region,
+          email,
+          phone,
+          status: personStatusValue,
+          joinedAt: new Date().toISOString(),
+        };
+        const key = duplicateKey(candidate);
+        if (known.has(key)) {
+          skipped += 1;
+          continue;
+        }
+        known.add(key);
+        imported.push(candidate);
+      }
+
+      if (!imported.length) {
+        setNotice(`Import selesai tanpa profil baru. ${skipped} baris dilewati karena tidak valid atau terdeteksi duplikat.`);
+        return;
+      }
+      setPeople((items) => [...imported, ...items]);
+      setSelectedPersonId(imported[0].id);
+      setSearch("");
+      setStatus("Semua status");
+      setUnitFilter("Semua biro");
+      setSectionFilter("Semua bagian");
+      setRegionFilter("Semua wilayah");
+      setPage(1);
+      setNotice(`Import selesai: ${imported.length} profil ditambahkan, ${skipped} baris dilewati. Data tetap lokal di browser.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "File CSV tidak dapat diproses.");
+    } finally {
+      input.value = "";
+    }
+  }
+
   function savePerson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const current = people.find((person) => person.id === editingPersonId);
@@ -217,20 +416,131 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     setSelectedProgramId(item.id); setShowProgramForm(false); setNotice(editingProgramId ? "Program diperbarui pada data simulasi." : "Program demo berhasil ditambahkan.");
   }
 
+  function openNewUnit(kind: EditableUnit["kind"] = "Bagian", parent = bureaus[0]?.name ?? "") {
+    setEditingUnit(null);
+    setUnitType(kind);
+    setUnitParent(parent);
+    setUnitName("");
+    setShowUnitForm(true);
+    setNotice("");
+  }
+
+  function openEditUnit(kind: EditableUnit["kind"], name: string, parent = "") {
+    setEditingUnit({ kind, name, parent });
+    setUnitType(kind);
+    setUnitParent(parent);
+    setUnitName(name);
+    setShowUnitForm(true);
+    setNotice("");
+  }
+
   function saveUnit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = unitName.trim();
-    if (unitType === "Biro") {
-      setBureaus((items) => [...items, { name, sections: [] }]);
-      setSelectedBureauIndex(bureaus.length);
-    } else if (unitType === "Bagian") {
-      const index = Math.max(0, bureaus.findIndex((bureau) => bureau.name === unitParent));
-      setBureaus((items) => items.map((bureau, itemIndex) => itemIndex === index ? { ...bureau, sections: [...bureau.sections, name] } : bureau));
-      setSelectedBureauIndex(index);
-    } else {
-      setSupportUnits((items) => [...items, name]);
+    const kind = unitType as EditableUnit["kind"];
+    const oldUnit = editingUnit;
+    if (!name) {
+      setNotice("Nama unit wajib diisi.");
+      return;
     }
-    setUnitName(""); setShowUnitForm(false); setNotice("Unit organisasi ditambahkan ke struktur simulasi lokal.");
+
+    const duplicateBureau = kind === "Biro" && bureaus.some((bureau) =>
+      bureau.name.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID") &&
+      !(oldUnit?.kind === "Biro" && oldUnit.name === bureau.name)
+    );
+    const targetBureauIndex = bureaus.findIndex((bureau) => bureau.name === (kind === "Bagian" ? unitParent : oldUnit?.parent));
+    const duplicateSection = kind === "Bagian" && bureaus.some((bureau) =>
+      bureau.name === unitParent && bureau.sections.some((section) =>
+        section.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID") &&
+        !(oldUnit?.kind === "Bagian" && oldUnit.parent === bureau.name && oldUnit.name === section)
+      )
+    );
+    const duplicateSupportUnit = kind === "Unit pendukung" && supportUnits.some((unit) =>
+      unit.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID") &&
+      !(oldUnit?.kind === "Unit pendukung" && oldUnit.name === unit)
+    );
+
+    if ((kind === "Biro" && duplicateBureau) || (kind === "Bagian" && duplicateSection) || (kind === "Unit pendukung" && duplicateSupportUnit)) {
+      setNotice("Nama unit sudah digunakan pada tingkat tersebut. Gunakan nama yang berbeda.");
+      return;
+    }
+    if (kind === "Bagian" && targetBureauIndex < 0) {
+      setNotice("Pilih biro induk yang tersedia sebelum menyimpan bagian.");
+      return;
+    }
+
+    if (oldUnit) {
+      if (oldUnit.kind === "Biro") {
+        const index = bureaus.findIndex((bureau) => bureau.name === oldUnit.name);
+        if (index < 0) return;
+        setBureaus((items) => items.map((bureau) => bureau.name === oldUnit.name ? { ...bureau, name } : bureau));
+        setPeople((items) => items.map((person) => person.unit === oldUnit.name ? { ...person, unit: name } : person));
+        setSelectedBureauIndex(index);
+      } else if (oldUnit.kind === "Bagian") {
+        const oldIndex = bureaus.findIndex((bureau) => bureau.name === oldUnit.parent);
+        setBureaus((items) => items.map((bureau) => {
+          const withoutOld = bureau.name === oldUnit.parent
+            ? bureau.sections.filter((section) => section !== oldUnit.name)
+            : bureau.sections;
+          return bureau.name === unitParent ? { ...bureau, sections: [...withoutOld, name] } : { ...bureau, sections: withoutOld };
+        }));
+        setPeople((items) => items.map((person) =>
+          person.unit === oldUnit.parent && person.section === oldUnit.name
+            ? { ...person, unit: unitParent, section: name }
+            : person
+        ));
+        setSelectedBureauIndex(targetBureauIndex >= 0 ? targetBureauIndex : oldIndex);
+      } else {
+        setSupportUnits((items) => items.map((unit) => unit === oldUnit.name ? name : unit));
+      }
+      setNotice("Perubahan unit tersimpan pada struktur simulasi lokal.");
+    } else {
+      if (kind === "Biro") {
+        setBureaus((items) => [...items, { name, sections: [] }]);
+        setSelectedBureauIndex(bureaus.length);
+      } else if (kind === "Bagian") {
+        setBureaus((items) => items.map((bureau, index) => index === targetBureauIndex ? { ...bureau, sections: [...bureau.sections, name] } : bureau));
+        setSelectedBureauIndex(targetBureauIndex);
+      } else {
+        setSupportUnits((items) => [...items, name]);
+      }
+      setNotice("Unit organisasi ditambahkan ke struktur simulasi lokal.");
+    }
+
+    setUnitName("");
+    setEditingUnit(null);
+    setShowUnitForm(false);
+  }
+
+  function deleteUnit(kind: EditableUnit["kind"], name: string, parent = "") {
+    if (kind === "Biro") {
+      const bureau = bureaus.find((item) => item.name === name);
+      const assignedCount = people.filter((person) => person.unit === name).length;
+      if (bureau && (bureau.sections.length > 0 || assignedCount > 0)) {
+        setNotice("Biro belum dapat dihapus. Pindahkan atau hapus seluruh bagian dan personel yang masih terhubung terlebih dahulu.");
+        return;
+      }
+    }
+    if (kind === "Bagian" && people.some((person) => person.unit === parent && person.section === name)) {
+      setNotice("Bagian belum dapat dihapus karena masih memiliki personel. Pindahkan personel terlebih dahulu.");
+      return;
+    }
+    if (kind === "Unit pendukung" && people.some((person) => person.unit === name)) {
+      setNotice("Unit pendukung belum dapat dihapus karena masih memiliki personel.");
+      return;
+    }
+    if (!window.confirm(`Hapus ${kind.toLocaleLowerCase("id-ID")} "${name}" dari struktur simulasi lokal?`)) return;
+
+    if (kind === "Biro") {
+      const index = bureaus.findIndex((bureau) => bureau.name === name);
+      setBureaus((items) => items.filter((bureau) => bureau.name !== name));
+      setSelectedBureauIndex(bureaus.length > 1 ? Math.max(0, Math.min(index, bureaus.length - 2)) : null);
+    } else if (kind === "Bagian") {
+      setBureaus((items) => items.map((bureau) => bureau.name === parent ? { ...bureau, sections: bureau.sections.filter((section) => section !== name) } : bureau));
+    } else {
+      setSupportUnits((items) => items.filter((unit) => unit !== name));
+    }
+    setNotice(`${kind} "${name}" dihapus dari struktur simulasi lokal.`);
   }
 
   const copy = moduleCopy[module];
@@ -276,13 +586,19 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
       title: "Jenis unit dan induk",
       description: "Tentukan tingkat unit. Bagian harus ditempatkan di bawah biro induk.",
       content: <FormGrid>
-        <InputSelect
-          label="Jenis unit"
-          value={unitType}
-          onChange={setUnitType}
-          options={["Biro", "Bagian", "Unit pendukung"]}
-          required
-        />
+        {editingUnit ? (
+          <p className="col-span-full rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+            Jenis unit: <strong>{unitType}</strong>. Saat mengubah struktur, tingkat unit tetap dipertahankan.
+          </p>
+        ) : (
+          <InputSelect
+            label="Jenis unit"
+            value={unitType}
+            onChange={setUnitType}
+            options={["Biro", "Bagian", "Unit pendukung"]}
+            required
+          />
+        )}
         {unitType === "Bagian" && (
           <InputSelect
             label="Biro induk"
@@ -337,7 +653,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
         <div><span className="demo-workspace-eyebrow">{copy.eyebrow} · DATASET {demoSeedVersion}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>
         <div className="demo-workspace-header-actions">
           {module === "personel" && <button type="button" className="input-flow-launch" onClick={openNewPerson}>＋ Tambah personel</button>}
-          {module === "organisasi" && <button type="button" className="input-flow-launch" onClick={() => { setUnitType("Bagian"); setUnitParent(bureaus[0]?.name ?? ""); setUnitName(""); setShowUnitForm(true); }}>＋ Tambah unit</button>}
+          {module === "organisasi" && <button type="button" className="input-flow-launch" onClick={() => openNewUnit("Bagian")}>＋ Tambah unit</button>}
           {module === "academy" && <button type="button" className="input-flow-launch" onClick={openNewProgram}>＋ Tambah program</button>}
           <span className="demo-workspace-header-mark">BSNPG <b>ONE</b></span>
         </div>
@@ -354,12 +670,28 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
         </section>
         <div className="demo-workspace-split">
           <WorkspacePanel title="DAFTAR PERSONEL">
-            <div className="demo-workspace-toolbar">
+            <div className="demo-workspace-toolbar demo-personnel-toolbar">
               <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Cari nama, ID, jabatan, bagian, wilayah…" aria-label="Cari personel"/>
+              <select value={unitFilter} onChange={(event) => { setUnitFilter(event.target.value); setSectionFilter("Semua bagian"); setPage(1); }} aria-label="Filter biro personel">
+                <option>Semua biro</option>{bureaus.map((bureau) => <option key={bureau.name}>{bureau.name}</option>)}
+              </select>
+              <select value={sectionFilter} onChange={(event) => { setSectionFilter(event.target.value); setPage(1); }} aria-label="Filter bagian personel">
+                <option>Semua bagian</option>{sectionOptions.map((section) => <option key={section}>{section}</option>)}
+              </select>
+              <select value={regionFilter} onChange={(event) => { setRegionFilter(event.target.value); setPage(1); }} aria-label="Filter wilayah personel">
+                <option>Semua wilayah</option>{regions.map((region) => <option key={region}>{region}</option>)}
+              </select>
               <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} aria-label="Filter status personel">
                 <option>Semua status</option>{personStatuses.map((value) => <option key={value}>{value}</option>)}
               </select>
-              {(search || status !== "Semua status") && <button type="button" onClick={() => { setSearch(""); setStatus("Semua status"); setPage(1); }}>Reset</button>}
+              <div className="demo-personnel-tools">
+                <button type="button" onClick={downloadPeopleTemplate}>Template CSV</button>
+                <button type="button" onClick={() => importInputRef.current?.click()}>Import CSV</button>
+                <button type="button" onClick={exportPeople}>Export hasil</button>
+                <input ref={importInputRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Pilih file CSV personel" onChange={(event) => void importPeople(event)}/>
+              </div>
+              {(search || status !== "Semua status" || unitFilter !== "Semua biro" || sectionFilter !== "Semua bagian" || regionFilter !== "Semua wilayah") &&
+                <button type="button" onClick={() => { setSearch(""); setStatus("Semua status"); setUnitFilter("Semua biro"); setSectionFilter("Semua bagian"); setRegionFilter("Semua wilayah"); setPage(1); }}>Reset filter</button>}
             </div>
             <div className="demo-personnel-list">
               {visiblePeople.map((person) => <button type="button" key={person.id} onClick={() => setSelectedPersonId(person.id)} className={"demo-personnel-row" + (selectedPerson?.id === person.id ? " is-selected" : "")}>
@@ -376,9 +708,12 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
               <div className="demo-profile-heading"><span className="demo-personnel-avatar is-large">{selectedPerson.name.split(" ").slice(0,2).map((part) => part[0]).join("").toUpperCase()}</span><div><h2>{selectedPerson.name}</h2><p>{selectedPerson.position}</p></div></div>
               <StatusPill value={selectedPerson.status}/>
               <dl className="demo-record-fields">
-                <div><dt>ID Personel</dt><dd>{selectedPerson.id}</dd></div><div><dt>Biro</dt><dd>{selectedPerson.unit}</dd></div><div><dt>Bagian</dt><dd>{selectedPerson.section}</dd></div><div><dt>Wilayah</dt><dd>{selectedPerson.region}</dd></div><div><dt>Email</dt><dd>{selectedPerson.email || "—"}</dd></div><div><dt>Kontak</dt><dd>{selectedPerson.phone || "—"}</dd></div>
+                <div><dt>ID Personel</dt><dd>{selectedPerson.id}</dd></div><div><dt>Biro</dt><dd>{selectedPerson.unit}</dd></div><div><dt>Bagian</dt><dd>{selectedPerson.section}</dd></div><div><dt>Wilayah</dt><dd>{selectedPerson.region}</dd></div><div><dt>Email</dt><dd>{selectedPerson.email || "—"}</dd></div><div><dt>Kontak</dt><dd>{selectedPerson.phone || "—"}</dd></div><div><dt>Tanggal bergabung</dt><dd>{new Date(selectedPerson.joinedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}</dd></div>
               </dl>
-              <button type="button" className="input-flow-inline-action" onClick={() => openEditPerson(selectedPerson)}>Ubah profil</button>
+              <div className="demo-personnel-profile-actions">
+                <button type="button" className="input-flow-inline-action" onClick={() => openEditPerson(selectedPerson)}>Ubah profil</button>
+                <button type="button" className="input-flow-inline-action is-danger" onClick={() => deletePerson(selectedPerson)}>Hapus profil</button>
+              </div>
               <div className="demo-context-links"><Link href="/organisasi">Lihat struktur organisasi ↗</Link><Link href="/academy">Buka Academy ↗</Link></div>
             </div> : <div className="demo-workspace-empty">Pilih profil dari daftar untuk melihat konteks.</div>}
           </WorkspacePanel>
@@ -390,9 +725,14 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
         <div className="demo-workspace-split">
           <WorkspacePanel title="HIERARKI ORGANISASI"><div className="demo-bureau-list">
             {bureaus.map((bureau,index) => { const count=people.filter((person) => person.unit===bureau.name).length; return <button type="button" key={bureau.name} onClick={() => setSelectedBureauIndex(index)} className={"demo-bureau-row"+(selectedBureauIndex===index?" is-selected":"")}><span className="demo-bureau-index">{String(index+1).padStart(2,"0")}</span><span className="demo-bureau-main"><strong>{bureau.name}</strong><small>{bureau.sections.length} bagian · {count} profil</small></span><span className="demo-bureau-bar"><i style={{width:(count/Math.max(1,people.length)*100)+"%"}}/></span><span className="demo-row-chevron">›</span></button>;})}
-            {supportUnits.map((unit,index) => <div className="demo-bureau-row" key={unit}><span className="demo-bureau-index">U{index+1}</span><span className="demo-bureau-main"><strong>{unit}</strong><small>Unit pendukung</small></span></div>)}
+            {supportUnits.map((unit,index) => <button type="button" className="demo-bureau-row" key={unit} onClick={() => openEditUnit("Unit pendukung", unit)}><span className="demo-bureau-index">U{index+1}</span><span className="demo-bureau-main"><strong>{unit}</strong><small>Unit pendukung · pilih untuk mengubah</small></span><span className="demo-row-chevron">›</span></button>)}
           </div></WorkspacePanel>
-          <WorkspacePanel title="DETAIL UNIT ORGANISASI">{selectedBureau ? <div className="demo-record-context"><span className="demo-workspace-eyebrow">BIRO TERPILIH</span><h2 className="demo-context-title">{selectedBureau.name}</h2><div className="demo-context-stat-row"><strong>{selectedBureau.sections.length}</strong><span>bagian dalam unit</span></div><div className="demo-context-stat-row"><strong>{selectedBureauPeople.length}</strong><span>profil personel contoh</span></div><h3>Bagian</h3><ul className="demo-section-list">{selectedBureau.sections.map((section) => <li key={section}><span>{section}</span><strong>{people.filter((person) => person.unit===selectedBureau.name && person.section===section).length}</strong></li>)}</ul><p className="demo-context-disclaimer">Struktur ini hanya konfigurasi demonstrasi, bukan pengesahan jabatan.</p></div> : <div className="demo-workspace-empty">Pilih biro pada hierarki untuk membuka detail.</div>}</WorkspacePanel>
+          <WorkspacePanel title="DETAIL UNIT ORGANISASI">{selectedBureau ? <div className="demo-record-context"><span className="demo-workspace-eyebrow">BIRO TERPILIH</span><h2 className="demo-context-title">{selectedBureau.name}</h2><div className="demo-context-stat-row"><strong>{selectedBureau.sections.length}</strong><span>bagian dalam unit</span></div><div className="demo-context-stat-row"><strong>{selectedBureauPeople.length}</strong><span>profil personel contoh</span></div><div className="demo-unit-actions">
+                <button type="button" className="input-flow-inline-action" onClick={() => openEditUnit("Biro", selectedBureau.name)}>Ubah biro</button>
+                <button type="button" className="input-flow-inline-action is-danger" onClick={() => deleteUnit("Biro", selectedBureau.name)}>Hapus biro</button>
+                <button type="button" className="input-flow-inline-action" onClick={() => openNewUnit("Bagian", selectedBureau.name)}>＋ Tambah bagian</button>
+              </div>
+              <h3>Bagian</h3><ul className="demo-section-list">{selectedBureau.sections.map((section) => <li key={section}><span className="demo-section-name">{section}</span><strong>{people.filter((person) => person.unit===selectedBureau.name && person.section===section).length}</strong><span className="demo-section-actions"><button type="button" aria-label={`Ubah bagian ${section}`} onClick={() => openEditUnit("Bagian", section, selectedBureau.name)}>Ubah</button><button type="button" aria-label={`Hapus bagian ${section}`} onClick={() => deleteUnit("Bagian", section, selectedBureau.name)}>Hapus</button></span></li>)}</ul><p className="demo-context-disclaimer">Struktur ini hanya konfigurasi demonstrasi, bukan pengesahan jabatan. Bagian yang masih memiliki personel harus dikosongkan sebelum dihapus.</p></div> : <div className="demo-workspace-empty">Pilih biro pada hierarki untuk membuka detail.</div>}</WorkspacePanel>
         </div>
       </>}
 
@@ -408,7 +748,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
 
       {showPersonForm && <InputFlowModal title={editingPersonId ? "Ubah profil personel" : "Tambah personel"} description="Isi formulir terarah. Kolom bertanda * wajib dilengkapi." steps={personSteps} onClose={() => setShowPersonForm(false)} onSubmit={savePerson} submitLabel={editingPersonId ? "Simpan perubahan" : "Simpan personel demo"}/>}
       {showProgramForm && <InputFlowModal title={editingProgramId ? "Ubah program Academy" : "Tambah program Academy"} description="Susun informasi program, jadwal dan kapasitas secara berurutan." steps={programSteps} onClose={() => setShowProgramForm(false)} onSubmit={saveProgram} submitLabel={editingProgramId ? "Simpan perubahan" : "Simpan program demo"}/>}
-      {showUnitForm && <InputFlowModal title="Tambah unit organisasi" description="Tambahkan struktur bertahap sesuai tingkat unit." steps={unitSteps} onClose={() => setShowUnitForm(false)} onSubmit={saveUnit} submitLabel="Tambahkan unit demo"/>}
+      {showUnitForm && <InputFlowModal title={editingUnit ? "Ubah unit organisasi" : "Tambah unit organisasi"} description="Kelola biro, bagian, atau unit pendukung pada struktur simulasi." steps={unitSteps} onClose={() => { setShowUnitForm(false); setEditingUnit(null); }} onSubmit={saveUnit} submitLabel={editingUnit ? "Simpan perubahan" : "Tambahkan unit demo"/>}
     </div>
   );
 }

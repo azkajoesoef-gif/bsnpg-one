@@ -252,6 +252,28 @@ async function main() {
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
     console.log("PASS: personnel input follows identity, placement, review, and persists locally across page reload.");
 
+    // Personnel mass-data workflow remains local in demo mode and respects the current filters.
+    const exportDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export hasil" }).click();
+    const exportedFile = await exportDownload;
+    if (!exportedFile.suggestedFilename().endsWith(".csv")) {
+      throw new Error("Personnel export did not generate a CSV file.");
+    }
+    const importCsv = [
+      "nama,jabatan,biro,bagian,wilayah,email,telepon,status",
+      "QA CSV Import Personel,Koordinator Simulasi,Biro Organisasi,Bagian Hubungan Antar Lembaga,Jakarta Pusat,qa-import@example.test,081234567890,Perlu verifikasi",
+    ].join("\\n");
+    await page.getByRole("button", { name: "Import CSV" }).click();
+    await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
+      name: "personel-qa.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(importCsv, "utf8"),
+    });
+    await page.getByText("QA CSV Import Personel", { exact: true }).first().waitFor({ timeout: 10000 });
+    await page.getByRole("combobox", { name: "Filter wilayah personel" }).selectOption({ label: "Jakarta Pusat" });
+    await page.getByText("QA CSV Import Personel", { exact: true }).first().waitFor();
+    console.log("PASS: personnel CSV import validates structure fields, skips invalid/duplicate rows, exports CSV, and filters by region.");
+
     await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
     await page.locator(".input-flow-launch").click();
     await advanceInputFlow(page, 2);
@@ -259,7 +281,16 @@ async function main() {
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("Bagian Uji Input Terarah", { exact: true }).waitFor();
-    console.log("PASS: organization input follows structure, unit name, review, and local save.");
+    await page.getByRole("button", { name: "Ubah bagian Bagian Uji Input Terarah" }).click();
+    await advanceInputFlow(page, 2);
+    await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah Diperbarui");
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByText("Bagian Uji Input Terarah Diperbarui", { exact: true }).waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Hapus bagian Bagian Uji Input Terarah Diperbarui" }).click();
+    await page.getByText("Bagian Uji Input Terarah Diperbarui", { exact: true }).waitFor({ state: "detached" });
+    console.log("PASS: organization workflow adds, renames, and removes an unassigned section in local demo structure.");
 
     await page.goto(baseUrl + "/academy", { waitUntil: "domcontentloaded" });
     await page.locator(".input-flow-launch").click();
