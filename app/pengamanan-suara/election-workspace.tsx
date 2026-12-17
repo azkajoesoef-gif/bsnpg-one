@@ -154,16 +154,6 @@ function readWitnesses(): DemoWitness[] {
   return demoWitnesses;
 }
 
-function formatDate(value: string) {
-  if (!value) return "Belum diatur";
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  });
-}
-
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString("id-ID", {
     dateStyle: "medium",
@@ -766,7 +756,21 @@ export function ElectionWorkspace() {
                     <tr key={item.id} className="border-b border-slate-100 last:border-0">
                       <td className="px-3 py-3 font-bold text-slate-800">{item.id}</td>
                       <td className="px-3 py-3 text-slate-600">{item.village}, {item.district}<span className="block text-[10px] text-slate-400">{item.city}</span></td>
-                      <td className="px-3 py-3 text-slate-600">{assigned.map((assignment) => witnessById.get(assignment.witnessId)?.name ?? "Profil tidak tersedia").join(", ") || "Belum ditugaskan"}</td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {assigned.length ? (
+                          <div className="space-y-1.5">
+                            {assigned.map((assignment) => {
+                              const witnessName = witnessById.get(assignment.witnessId)?.name ?? "Profil tidak tersedia";
+                              return (
+                                <div key={assignment.id} className="flex items-center gap-2">
+                                  <span>{witnessName}</span>
+                                  <button type="button" className="text-[10px] font-semibold text-rose-600 hover:underline" aria-label={"Batalkan penugasan " + witnessName} onClick={() => removeAssignment(assignment.id)}>Lepas</button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : "Belum ditugaskan"}
+                      </td>
                       <td className="px-3 py-3"><StatusPill status={assigned.length ? "Saksi ditugaskan" : "Belum ditugaskan"} /></td>
                       <td className="px-3 py-3"><button type="button" className={buttonSecondary} onClick={() => openTpsForm(item)}>Ubah</button></td>
                     </tr>
