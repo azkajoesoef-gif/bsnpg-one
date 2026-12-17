@@ -78,7 +78,7 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   const [documentFileName, setDocumentFileName] = useState("");
   const [documentVersion, setDocumentVersion] = useState("1.0");
   const [documentClassification, setDocumentClassification] = useState<"Internal" | "Terbatas" | "Publik">("Internal");
-  const [documentOwnerUnit, setDocumentOwnerUnit] = useState(organizationBureaus[0]?.name ?? "");
+  const [documentOwnerUnit, setDocumentOwnerUnit] = useState<string>(organizationBureaus[0]?.name ?? "");
   const [documentRelatedActivity, setDocumentRelatedActivity] = useState("");
   const [documentRelatedReport, setDocumentRelatedReport] = useState("");
   const [chatInput, setChatInput] = useState("");
