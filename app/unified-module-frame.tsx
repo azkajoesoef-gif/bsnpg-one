@@ -8,6 +8,7 @@ import { WorkspaceContextRail } from "@/app/workspace-context-rail";
 
 export type UnifiedModule =
   | "command-center"
+  | "witness-management"
   | "portal-saksi"
   | "input-data"
   | "personel"
@@ -27,6 +28,7 @@ const navGroups: NavigationGroup[] = [
     label: "OPERASIONAL",
     items: [
       { id: "command-center", label: "Command Center", href: "/", icon: "⌖" },
+      { id: "witness-management", label: "Pengelolaan Saksi", href: "/pengelolaan-saksi", icon: "◉" },
       { id: "portal-saksi", label: "Portal Saksi", href: "/portal-saksi", icon: "◎" },
     ],
   },
@@ -54,6 +56,7 @@ const navGroups: NavigationGroup[] = [
 
 const moduleLabels: Record<UnifiedModule, string> = {
   "command-center": "Command Center",
+  "witness-management": "Pengelolaan Saksi",
   "portal-saksi": "Portal Saksi Lapangan",
   "input-data": "Pusat Input Data",
   personel: "Personel",
@@ -78,7 +81,7 @@ export function UnifiedModuleFrame({
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const isCommandModule = activeModule === "command-center" || activeModule === "portal-saksi";
+  const isCommandModule = activeModule === "command-center" || activeModule === "witness-management" || activeModule === "portal-saksi";
 
   function renderNavigation(mobile = false) {
     return navGroups.map((group) => (
