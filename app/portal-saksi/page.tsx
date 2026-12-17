@@ -13,6 +13,7 @@ export default async function WitnessPortalPage() {
   if (!claims?.sub) redirect("/login");
 
   const email = typeof claims.email === "string" ? claims.email : "";
+  const demoMode = claims.demo === true;
   return (
     <UnifiedModuleFrame email={email} activeModule="portal-saksi" demoMode={claims.demo === true}>
       {demoMode ? (
