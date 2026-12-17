@@ -749,3 +749,36 @@ Route **/pengamanan-suara** ditambahkan sebagai workspace operasional pemilu, bu
 - Dataset awal TPS/penugasan diturunkan dari data saksi simulasi yang sudah ada. Data awal tidak mewakili TPS atau penugasan resmi.
 - Akun terintegrasi hanya melihat status workspace belum diaktifkan; dataset demo tidak ditampilkan.
 - Tidak ada perhitungan pemenang, klaim hasil resmi, koneksi ke sistem penyelenggara, atau publikasi data pemilu.
+
+
+---
+
+## 14. Tahap 4 — Relasi Kegiatan, Laporan, dan Dokumen (preview demo)
+
+Workspace demo untuk Kegiatan, Laporan, dan Dokumen diperkuat agar menjadi satu alur operasional yang dapat ditelusuri tanpa membuat database ganda.
+
+### Kegiatan
+- Setiap kegiatan demo menyimpan unit pemilik dan penanggung jawab/koordinator.
+- Status mengikuti siklus **Direncanakan → Berlangsung → Selesai**.
+- Perubahan status, pembuatan, dan penghapusan dicatat pada riwayat aktivitas lokal.
+- Data tetap terhubung ke ID record; nama unit dan penanggung jawab hanya metadata contoh, bukan pengesahan penugasan struktural.
+
+### Laporan
+- Laporan dapat ditautkan ke satu kegiatan melalui ID kegiatan.
+- Status tindak lanjut dapat dipilih: Diterima, Ditinjau, Perlu informasi, Ditindaklanjuti, atau Selesai.
+- Pembuatan dan perubahan status dicatat dalam riwayat lintas modul.
+- Keterangan yang dikirim pelapor tidak otomatis dianggap fakta terverifikasi. Tampilan mengingatkan pengguna untuk membedakan fakta, dugaan, dan hasil pemeriksaan.
+
+### Dokumen
+- Metadata dokumen meliputi versi, klasifikasi (Internal/Terbatas/Publik), unit pemilik, dan keterkaitan opsional ke kegiatan serta laporan.
+- Repositori demo tidak berpura-pura menyimpan konten file. Tombol unduh placeholder dihilangkan; tersedia ekspor JSON metadata saja.
+- Metadata pembuatan dan ekspor dicatat dalam riwayat lintas modul. Klasifikasi pada mode demo adalah label informasi, bukan enforcement hak akses.
+
+### Riwayat lintas modul
+- Kegiatan, Laporan, dan Dokumen menampilkan ringkasan perubahan terbaru.
+- Riwayat, relasi record, dan metadata disimpan pada localStorage browser akun uji.
+- Tidak tersinkron antarperangkat, tidak dikirim ke Supabase, dan tidak mengubah data operasional/organisasi yang sesungguhnya.
+- Pengujian penerimaan mencakup siklus status kegiatan, keterkaitan laporan ke kegiatan, keterkaitan dokumen ke kegiatan/laporan, ekspor metadata JSON, serta persistensi riwayat setelah navigasi.
+
+### Batas integrasi
+Tahap ini memperbaiki alur demo dan kontrak relasi pada tipe TypeScript. Belum membuat tabel database baru, Storage bucket, aturan akses, atau integrasi file server. Desain skema dan RLS dilakukan terpisah setelah persetujuan fase integrasi.
