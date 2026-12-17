@@ -10,6 +10,7 @@ export type UnifiedModule =
   | "command-center"
   | "witness-management"
   | "portal-saksi"
+  | "pengamanan-suara"
   | "input-data"
   | "personel"
   | "organisasi"
@@ -30,6 +31,13 @@ const navGroups: NavigationGroup[] = [
       { id: "command-center", label: "Command Center", href: "/", icon: "⌖" },
       { id: "witness-management", label: "Pengelolaan Saksi", href: "/pengelolaan-saksi", icon: "◉" },
       { id: "portal-saksi", label: "Portal Saksi", href: "/portal-saksi", icon: "◎" },
+    ],
+  },
+  {
+    id: "operasional-pemilu",
+    label: "OPERASIONAL PEMILU",
+    items: [
+      { id: "pengamanan-suara", label: "Pengamanan Suara", href: "/pengamanan-suara", icon: "◈" },
     ],
   },
   {
@@ -58,6 +66,7 @@ const moduleLabels: Record<UnifiedModule, string> = {
   "command-center": "Command Center",
   "witness-management": "Pengelolaan Saksi",
   "portal-saksi": "Portal Saksi Lapangan",
+  "pengamanan-suara": "Pengamanan Suara",
   "input-data": "Pusat Input Data",
   personel: "Personel",
   organisasi: "Organisasi",
