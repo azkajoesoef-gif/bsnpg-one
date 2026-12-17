@@ -265,6 +265,7 @@ async function main() {
     await submitCurrentInputFlow(page);
     await page.getByRole("tab", { name: /Riwayat penempatan/ }).click();
     await page.getByText("Perubahan penempatan unit", { exact: true }).waitFor();
+    await page.getByRole("tab", { name: /Profil & penempatan/ }).click();
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Nonaktifkan profil" }).click();
     await page.getByText("Nonaktif", { exact: true }).first().waitFor();
