@@ -1500,3 +1500,108 @@ body { color-scheme: light; }
 @media (max-width:1050px) { .demo-leadership-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:700px) { .demo-leadership-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } }
 @media (max-width:430px) { .demo-leadership-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* BSNPG Academy — local demo enrollment, attendance and assessment workspace */
+.demo-academy-enrollment-context {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border:1px solid #29415f;
+  border-radius:11px;
+  background:#0b1d33;
+  padding:12px 14px;
+}
+.demo-academy-enrollment-context > div { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.demo-academy-enrollment-context span { color:#d7b653; font-size:8px; font-weight:900; letter-spacing:.14em; }
+.demo-academy-enrollment-context strong { color:#f0f4fa; font-size:12px; line-height:1.45; }
+.demo-academy-enrollment-context small { color:#8298b1; font-size:9px; }
+.demo-academy-export,.demo-academy-enrollment-form button,.demo-academy-evaluation-grid form button,.demo-academy-certificate button {
+  border:1px solid #806b39;
+  border-radius:8px;
+  background:#d7b653;
+  padding:8px 11px;
+  color:#0b1b30;
+  font-size:9px;
+  font-weight:850;
+  transition:background .15s ease;
+}
+.demo-academy-export:hover,.demo-academy-enrollment-form button:hover,.demo-academy-evaluation-grid form button:hover,.demo-academy-certificate button:hover { background:#e8ca78; }
+.demo-academy-export:disabled,.demo-academy-enrollment-form button:disabled,.demo-academy-evaluation-grid form button:disabled,.demo-academy-certificate button:disabled { cursor:not-allowed; opacity:.42; }
+.demo-academy-enrollment-form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  gap:9px 12px;
+  margin-top:12px;
+  border:1px solid #29415f;
+  border-radius:11px;
+  background:#10243d;
+  padding:12px;
+}
+.demo-academy-enrollment-form label,.demo-academy-evaluation-grid label { display:flex; min-width:0; flex-direction:column; gap:5px; }
+.demo-academy-enrollment-form label > span,.demo-academy-evaluation-grid label > span,.demo-academy-evaluation-grid form label > span,.demo-academy-certificate > span {
+  color:#9fb0c4;
+  font-size:8px;
+  font-weight:800;
+}
+.demo-academy-enrollment-form select,.demo-academy-evaluation-grid select,.demo-academy-evaluation-grid input,.demo-academy-evaluation-grid textarea {
+  width:100%;
+  min-width:0;
+  border:1px solid #304966;
+  border-radius:8px;
+  background:#081a2f;
+  padding:8px 9px;
+  color:#e7eef7;
+  font:inherit;
+  font-size:9px;
+  outline:none;
+}
+.demo-academy-enrollment-form select:focus,.demo-academy-evaluation-grid select:focus,.demo-academy-evaluation-grid input:focus,.demo-academy-evaluation-grid textarea:focus {
+  border-color:#b8912b;
+  box-shadow:0 0 0 2px rgba(184,145,43,.13);
+}
+.demo-academy-enrollment-form > p {
+  grid-column:1/-1;
+  margin-top:-3px;
+  color:#7188a2;
+  font-size:8px;
+  line-height:1.6;
+}
+.demo-academy-enrollment-list { display:flex; flex-direction:column; gap:9px; margin-top:12px; }
+.demo-academy-enrollment-card { min-width:0; border:1px solid #29415f; border-radius:11px; background:#10243d; padding:12px; }
+.demo-academy-enrollment-person { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.demo-academy-enrollment-person > div:first-child { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.demo-academy-enrollment-person strong { color:#f0f4fa; font-size:10px; line-height:1.45; }
+.demo-academy-enrollment-person small { color:#8298b1; font-size:8px; line-height:1.5; }
+.demo-academy-enrollment-status { display:flex; flex:flex; flex-wrap:wrap; gap:5px; }
+.demo-academy-enrollment-status .demo-status-pill { font-size:7px; }
+.demo-academy-evaluation-grid {
+  display:grid;
+  grid-template-columns:minmax(120px,.6fr) minmax(220px,1.2fr) minmax(150px,.7fr);
+  align-items:start;
+  gap:10px;
+  margin-top:11px;
+  border-top:1px solid rgba(41,65,95,.7);
+  padding-top:11px;
+}
+.demo-academy-evaluation-grid form { display:flex; min-width:0; flex-direction:column; gap:7px; }
+.demo-academy-evaluation-grid textarea { min-height:54px; resize:vertical; }
+.demo-academy-evaluation-grid input:disabled,.demo-academy-evaluation-grid textarea:disabled,.demo-academy-evaluation-grid select:disabled { opacity:.45; cursor:not-allowed; }
+.demo-academy-certificate { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:8px; }
+.demo-academy-certificate small { color:#8298b1; font-size:8px; overflow-wrap:anywhere; }
+.demo-academy-certificate button { font-size:8px; }
+@media (max-width:900px) {
+  .demo-academy-evaluation-grid { grid-template-columns:minmax(130px,.65fr) minmax(0,1.35fr); }
+  .demo-academy-certificate { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; align-items:center; }
+}
+@media (max-width:600px) {
+  .demo-academy-enrollment-context { align-items:flex-start; flex-direction:column; }
+  .demo-academy-enrollment-form { grid-template-columns:minmax(0,1fr); }
+  .demo-academy-enrollment-form > p { grid-column:auto; }
+  .demo-academy-enrollment-form button { width:100%; }
+  .demo-academy-enrollment-person { flex-direction:column; }
+  .demo-academy-evaluation-grid { grid-template-columns:minmax(0,1fr); }
+  .demo-academy-certificate { grid-column:auto; }
+}
