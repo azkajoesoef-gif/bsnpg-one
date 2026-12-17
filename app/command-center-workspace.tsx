@@ -222,7 +222,7 @@ function DemoCommandCenter() {
     ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
     ...academyHistory.map((item) => ({ id: item.id, module: "Academy", title: item.participantName, action: item.action, detail: item.detail, changedAt: item.changedAt })),
     ...(electionWorkspace?.audit ?? []).map((item) => ({ id: item.id, module: "Pengamanan Suara", title: electionWorkspace?.period.name ?? "Periode simulasi", action: item.action, detail: item.detail, changedAt: item.createdAt })),
-  ].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).slice(0, 8);
+  ].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).slice(0, 16);
 
   const citySummary = useMemo(() => cities.map((city) => {
     const cityWitnesses = witnesses.filter((witness) => witness.city === city);
