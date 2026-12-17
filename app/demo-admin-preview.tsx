@@ -285,6 +285,13 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     ? organizationHistory.filter((item) => item.unitName === selectedBureau.name || item.previousName === selectedBureau.name || item.parent === selectedBureau.name).slice(0, 8)
     : [];
   const selectedProgram = programs.find((program) => program.id === selectedProgramId) ?? programsFiltered[0];
+  const selectedProgramEnrollments = selectedProgram
+    ? academyEnrollments.filter((item) => item.programId === selectedProgram.id).sort((a, b) => a.personName.localeCompare(b.personName, "id"))
+    : [];
+  const activeAcademyPeople = people.filter((person) => person.status === "Aktif");
+  const academyAttendanceCount = academyEnrollments.filter((item) => item.attendance === "Hadir").length;
+  const academyPassedCount = academyEnrollments.filter((item) => item.result === "Lulus").length;
+  const academyCertificateCount = academyEnrollments.filter((item) => item.certificateStatus === "Dicatat (simulasi)").length;
   const activePeople = people.filter((person) => person.status === "Aktif").length;
   const reviewPeople = people.filter((person) => person.status === "Perlu verifikasi").length;
   const inactivePeople = people.filter((person) => person.status === "Cuti" || person.status === "Nonaktif").length;
@@ -523,6 +530,135 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     };
     setPrograms((items) => current ? items.map((program) => program.id === current.id ? item : program) : [item, ...items]);
     setSelectedProgramId(item.id); setShowProgramForm(false); setNotice(editingProgramId ? "Program diperbarui pada data simulasi." : "Program demo berhasil ditambahkan.");
+  }
+
+  function recordAcademyChange(programId: string, participantName: string, action: string, detail: string) {
+    setAcademyHistory((items) => [{
+      id: makeId("DEMO-AC-HIS"),
+      programId,
+      participantName,
+      action,
+      detail,
+      changedAt: new Date().toISOString(),
+    }, ...items].slice(0, 120));
+  }
+
+  function enrollAcademyParticipant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProgram) {
+      setNotice("Pilih program Academy sebelum mendaftarkan peserta.");
+      return;
+    }
+    if (selectedProgram.status === "Selesai") {
+      setNotice("Program berstatus Selesai tidak menerima pendaftaran baru.");
+      return;
+    }
+    const person = people.find((item) => item.id === academyParticipantId);
+    if (!person || person.status !== "Aktif") {
+      setNotice("Pilih profil personel berstatus Aktif.");
+      return;
+    }
+    if (academyEnrollments.some((item) => item.programId === selectedProgram.id && item.personId === person.id)) {
+      setNotice("Personel tersebut sudah terdaftar pada program ini.");
+      return;
+    }
+    const currentCount = academyEnrollments.filter((item) => item.programId === selectedProgram.id).length;
+    if (currentCount >= selectedProgram.people) {
+      setNotice("Kapasitas program sudah terpenuhi. Ubah kapasitas pada detail program bila memang disetujui.");
+      return;
+    }
+    const item: DemoAcademyEnrollment = {
+      id: makeId("DEMO-AC-PES"),
+      programId: selectedProgram.id,
+      personId: person.id,
+      personName: person.name,
+      personUnit: person.unit,
+      personRegion: person.region,
+      enrolledAt: new Date().toISOString(),
+      attendance: "Belum direkap",
+      score: null,
+      evaluationNote: "",
+      result: "Belum dinilai",
+      certificateStatus: "Belum memenuhi",
+      certificateCode: null,
+    };
+    setAcademyEnrollments((items) => [item, ...items]);
+    setAcademyParticipantId("");
+    recordAcademyChange(selectedProgram.id, person.name, "Peserta didaftarkan", "Unit: " + person.unit + " · Wilayah: " + person.region);
+    setNotice(person.name + " berhasil didaftarkan pada " + selectedProgram.title + " (simulasi).");
+  }
+
+  function updateAcademyAttendance(enrollmentId: string, attendance: AcademyAttendance) {
+    const current = academyEnrollments.find((item) => item.id === enrollmentId);
+    if (!current || current.attendance === attendance) return;
+    setAcademyEnrollments((items) => items.map((item) => item.id === enrollmentId ? {
+      ...item,
+      attendance,
+      score: null,
+      evaluationNote: "",
+      result: "Belum dinilai",
+      certificateStatus: "Belum memenuhi",
+      certificateCode: null,
+    } : item));
+    recordAcademyChange(current.programId, current.personName, "Kehadiran diperbarui", current.attendance + " → " + attendance + " · evaluasi perlu diisi ulang bila sebelumnya ada.");
+    setNotice("Kehadiran " + current.personName + " diperbarui. Perubahan kehadiran mengosongkan evaluasi sebelumnya.");
+  }
+
+  function saveAcademyEvaluation(event: FormEvent<HTMLFormElement>, enrollment: DemoAcademyEnrollment) {
+    event.preventDefault();
+    if (enrollment.attendance !== "Hadir") {
+      setNotice("Nilai hanya dapat dicatat setelah kehadiran berstatus Hadir.");
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    const rawScore = String(form.get("score") ?? "").trim();
+    const score = Number(rawScore);
+    const note = String(form.get("note") ?? "").trim();
+    if (!rawScore || !Number.isInteger(score) || score < 0 || score > 100) {
+      setNotice("Nilai evaluasi harus berupa bilangan bulat 0–100.");
+      return;
+    }
+    const passed = score >= academyPassingScore;
+    const result: AcademyResult = passed ? "Lulus" : "Tidak lulus";
+    setAcademyEnrollments((items) => items.map((item) => item.id === enrollment.id ? {
+      ...item,
+      score,
+      evaluationNote: note,
+      result,
+      certificateStatus: passed ? "Siap dicatat (simulasi)" : "Belum memenuhi",
+      certificateCode: null,
+    } : item));
+    recordAcademyChange(enrollment.programId, enrollment.personName, "Evaluasi disimpan", "Nilai " + score + "/100 · " + result + (note ? " · " + note : ""));
+    setNotice("Evaluasi " + enrollment.personName + " tersimpan. Ambang kelulusan simulasi: " + academyPassingScore + ".");
+  }
+
+  function recordAcademyCertificate(enrollment: DemoAcademyEnrollment) {
+    if (enrollment.attendance !== "Hadir" || enrollment.score === null || enrollment.score < academyPassingScore || enrollment.result !== "Lulus") {
+      setNotice("Pencatatan sertifikat simulasi hanya tersedia setelah hadir dan lulus evaluasi.");
+      return;
+    }
+    if (enrollment.certificateStatus === "Dicatat (simulasi)") return;
+    const code = makeId("DEMO-CERT");
+    setAcademyEnrollments((items) => items.map((item) => item.id === enrollment.id ? {
+      ...item,
+      certificateStatus: "Dicatat (simulasi)",
+      certificateCode: code,
+    } : item));
+    recordAcademyChange(enrollment.programId, enrollment.personName, "Sertifikat simulasi dicatat", "Nomor referensi: " + code + " · bukan sertifikat resmi.");
+    setNotice("Status sertifikat simulasi dicatat. Tidak ada dokumen sertifikat resmi yang diterbitkan.");
+  }
+
+  function exportAcademyParticipants() {
+    if (!selectedProgram) return;
+    const rows = selectedProgramEnrollments.map((item) => [
+      item.id, selectedProgram.title, item.personId, item.personName, item.personUnit, item.personRegion,
+      item.enrolledAt, item.attendance, item.score ?? "", item.result, item.certificateStatus, item.certificateCode ?? "",
+    ]);
+    downloadCsv("bsnpg-academy-peserta-simulasi.csv", [[
+      "ID Pendaftaran", "Program", "ID Personel", "Nama", "Unit", "Wilayah", "Tanggal Daftar",
+      "Kehadiran", "Nilai", "Hasil", "Status Sertifikat Simulasi", "Referensi Sertifikat",
+    ], ...rows]);
+    setNotice("Daftar peserta program diekspor dalam CSV simulasi.");
   }
 
   function openNewUnit(kind: EditableUnit["kind"] = "Bagian", parent = bureaus[0]?.name ?? "") {
