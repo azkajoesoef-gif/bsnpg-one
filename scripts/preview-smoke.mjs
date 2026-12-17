@@ -262,7 +262,7 @@ async function main() {
     const importCsv = [
       "nama,jabatan,biro,bagian,wilayah,email,telepon,status",
       "QA CSV Import Personel,Koordinator Simulasi,Biro Organisasi,Bagian Hubungan Antar Lembaga,Jakarta Pusat,qa-import@example.test,081234567890,Perlu verifikasi",
-    ].join("\\n");
+    ].join("\n");
     await page.getByRole("button", { name: "Import CSV" }).click();
     await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
       name: "personel-qa.csv",
