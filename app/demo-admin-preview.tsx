@@ -11,6 +11,32 @@ type PreviewModule = "personel" | "organisasi" | "academy";
 type PersonStatus = "Aktif" | "Perlu verifikasi" | "Cuti" | "Nonaktif";
 type DemoPerson = (typeof demoPersonel)[number];
 type DemoProgram = { id: string; title: string; type: string; date: string; people: number; progress: number; status: string };
+type AcademyAttendance = "Belum direkap" | "Hadir" | "Izin" | "Tidak hadir";
+type AcademyResult = "Belum dinilai" | "Lulus" | "Tidak lulus";
+type AcademyCertificateStatus = "Belum memenuhi" | "Siap dicatat (simulasi)" | "Dicatat (simulasi)";
+type DemoAcademyEnrollment = {
+  id: string;
+  programId: string;
+  personId: string;
+  personName: string;
+  personUnit: string;
+  personRegion: string;
+  enrolledAt: string;
+  attendance: AcademyAttendance;
+  score: number | null;
+  evaluationNote: string;
+  result: AcademyResult;
+  certificateStatus: AcademyCertificateStatus;
+  certificateCode: string | null;
+};
+type AcademyHistoryItem = {
+  id: string;
+  programId: string;
+  participantName: string;
+  action: string;
+  detail: string;
+  changedAt: string;
+};
 type DemoBureau = { name: string; sections: string[]; headPersonId?: string | null };
 type PlacementHistoryItem = {
   id: string;
@@ -59,6 +85,7 @@ const regions = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Sel
 const personStatuses: PersonStatus[] = ["Aktif", "Perlu verifikasi", "Cuti", "Nonaktif"];
 const programTypes = ["Pelatihan dasar", "Kelas teknis", "Workshop", "E-learning", "Simulasi", "Orientasi"];
 const programStatuses = ["Direncanakan", "Pendaftaran", "Berlangsung", "Selesai"];
+const academyPassingScore = 70;
 
 type EditableUnit = {
   kind: "Biro" | "Bagian" | "Unit pendukung";
@@ -129,6 +156,8 @@ function ReviewRows({ rows }: { rows: Array<[string, string]> }) {
 export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
   const [programs, setPrograms] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
+  const [academyEnrollments, setAcademyEnrollments] = useDemoCollection<DemoAcademyEnrollment>("bsnpg-one-demo-academy-enrollments-v1-" + demoSeedVersion, []);
+  const [academyHistory, setAcademyHistory] = useDemoCollection<AcademyHistoryItem>("bsnpg-one-demo-academy-history-v1-" + demoSeedVersion, []);
   const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections], headPersonId: null })));
   const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
   const [placementHistory, setPlacementHistory] = useDemoCollection<PlacementHistoryItem>("bsnpg-one-demo-placement-history-" + demoSeedVersion, []);
@@ -145,6 +174,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [selectedPersonTab, setSelectedPersonTab] = useState<"profil" | "riwayat">("profil");
   const [selectedBureauIndex, setSelectedBureauIndex] = useState<number | null>(0);
   const [selectedProgramId, setSelectedProgramId] = useState(demoTrainingPrograms[0]?.id ?? "");
+  const [academyParticipantId, setAcademyParticipantId] = useState("");
   const [showPersonForm, setShowPersonForm] = useState(false);
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
   const [showProgramForm, setShowProgramForm] = useState(false);
