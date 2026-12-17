@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 type WorkspaceModule =
   | "command-center"
+  | "witness-management"
   | "portal-saksi"
   | "input-data"
   | "personel"
@@ -26,6 +27,14 @@ type WorkspaceGuide = {
 };
 
 const guides: Record<WorkspaceModule, WorkspaceGuide> = {
+  "witness-management": {
+    eyebrow: "MANAJEMEN SAKSI",
+    title: "Pengelolaan saksi",
+    description: "Ruang kerja admin untuk pendaftaran, verifikasi, penempatan, dan pemantauan saksi.",
+    steps: ["Tinjau pendaftar", "Verifikasi data", "Atur TPS dan koordinator", "Pantau laporan"],
+    links: [{ label: "Portal Saksi", href: "/portal-saksi", description: "Workspace lapangan" }, { label: "Dokumen", href: "/dokumen", description: "Panduan dan mandat" }],
+    dataNote: "Data contoh hanya tersedia pada akun uji dan tersimpan lokal di browser.",
+  },
   "command-center": {
     eyebrow: "PUSAT KENDALI",
     title: "Gambaran operasional",
@@ -129,7 +138,7 @@ export function WorkspaceContextRail({
   demoMode: boolean;
 }) {
   const guide = guides[module];
-  if (module === "command-center" || module === "portal-saksi") return null;
+  if (module === "command-center" || module === "witness-management" || module === "portal-saksi") return null;
 
   return (
     <aside className="workspace-context-rail" aria-label="Konteks ruang kerja">
