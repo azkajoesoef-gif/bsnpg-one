@@ -1575,7 +1575,7 @@ body { color-scheme: light; }
 .demo-academy-enrollment-person > div:first-child { display:flex; min-width:0; flex-direction:column; gap:4px; }
 .demo-academy-enrollment-person strong { color:#f0f4fa; font-size:10px; line-height:1.45; }
 .demo-academy-enrollment-person small { color:#8298b1; font-size:8px; line-height:1.5; }
-.demo-academy-enrollment-status { display:flex; flex:flex; flex-wrap:wrap; gap:5px; }
+.demo-academy-enrollment-status { display:flex; flex-wrap:wrap; gap:5px; }
 .demo-academy-enrollment-status .demo-status-pill { font-size:7px; }
 .demo-academy-evaluation-grid {
   display:grid;
