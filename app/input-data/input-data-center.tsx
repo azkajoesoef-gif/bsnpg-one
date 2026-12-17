@@ -43,7 +43,7 @@ const phases = [
     id: "04",
     phase: "OPERASIONAL",
     title: "Pendaftaran saksi",
-    href: "/",
+    href: "/pengelolaan-saksi",
     action: "Tambah pendaftar",
     liveAction: "Buka Command Center",
     purpose: "Catat identitas pendaftar serta kota, kecamatan, dan kelurahan tempat pendaftar akan diproses.",
