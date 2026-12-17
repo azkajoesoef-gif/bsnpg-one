@@ -725,3 +725,27 @@ Record hasil dan dokumen sumber tidak boleh dihapus/ditimpa tanpa mekanisme vers
 - Tahap implementasi berjalan di branch preview dan Pull Request untuk review.
 - Tidak mengubah production, Supabase, RLS, authentication, secrets, storage policy, atau konfigurasi provider tanpa persetujuan eksplisit.
 - Jangan menyebut fitur baru tersedia di preview sebelum kode diimplementasikan, diuji, dan deployment diverifikasi.
+
+
+---
+
+## 12. Tahap 3 — Pengamanan Suara (preview demo)
+
+Route **/pengamanan-suara** ditambahkan sebagai workspace operasional pemilu, bukan biro atau unit struktural baru.
+
+### Fitur yang tersedia pada mode simulasi
+- Konfigurasi nama, jenis/konteks, status, dan tanggal periode. Periode ditampilkan eksplisit pada workspace.
+- Master TPS dengan kode unik per periode, kota administrasi, kecamatan, kelurahan, dan alamat/penanda lokasi.
+- Penugasan maksimal dua saksi per TPS. Profil harus berstatus terverifikasi dan satu saksi tidak dapat ditugaskan berulang pada periode yang sama.
+- Pencatatan ringkasan DPT, pemilih hadir, suara sah, dan suara tidak sah, dengan nomor formulir/referensi sumber dan catatan.
+- Validasi aritmetika dasar: pemilih hadir tidak boleh melebihi DPT; suara sah + tidak sah tidak boleh melebihi pemilih hadir.
+- Jenis sumber dibedakan antara laporan saksi, dokumen rekap internal, dan dokumen resmi penyelenggara.
+- Pemeriksaan internal berjenjang: Dikirim → Ditinjau → Diperiksa internal, atau Perlu klarifikasi. Status pemeriksaan internal bukan sertifikasi hasil resmi.
+- Riwayat aktivitas merekam konfigurasi periode, perubahan master TPS, penugasan/pembatalan saksi, penerimaan catatan hasil, dan perubahan status pemeriksaan.
+- Cakupan wilayah diringkas dari master TPS. Peta geografis belum diaktifkan karena koordinat TPS belum tersedia atau diverifikasi; aplikasi tidak menebak koordinat dari alamat teks.
+
+### Batas data dan integrasi
+- Seluruh perubahan disimpan pada localStorage browser akun uji; tidak tersinkron antarperangkat dan tidak dikirim ke Supabase.
+- Dataset awal TPS/penugasan diturunkan dari data saksi simulasi yang sudah ada. Data awal tidak mewakili TPS atau penugasan resmi.
+- Akun terintegrasi hanya melihat status workspace belum diaktifkan; dataset demo tidak ditampilkan.
+- Tidak ada perhitungan pemenang, klaim hasil resmi, koneksi ke sistem penyelenggara, atau publikasi data pemilu.
