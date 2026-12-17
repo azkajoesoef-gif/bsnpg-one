@@ -398,8 +398,9 @@ async function main() {
     await advanceInputFlow(page, 2);
     const reportContext = page.locator(".input-flow-step-content input");
     await reportContext.nth(0).fill("Pelapor Demo QA");
-    await page.getByLabel("Wilayah").selectOption({ label: "Jakarta Pusat" });
-    await page.getByLabel("Kegiatan terkait (opsional)").selectOption({ label: qaActivityId + " · " + qaActivityTitle });
+    const reportContextSelects = page.locator(".input-flow-step-content select");
+    await reportContextSelects.nth(0).selectOption({ label: "Jakarta Pusat" });
+    await reportContextSelects.nth(1).selectOption({ label: qaActivityId + " · " + qaActivityTitle });
     await page.locator(".input-flow-step-content textarea").fill("Laporan uji QA mengaitkan kejadian operasional dengan kegiatan simulasi yang sudah dibuat.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
@@ -423,10 +424,11 @@ async function main() {
     await page.locator(".input-flow-step-content select").selectOption({ label: "Pedoman" });
     await advanceInputFlow(page, 2);
     await page.getByLabel("Versi dokumen").fill("2.1");
-    await page.getByLabel("Klasifikasi").selectOption({ label: "Terbatas" });
-    await page.getByLabel("Unit pemilik").selectOption({ label: "Biro Data dan Informasi" });
-    await page.getByLabel("Kegiatan terkait (opsional)").selectOption({ label: qaActivityId + " · " + qaActivityTitle });
-    await page.getByLabel("Laporan terkait (opsional)").selectOption({ label: qaReportId + " · " + qaReportTitle });
+    const documentContextSelects = page.locator(".input-flow-step-content select");
+    await documentContextSelects.nth(0).selectOption({ label: "Terbatas" });
+    await documentContextSelects.nth(1).selectOption({ label: "Biro Data dan Informasi" });
+    await documentContextSelects.nth(2).selectOption({ label: qaActivityId + " · " + qaActivityTitle });
+    await documentContextSelects.nth(3).selectOption({ label: qaReportId + " · " + qaReportTitle });
     await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen uji terhubung ke kegiatan dan laporan terkait.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
