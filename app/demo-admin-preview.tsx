@@ -123,6 +123,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
   const [showUnitForm, setShowUnitForm] = useState(false);
   const [editingUnit, setEditingUnit] = useState<EditableUnit | null>(null);
+  const [unitFormError, setUnitFormError] = useState("");
   const [notice, setNotice] = useState("");
   const pageSize = 10;
 
@@ -417,6 +418,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   }
 
   function openNewUnit(kind: EditableUnit["kind"] = "Bagian", parent = bureaus[0]?.name ?? "") {
+    setUnitFormError("");
     setEditingUnit(null);
     setUnitType(kind);
     setUnitParent(parent);
@@ -426,6 +428,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   }
 
   function openEditUnit(kind: EditableUnit["kind"], name: string, parent = "") {
+    setUnitFormError("");
     setEditingUnit({ kind, name, parent });
     setUnitType(kind);
     setUnitParent(parent);
@@ -436,11 +439,12 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
 
   function saveUnit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setUnitFormError("");
     const name = unitName.trim();
     const kind = unitType as EditableUnit["kind"];
     const oldUnit = editingUnit;
     if (!name) {
-      setNotice("Nama unit wajib diisi.");
+      setUnitFormError("Nama unit wajib diisi.");
       return;
     }
 
@@ -461,11 +465,11 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     );
 
     if ((kind === "Biro" && duplicateBureau) || (kind === "Bagian" && duplicateSection) || (kind === "Unit pendukung" && duplicateSupportUnit)) {
-      setNotice("Nama unit sudah digunakan pada tingkat tersebut. Gunakan nama yang berbeda.");
+      setUnitFormError("Nama unit sudah digunakan pada tingkat tersebut. Gunakan nama yang berbeda.");
       return;
     }
     if (kind === "Bagian" && targetBureauIndex < 0) {
-      setNotice("Pilih biro induk yang tersedia sebelum menyimpan bagian.");
+      setUnitFormError("Pilih biro induk yang tersedia sebelum menyimpan bagian.");
       return;
     }
 
@@ -638,11 +642,14 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
       title: "Periksa struktur",
       description: "Unit akan ditambahkan hanya pada konfigurasi simulasi di browser ini.",
       content: (
-        <ReviewRows rows={[
-          ["Jenis", unitType],
-          ["Nama", unitName],
-          ["Induk", unitType === "Bagian" ? unitParent : unitType === "Biro" ? "Tingkat biro" : "Di luar biro"],
-        ]} />
+        <>
+          <ReviewRows rows={[
+            ["Jenis", unitType],
+            ["Nama", unitName],
+            ["Induk", unitType === "Bagian" ? unitParent : unitType === "Biro" ? "Tingkat biro" : "Di luar biro"],
+          ]} />
+          {unitFormError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{unitFormError}</p>}
+        </>
       ),
     },
   ];
@@ -748,7 +755,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
 
       {showPersonForm && <InputFlowModal title={editingPersonId ? "Ubah profil personel" : "Tambah personel"} description="Isi formulir terarah. Kolom bertanda * wajib dilengkapi." steps={personSteps} onClose={() => setShowPersonForm(false)} onSubmit={savePerson} submitLabel={editingPersonId ? "Simpan perubahan" : "Simpan personel demo"}/>}
       {showProgramForm && <InputFlowModal title={editingProgramId ? "Ubah program Academy" : "Tambah program Academy"} description="Susun informasi program, jadwal dan kapasitas secara berurutan." steps={programSteps} onClose={() => setShowProgramForm(false)} onSubmit={saveProgram} submitLabel={editingProgramId ? "Simpan perubahan" : "Simpan program demo"}/>}
-      {showUnitForm && <InputFlowModal title={editingUnit ? "Ubah unit organisasi" : "Tambah unit organisasi"} description="Kelola biro, bagian, atau unit pendukung pada struktur simulasi." steps={unitSteps} onClose={() => { setShowUnitForm(false); setEditingUnit(null); }} onSubmit={saveUnit} submitLabel={editingUnit ? "Simpan perubahan" : "Tambahkan unit demo"/>}
+      {showUnitForm && <InputFlowModal title={editingUnit ? "Ubah unit organisasi" : "Tambah unit organisasi"} description="Kelola biro, bagian, atau unit pendukung pada struktur simulasi." steps={unitSteps} onClose={() => { setShowUnitForm(false); setEditingUnit(null); setUnitFormError(""); }} onSubmit={saveUnit} submitLabel={editingUnit ? "Simpan perubahan" : "Tambahkan unit demo"} />}
     </div>
   );
 }
