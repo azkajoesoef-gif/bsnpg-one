@@ -360,6 +360,46 @@ async function main() {
     await page.getByText("QA Saksi Baru", { exact: true }).first().waitFor();
     console.log("PASS: witness registration supports staged placement and leaves TPS optional at intake.");
 
+    // A verified witness can be assigned, but the field portal cannot check in
+    // until the assignment is complete and all preparation checks are ticked.
+    const newWitnessRow = page.locator("tbody tr").filter({ hasText: "QA Saksi Baru" });
+    await newWitnessRow.getByRole("button", { name: /Ubah profil dan penugasan/ }).click();
+    await advanceInputFlow(page, 2);
+    const assignmentFields = page.locator(".input-flow-step-content input");
+    await assignmentFields.nth(0).fill("Gambir");
+    await assignmentFields.nth(1).fill("Cideng");
+    await assignmentFields.nth(2).fill("TPS-QA-01");
+    await assignmentFields.nth(3).fill("Koordinator QA Pusat");
+    await advanceInputFlow(page, 3);
+    await page.locator(".input-flow-step-content select").selectOption({ label: "Terverifikasi" });
+    await submitCurrentInputFlow(page);
+    const verifiedWitnessRow = page.locator("tbody tr").filter({ hasText: "QA Saksi Baru" });
+    await verifiedWitnessRow.getByRole("combobox", { name: "Ubah status QA Saksi Baru" }).selectOption({ label: "Ditugaskan" });
+    await verifiedWitnessRow.getByText("Ditugaskan", { exact: true }).waitFor();
+    console.log("PASS: witness verification and assignment require a TPS and coordinator before deployment.");
+
+    await page.goto(baseUrl + "/portal-saksi", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Portal Saksi Lapangan", exact: true }).waitFor();
+    const witnessProfileSelect = page.getByLabel("Pilih profil demo");
+    await witnessProfileSelect.waitFor();
+    await witnessProfileSelect.selectOption({ label: "QA Saksi Baru · TPS-QA-01" });
+    const checkInButton = page.getByRole("button", { name: /Check-in pada TPS/ });
+    await checkInButton.waitFor();
+    if (!(await checkInButton.isDisabled())) {
+      throw new Error("The witness check-in button became available before completing the preparation checklist.");
+    }
+    await page.getByRole("checkbox").nth(0).check();
+    await page.getByRole("checkbox").nth(1).check();
+    await page.getByRole("checkbox").nth(2).check();
+    await checkInButton.waitFor({ state: "visible" });
+    if (await checkInButton.isDisabled()) {
+      throw new Error("The witness check-in button stayed disabled after all checklist items were completed.");
+    }
+    await checkInButton.click();
+    await page.getByText("Check-in demo tercatat", { exact: false }).waitFor();
+    await page.getByText("Aktif di TPS", { exact: true }).first().waitFor();
+    console.log("PASS: field portal only enables check-in after assignment and all three preparation checks are complete.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
