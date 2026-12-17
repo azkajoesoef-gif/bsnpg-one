@@ -129,7 +129,7 @@ async function main() {
         return { status: response.status, data: await response.json() };
       });
       if (boundaryPayload.status === 200 && boundaryPayload.data.loadedMunicipalities?.length === 6) {
-        if (await page.locator(".jakarta-ops-region-row").count() !== 6) {
+        if (await page.locator(".cc-region-row").count() !== 6) {
           throw new Error("The six administrative region filters are not available.");
         }
         const mapPolygons = jakartaMap.locator("path.leaflet-interactive");
@@ -148,14 +148,14 @@ async function main() {
           null,
           { timeout: 10000 },
         );
-        if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 1) {
+        if (await page.locator(".cc-region-row[aria-pressed='true']").count() !== 1) {
           throw new Error("Clicking a kelurahan polygon did not select its parent municipality.");
         }
         await page.locator(".jakarta-map-status button").click();
-        if (await page.locator(".jakarta-ops-region-row[aria-pressed='true']").count() !== 0) {
+        if (await page.locator(".cc-region-row[aria-pressed='true']").count() !== 0) {
           throw new Error("Resetting the map selection did not clear the polygon-selected municipality.");
         }
-        const southJakarta = page.locator(".jakarta-ops-region-row").filter({ hasText: "Jakarta Selatan" });
+        const southJakarta = page.locator(".cc-region-row").filter({ hasText: "Jakarta Selatan" });
         await southJakarta.click();
         if (await southJakarta.getAttribute("aria-pressed") !== "true") {
           throw new Error("Selecting an administrative area did not activate its region filter.");
