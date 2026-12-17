@@ -430,8 +430,8 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
       <section className="space-y-5">
           <PageHeader
             eyebrow={mode === "pengelola" ? "OPERASI SAKSI · DKI JAKARTA" : "FIELD OPERATIONS · DKI JAKARTA"}
-            title={mode === "pengelola" ? "Command Center Saksi" : "Portal Saksi Lapangan"}
-            description={mode === "pengelola" ? "Pantau proses verifikasi, penempatan, kesiapan, kehadiran, dan tindak lanjut laporan pada satu ruang kendali." : "Akses penugasan, lakukan checklist persiapan dan check-in, serta kirim laporan lapangan."}
+            title={mode === "pengelola" ? "Pengelolaan Saksi" : "Portal Saksi Lapangan"}
+            description={mode === "pengelola" ? "Kelola pendaftaran, verifikasi, penempatan, kesiapan, kehadiran, dan tindak lanjut laporan saksi." : "Akses penugasan, lakukan checklist persiapan dan check-in, serta kirim laporan lapangan."}
             actions={<span className="inline-flex items-center gap-2 rounded-full border border-[#E3E8EF] bg-white px-3 py-2 text-[11px] font-medium text-[#617086]"><span className="h-2 w-2 rounded-full bg-emerald-500"></span>{hydrated ? "Data demo siap" : "Menyiapkan data…"}</span>}
           />
 
