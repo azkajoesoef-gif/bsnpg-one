@@ -161,9 +161,9 @@ Command Center bukan tempat mengedit semua record. Ia merangkum data dari modul 
 - Daftar prioritas harus menyebut alasan, pemilik pekerjaan, tanggal pembaruan, dan tautan tindakan.
 - Jangan menampilkan data sensitif personel pada ringkasan bila peran pengguna tidak berwenang.
 
-### Status implementasi pemisahan workspace
+### Status implementasi tahap 1 dan 2
 
-Pemisahan tahap pertama telah diterapkan pada branch preview:
+**Tahap 1 — Pemisahan workspace (branch preview):**
 - Route / menampilkan Command Center lintas-modul melalui CommandCenterWorkspace.
 - Route /pengelolaan-saksi menampilkan administrasi pendaftar, verifikasi, penempatan, dan pemantauan saksi.
 - Route /portal-saksi menjadi workspace pengguna lapangan.
@@ -171,7 +171,16 @@ Pemisahan tahap pertama telah diterapkan pada branch preview:
 - Pintasan pendaftaran saksi dari Pusat Input Data diarahkan ke /pengelolaan-saksi.
 - Akun mode terintegrasi tidak menampilkan dataset demo pada Command Center, Pengelolaan Saksi, atau Portal Saksi.
 
-Pemisahan ini hanya mengubah aplikasi preview. Integrasi Supabase dan perubahan production tetap ditunda.
+**Tahap 2 — Organisasi dan Personel (mode simulasi branch preview):**
+- Struktur acuan tetap enam biro, dua belas bagian, lima posisi pimpinan, dan Koordinator Sekretariat; data contoh tidak mengubah nomenklatur struktur.
+- Lima posisi pimpinan dapat dihubungkan ke profil contoh untuk menguji relasi; seluruh penugasan tersebut berlabel simulasi dan tidak menyatakan pejabat aktual.
+- Setiap biro dapat memiliki penanggung jawab simulasi, dan daftar unit menampilkan penanggung jawab tersebut.
+- Perubahan nama biro/bagian memperbarui referensi penempatan personel yang terkait serta mencatat riwayat perubahannya.
+- Personel memiliki tab Profil & Penempatan serta Riwayat Penempatan. Penempatan awal dan perpindahan unit dicatat dengan waktu, aktor simulasi, unit asal/tujuan, dan alasan.
+- Penonaktifan personel mempertahankan identitas, hubungan unit, dan riwayat; tidak melakukan penghapusan permanen.
+- Perubahan struktur dan personel dalam fase ini disimpan lokal pada browser menggunakan localStorage.
+
+Pemisahan dan pengembangan tahap 2 hanya mengubah aplikasi preview. Integrasi Supabase, skema database, RLS, serta perubahan production tetap ditunda sampai fase integrasi disetujui.
 
 ---
 
