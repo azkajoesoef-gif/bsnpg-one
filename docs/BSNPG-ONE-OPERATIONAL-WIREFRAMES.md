@@ -161,9 +161,17 @@ Command Center bukan tempat mengedit semua record. Ia merangkum data dari modul 
 - Daftar prioritas harus menyebut alasan, pemilik pekerjaan, tanggal pembaruan, dan tautan tindakan.
 - Jangan menampilkan data sensitif personel pada ringkasan bila peran pengguna tidak berwenang.
 
-### Pemetaan kondisi aplikasi saat ini
+### Status implementasi pemisahan workspace
 
-Route / saat ini memanggil WitnessWorkspace dengan mode pengelola. Wireframe ini menetapkan perubahan arah: halaman utama harus menjadi ringkasan lintas modul. Workspace pengelola saksi dipindahkan menjadi bagian administrasi di Portal Saksi atau daftar saksi pada modul yang berwenang. Perubahan ini belum diterapkan dalam dokumen ini.
+Pemisahan tahap pertama telah diterapkan pada branch preview:
+- Route / menampilkan Command Center lintas-modul melalui CommandCenterWorkspace.
+- Route /pengelolaan-saksi menampilkan administrasi pendaftar, verifikasi, penempatan, dan pemantauan saksi.
+- Route /portal-saksi menjadi workspace pengguna lapangan.
+- Route /pemantauan dipertahankan sebagai jalur lama untuk workspace pengelola.
+- Pintasan pendaftaran saksi dari Pusat Input Data diarahkan ke /pengelolaan-saksi.
+- Akun mode terintegrasi tidak menampilkan dataset demo pada Command Center, Pengelolaan Saksi, atau Portal Saksi.
+
+Pemisahan ini hanya mengubah aplikasi preview. Integrasi Supabase dan perubahan production tetap ditunda.
 
 ---
 
