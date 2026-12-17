@@ -251,9 +251,27 @@ async function main() {
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
+    const qaPersonRow = page.locator(".demo-personnel-row").filter({ hasText: "QA Personel Input Flow" });
+    await qaPersonRow.click();
+    await page.getByRole("tab", { name: /Riwayat penempatan/ }).click();
+    await page.getByText("Penempatan awal personel", { exact: true }).waitFor();
+    await page.getByRole("tab", { name: /Profil & penempatan/ }).click();
+    await page.getByRole("button", { name: "Ubah profil / penempatan" }).click();
+    await advanceInputFlow(page, 2);
+    const changedPlacement = page.locator(".input-flow-step-content select");
+    await changedPlacement.nth(0).selectOption({ label: "Biro Data dan Informasi" });
+    await changedPlacement.nth(1).selectOption({ index: 1 });
+    await advanceInputFlow(page, 3);
+    await submitCurrentInputFlow(page);
+    await page.getByRole("tab", { name: /Riwayat penempatan/ }).click();
+    await page.getByText("Perubahan penempatan unit", { exact: true }).waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Nonaktifkan profil" }).click();
+    await page.getByText("Nonaktif", { exact: true }).first().waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
-    console.log("PASS: personnel input follows identity, placement, review, and persists locally across page reload.");
+    await qaPersonRow.waitFor();
+    console.log("PASS: personnel placement changes are audited, profiles can be deactivated without deletion, and demo state persists across reload.");
 
     // Personnel mass-data workflow remains local in demo mode and respects the current filters.
     const exportDownload = page.waitForEvent("download");
@@ -278,6 +296,21 @@ async function main() {
     console.log("PASS: personnel CSV import validates structure fields, skips invalid/duplicate rows, exports CSV, and filters by region.");
 
     await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
+    const leadershipAssignment = page.getByRole("combobox", { name: "Penugasan Kepala" });
+    await leadershipAssignment.selectOption({ index: 1 });
+    await page.getByText(/Kepala dihubungkan dengan/).waitFor();
+    const bureauHead = page.getByRole("combobox", { name: "Penanggung jawab Biro Organisasi" });
+    await bureauHead.selectOption({ index: 1 });
+    await page.getByText(/Penanggung jawab simulasi untuk Biro Organisasi ditetapkan/).waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => {
+      const role = document.querySelector('select[aria-label="Penugasan Kepala"]');
+      const head = document.querySelector('select[aria-label="Penanggung jawab Biro Organisasi"]');
+      return role instanceof HTMLSelectElement && role.value !== "" &&
+        head instanceof HTMLSelectElement && head.value !== "";
+    });
+    await page.getByText("Riwayat perubahan unit", { exact: true }).waitFor();
+    console.log("PASS: leadership roles and bureau responsibility can be assigned and persist locally with organization history.");
     await page.locator(".input-flow-launch").click();
     await advanceInputFlow(page, 2);
     await page.locator(".input-flow-step-content input").fill("Bagian Uji Input Terarah");
