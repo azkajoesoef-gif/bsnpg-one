@@ -471,13 +471,13 @@ async function main() {
     await page.getByRole("button", { name: "Simpan catatan hasil" }).click();
     await page.getByText("Data simulasi berhasil dicatat dengan status Dikirim", { exact: false }).waitFor();
 
-    await page.getByRole("button", { name: "Pemeriksaan" }).click();
+    await page.getByRole("button", { name: "Pemeriksaan", exact: true }).click();
     await page.getByText("QA-FORM-001", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Tandai ditinjau" }).click();
     await page.getByRole("button", { name: "Selesaikan pemeriksaan internal" }).click();
     await page.getByText("Diperiksa internal", { exact: true }).waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Pemeriksaan" }).click();
+    await page.getByRole("button", { name: "Pemeriksaan", exact: true }).click();
     await page.getByText("QA-FORM-001", { exact: true }).waitFor();
     await page.getByText("Diperiksa internal", { exact: true }).waitFor();
     console.log("PASS: election period, TPS master, verified witness assignment, sourced result intake, arithmetic checks, and internal-review state persist locally.");
