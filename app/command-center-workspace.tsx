@@ -306,6 +306,41 @@ function DemoCommandCenter() {
         <Kpi label="Kegiatan berlangsung" value={ongoingActivities} note="Dari daftar kegiatan demo" href="/kegiatan" />
       </section>
 
+      <section className="cc-cross-module-grid" aria-label="Ringkasan lintas modul">
+        <article className="cc-panel cc-cross-module-panel">
+          <div className="cc-panel-heading">
+            <div><strong>Pengamanan Suara</strong><small>{electionWorkspace ? electionWorkspace.period.name : "Periode belum dikonfigurasi"}</small></div>
+            <span className="cc-mini-tag">SIMULASI</span>
+          </div>
+          {electionWorkspace ? <>
+            <div className="cc-cross-module-metrics">
+              <div><span>TPS master</span><strong>{electionWorkspace.tps.length}</strong></div>
+              <div><span>TPS dengan saksi</span><strong>{tpsAssignedCount ?? 0}</strong></div>
+              <div><span>Hasil menunggu</span><strong>{resultsPendingCount ?? 0}</strong></div>
+              <div><span>Diperiksa internal</span><strong>{resultsReviewedCount ?? 0}</strong></div>
+            </div>
+            <div className="cc-cross-module-note">{electionWorkspace.period.type || "Konteks pemilihan"} · Status periode: {electionWorkspace.period.status}. Rekap hanya berasal dari workspace simulasi.</div>
+          </> : <div className="cc-cross-module-empty">Belum ada periode atau master TPS pada browser ini. Buat konfigurasi di workspace Pengamanan Suara untuk menampilkan ringkasan.</div>}
+          <Link className="cc-panel-link" href="/pengamanan-suara">Buka Pengamanan Suara <span aria-hidden="true">→</span></Link>
+        </article>
+        <article className="cc-panel cc-cross-module-panel">
+          <div className="cc-panel-heading">
+            <div><strong>Academy & Dokumen</strong><small>Program pembekalan dan repositori administrasi</small></div>
+            <span className="cc-mini-tag">SIMULASI</span>
+          </div>
+          <div className="cc-cross-module-metrics">
+            <div><span>Program Academy</span><strong>{academyPrograms.length}</strong><small>{academyUpcomingPrograms} belum selesai</small></div>
+            <div><span>Peserta terdaftar</span><strong>{academyEnrollments.length}</strong><small>{academyAttendanceCount} hadir</small></div>
+            <div><span>Lulus evaluasi</span><strong>{academyPassedCount}</strong><small>{academyCertificateCount} sertifikat dicatat</small></div>
+            <div><span>Metadata dokumen</span><strong>{documents.length}</strong><small>{documents.filter((item) => item.classification === "Terbatas").length} berklasifikasi terbatas</small></div>
+          </div>
+          <div className="cc-cross-module-shortcuts">
+            <Link href="/academy">Buka Academy <span aria-hidden="true">↗</span></Link>
+            <Link href="/dokumen">Buka register dokumen <span aria-hidden="true">↗</span></Link>
+          </div>
+        </article>
+      </section>
+
       <section className="cc-section-heading">
         <div><span className="cc-eyebrow">PETA OPERASIONAL</span><h2>Cakupan wilayah DKI Jakarta</h2></div>
         <span className="cc-section-meta">Ringkasan saksi · data simulasi</span>
@@ -403,6 +438,37 @@ function DemoCommandCenter() {
             {visibleActivities.length === 0 && <p className="cc-empty-inline">Belum ada kegiatan dalam koleksi demo.</p>}
           </div>
         </div>
+      </section>
+
+      <section className="cc-panel cc-cross-history-panel">
+        <div className="cc-panel-heading">
+          <div><strong>Riwayat operasional terkini</strong><small>Perubahan lintas Kegiatan, Laporan, Dokumen, Academy dan Pengamanan Suara.</small></div>
+          <span className="cc-mini-tag">LOKAL · SIMULASI</span>
+        </div>
+        {crossModuleHistory.length ? <div className="cc-cross-history-list">
+          {crossModuleHistory.map((item) => (
+            <article key={item.module + "-" + item.id}>
+              <span className="cc-cross-history-module">{item.module}</span>
+              <div><strong>{item.action} · {item.title}</strong><small>{item.detail}</small></div>
+              <time>{formatDate(item.changedAt)}</time>
+            </article>
+          ))}
+        </div> : <p className="cc-empty-inline">Belum ada aktivitas lintas modul pada browser demo ini.</p>}
+      </section>
+
+      <section className="cc-panel cc-cross-documents-panel">
+        <div className="cc-panel-heading">
+          <div><strong>Metadata dokumen terbaru</strong><small>Register dokumen demo, bukan konten file sumber.</small></div>
+          <Link href="/dokumen">Lihat register ↗</Link>
+        </div>
+        {latestDocuments.length ? <div className="cc-cross-document-list">
+          {latestDocuments.map((document) => (
+            <article key={document.id}>
+              <div><strong>{document.title}</strong><small>{document.category} · Versi {document.version || "1.0"} · {document.ownerUnit || "Unit belum ditetapkan"}</small></div>
+              <span>{document.classification || "Internal"}</span>
+            </article>
+          ))}
+        </div> : <p className="cc-empty-inline">Belum ada metadata dokumen pada browser demo ini.</p>}
       </section>
 
       <section className="cc-panel cc-reports-panel">
