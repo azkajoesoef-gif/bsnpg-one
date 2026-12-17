@@ -114,20 +114,23 @@ function DemoCommandCenter() {
   const [selectedCity, setSelectedCity] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(witnessStoreKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<WitnessStore>;
-        setWitnessStore({
-          witnesses: Array.isArray(parsed.witnesses) ? parsed.witnesses : demoWitnesses,
-          reports: Array.isArray(parsed.reports) ? parsed.reports : demoFieldReports,
-        });
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(witnessStoreKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<WitnessStore>;
+          setWitnessStore({
+            witnesses: Array.isArray(parsed.witnesses) ? parsed.witnesses : demoWitnesses,
+            reports: Array.isArray(parsed.reports) ? parsed.reports : demoFieldReports,
+          });
+        }
+      } catch (error) {
+        console.warn("Ringkasan demo saksi tidak dapat dibaca.", error);
+      } finally {
+        setWitnessReady(true);
       }
-    } catch (error) {
-      console.warn("Ringkasan demo saksi tidak dapat dibaca.", error);
-    } finally {
-      setWitnessReady(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const ready = peopleReady && activitiesReady && reportsReady && witnessReady;
