@@ -809,3 +809,24 @@ Tahap ini memperbaiki alur demo dan kontrak relasi pada tipe TypeScript. Belum m
 - Rekap peserta per program dapat diekspor sebagai CSV.
 - Pendaftaran, perubahan kehadiran, evaluasi, dan pencatatan sertifikat masuk ke riwayat Academy.
 - Koleksi peserta dan riwayat disimpan pada localStorage browser akun uji; tidak tersinkron antarperangkat dan tidak dikirim ke Supabase.
+
+---
+## 16. Tahap 6 — Command Center sebagai ringkasan lintas-modul
+
+Command Center pada mode simulasi kini membaca koleksi lokal yang sama dengan workspace sumber, sehingga ringkasan tidak memakai salinan angka yang ditulis terpisah.
+
+### Sumber ringkasan
+- **Pengamanan Suara:** periode aktif, jumlah master TPS, TPS yang memiliki penugasan saksi, catatan hasil yang menunggu pemeriksaan, dan catatan yang sudah diperiksa internal.
+- **BSNPG Academy:** jumlah program, program yang belum selesai, peserta terdaftar, peserta hadir, peserta lulus evaluasi, dan status sertifikat simulasi.
+- **Dokumen:** jumlah metadata dokumen dan jumlah record berklasifikasi Terbatas, serta daftar metadata terbaru.
+- **Riwayat operasional:** menggabungkan riwayat Kegiatan, Laporan, Dokumen, Academy, dan audit Pengamanan Suara dengan pengurutan waktu terbaru.
+- Pintasan dashboard mengarah ke workspace sumber; perubahan tetap dilakukan di modul pemilik record.
+
+### Aturan konsistensi dan batas
+- Semua indikator di atas berlabel atau berada dalam MODE SIMULASI. Angka diambil dari localStorage browser akun uji.
+- Periode/TPS/hasil hanya ditampilkan sebagai belum tersedia ketika workspace belum dibuat, bukan dianggap nol data operasional.
+- Data peserta dan sertifikat Academy tetap berupa catatan latihan; tidak menyatakan pelatihan atau sertifikasi resmi.
+- Data dokumen tetap metadata saja. Tidak ada isi file yang diunggah atau ditampilkan dari penyimpanan server.
+- Akun terintegrasi tetap melihat placeholder Command Center; dataset demo dan angka simulasi tidak ditampilkan.
+- Belum ada koneksi Supabase, database, Storage, sistem resmi penyelenggara, atau sinkronisasi antarperangkat.
+- Smoke test memeriksa ringkasan Pengamanan Suara, Academy, metadata dokumen dan riwayat lintas modul setelah masing-masing workspace menulis data demo.
