@@ -7,6 +7,7 @@ type WorkspaceModule =
   | "command-center"
   | "witness-management"
   | "portal-saksi"
+  | "pengamanan-suara"
   | "input-data"
   | "personel"
   | "organisasi"
@@ -50,6 +51,18 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     steps: ["Periksa penugasan", "Selesaikan checklist", "Catat laporan faktual"],
     links: [{ label: "Dokumen", href: "/dokumen", description: "Panduan dan materi" }, { label: "Laporan", href: "/laporan", description: "Tindak lanjut laporan" }],
     dataNote: "GPS tidak dianggap aktif kecuali tersedia di fitur penugasan.",
+  },
+  "pengamanan-suara": {
+    eyebrow: "OPERASIONAL PEMILU",
+    title: "Kontrol pengamanan suara",
+    description: "Kelola periode, master TPS, penugasan saksi, sumber hasil, dan pemeriksaan internal.",
+    steps: ["Tetapkan konteks periode", "Periksa master TPS dan penugasan", "Catat data beserta referensi sumber", "Lakukan pemeriksaan internal"],
+    links: [
+      { label: "Pengelolaan Saksi", href: "/pengelolaan-saksi", description: "Profil dan verifikasi saksi" },
+      { label: "Portal Saksi", href: "/portal-saksi", description: "Pelaporan lapangan" },
+      { label: "Dokumen", href: "/dokumen", description: "Arsip referensi" },
+    ],
+    dataNote: "Mode demo menyimpan data lokal. Pemeriksaan internal bukan penetapan hasil resmi.",
   },
   "input-data": {
     eyebrow: "PUSAT INPUT DATA",
