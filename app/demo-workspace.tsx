@@ -61,7 +61,7 @@ export function DemoWorkspace({ module }: { module: DemoModule }) {
   const [activityDate, setActivityDate] = useState("");
   const [activityLocation, setActivityLocation] = useState("");
   const [activitySummary, setActivitySummary] = useState("");
-  const [activityOwnerUnit, setActivityOwnerUnit] = useState(organizationBureaus[0]?.name ?? "");
+  const [activityOwnerUnit, setActivityOwnerUnit] = useState<string>(organizationBureaus[0]?.name ?? "");
   const [activityResponsible, setActivityResponsible] = useState("");
   const [reportTitle, setReportTitle] = useState("");
   const [reportCategory, setReportCategory] = useState("");
