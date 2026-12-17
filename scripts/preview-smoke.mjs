@@ -268,7 +268,7 @@ async function main() {
     await page.getByRole("tab", { name: /Profil & penempatan/ }).click();
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Nonaktifkan profil" }).click();
-    await page.getByText("Nonaktif", { exact: true }).first().waitFor();
+    await page.locator(".demo-record-context .demo-status-pill").filter({ hasText: "Nonaktif" }).waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByText("QA Personel Input Flow", { exact: true }).first().waitFor();
     await qaPersonRow.waitFor();
