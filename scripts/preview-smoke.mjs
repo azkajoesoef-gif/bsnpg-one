@@ -375,7 +375,7 @@ async function main() {
     await submitCurrentInputFlow(page);
     const verifiedWitnessRow = page.locator("tbody tr").filter({ hasText: "QA Saksi Baru" });
     await verifiedWitnessRow.getByRole("combobox", { name: "Ubah status QA Saksi Baru" }).selectOption({ label: "Ditugaskan" });
-    await verifiedWitnessRow.getByText("Ditugaskan", { exact: true }).waitFor();
+    await verifiedWitnessRow.locator("td").nth(4).getByText("Ditugaskan", { exact: true }).waitFor();
     console.log("PASS: witness verification and assignment require a TPS and coordinator before deployment.");
 
     await page.goto(baseUrl + "/portal-saksi", { waitUntil: "domcontentloaded" });
