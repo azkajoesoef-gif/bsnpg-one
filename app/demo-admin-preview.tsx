@@ -937,7 +937,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             <div className="demo-context-stat-row"><strong>{selectedBureauPeople.length}</strong><span>profil personel contoh</span></div>
             <label className="demo-unit-head-field">
               <span>Penanggung jawab biro · simulasi</span>
-              <select aria-label={\`Penanggung jawab \${selectedBureau.name}\`} value={selectedBureau.headPersonId ?? ""} onChange={(event) => assignBureauHead(event.target.value)}>
+              <select aria-label={`Penanggung jawab ${selectedBureau.name}`} value={selectedBureau.headPersonId ?? ""} onChange={(event) => assignBureauHead(event.target.value)}>
                 <option value="">Belum ditetapkan</option>
                 {people.filter((person) => person.status === "Aktif").map((person) => <option key={person.id} value={person.id}>{person.name} · {person.position}</option>)}
               </select>
@@ -951,7 +951,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             <ul className="demo-section-list">{selectedBureau.sections.map((section) => <li key={section}>
               <span className="demo-section-name">{section}</span>
               <strong>{people.filter((person) => person.unit===selectedBureau.name && person.section===section).length}</strong>
-              <span className="demo-section-actions"><button type="button" aria-label={\`Ubah bagian \${section}\`} onClick={() => openEditUnit("Bagian", section, selectedBureau.name)}>Ubah</button><button type="button" aria-label={\`Hapus bagian \${section}\`} onClick={() => deleteUnit("Bagian", section, selectedBureau.name)}>Hapus</button></span>
+              <span className="demo-section-actions"><button type="button" aria-label={`Ubah bagian ${section}`} onClick={() => openEditUnit("Bagian", section, selectedBureau.name)}>Ubah</button><button type="button" aria-label={`Hapus bagian ${section}`} onClick={() => deleteUnit("Bagian", section, selectedBureau.name)}>Hapus</button></span>
             </li>)}</ul>
             <h3>Riwayat perubahan unit</h3>
             <div className="demo-history-list compact">
