@@ -304,6 +304,18 @@ async function main() {
     const bureauHead = page.getByRole("combobox", { name: "Penanggung jawab Biro Organisasi" });
     await bureauHead.selectOption({ index: 1 });
     await page.getByText(/Penanggung jawab simulasi untuk Biro Organisasi ditetapkan/).waitFor();
+    // Demo collections persist in a client effect. Confirm the writes land before
+    // navigating away so the reload assertion tests persistence, not effect timing.
+    await page.waitForFunction(() => {
+      try {
+        const leadership = JSON.parse(localStorage.getItem("bsnpg-one-demo-leadership-assignments-2026-12-03-v3") || "[]");
+        const bureaus = JSON.parse(localStorage.getItem("bsnpg-one-demo-bureaus-v1-2026-12-03-v3") || "[]");
+        return leadership.some((item) => item.position === "Kepala" && item.personId) &&
+          bureaus.some((item) => item.name === "Biro Organisasi" && item.headPersonId);
+      } catch {
+        return false;
+      }
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => {
       const role = document.querySelector('select[aria-label="Penugasan Kepala"]');
