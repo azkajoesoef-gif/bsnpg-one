@@ -271,6 +271,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
     setPersonRegion(""); setPersonStatus("Perlu verifikasi"); setShowPersonForm(true); setNotice("");
   }
   function openEditPerson(person: DemoPerson) {
+    setSelectedPersonTab("profil");
     setEditingPersonId(person.id); setPersonName(person.name); setPersonEmail(person.email);
     setPersonPhone(person.phone); setPersonPosition(person.position); setPersonUnit(person.unit);
     setPersonSection(person.section); setPersonRegion(person.region); setPersonStatus(person.status);
@@ -866,7 +867,7 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
                 <button type="button" onClick={() => { setSearch(""); setStatus("Semua status"); setUnitFilter("Semua biro"); setSectionFilter("Semua bagian"); setRegionFilter("Semua wilayah"); setPage(1); }}>Reset filter</button>}
             </div>
             <div className="demo-personnel-list">
-              {visiblePeople.map((person) => <button type="button" key={person.id} onClick={() => setSelectedPersonId(person.id)} className={"demo-personnel-row" + (selectedPerson?.id === person.id ? " is-selected" : "")}>
+              {visiblePeople.map((person) => <button type="button" key={person.id} onClick={() => { setSelectedPersonId(person.id); setSelectedPersonTab("profil"); }} className={"demo-personnel-row" + (selectedPerson?.id === person.id ? " is-selected" : "")}>
                 <span className="demo-personnel-avatar">{person.name.split(" ").slice(0,2).map((part) => part[0]).join("").toUpperCase()}</span>
                 <span className="demo-personnel-main"><strong>{person.name}</strong><small>{person.position} · {person.unit}</small></span>
                 <StatusPill value={person.status}/><span className="demo-row-chevron">›</span>
@@ -879,14 +880,32 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
             {selectedPerson ? <div className="demo-record-context">
               <div className="demo-profile-heading"><span className="demo-personnel-avatar is-large">{selectedPerson.name.split(" ").slice(0,2).map((part) => part[0]).join("").toUpperCase()}</span><div><h2>{selectedPerson.name}</h2><p>{selectedPerson.position}</p></div></div>
               <StatusPill value={selectedPerson.status}/>
-              <dl className="demo-record-fields">
-                <div><dt>ID Personel</dt><dd>{selectedPerson.id}</dd></div><div><dt>Biro</dt><dd>{selectedPerson.unit}</dd></div><div><dt>Bagian</dt><dd>{selectedPerson.section}</dd></div><div><dt>Wilayah</dt><dd>{selectedPerson.region}</dd></div><div><dt>Email</dt><dd>{selectedPerson.email || "—"}</dd></div><div><dt>Kontak</dt><dd>{selectedPerson.phone || "—"}</dd></div><div><dt>Tanggal bergabung</dt><dd>{new Date(selectedPerson.joinedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}</dd></div>
-              </dl>
-              <div className="demo-personnel-profile-actions">
-                <button type="button" className="input-flow-inline-action" onClick={() => openEditPerson(selectedPerson)}>Ubah profil</button>
-                <button type="button" className="input-flow-inline-action is-danger" onClick={() => deletePerson(selectedPerson)}>Hapus profil</button>
+              <div className="demo-detail-tabs" role="tablist" aria-label="Detail personel">
+                <button type="button" role="tab" aria-selected={selectedPersonTab === "profil"} onClick={() => setSelectedPersonTab("profil")}>Profil & penempatan</button>
+                <button type="button" role="tab" aria-selected={selectedPersonTab === "riwayat"} onClick={() => setSelectedPersonTab("riwayat")}>Riwayat penempatan ({selectedPersonHistory.length})</button>
               </div>
-              <div className="demo-context-links"><Link href="/organisasi">Lihat struktur organisasi ↗</Link><Link href="/academy">Buka Academy ↗</Link></div>
+              {selectedPersonTab === "profil" ? <>
+                <dl className="demo-record-fields">
+                  <div><dt>ID Personel</dt><dd>{selectedPerson.id}</dd></div><div><dt>Biro</dt><dd>{selectedPerson.unit}</dd></div><div><dt>Bagian</dt><dd>{selectedPerson.section}</dd></div><div><dt>Wilayah</dt><dd>{selectedPerson.region}</dd></div><div><dt>Email</dt><dd>{selectedPerson.email || "—"}</dd></div><div><dt>Kontak</dt><dd>{selectedPerson.phone || "—"}</dd></div><div><dt>Tanggal bergabung</dt><dd>{new Date(selectedPerson.joinedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}</dd></div>
+                </dl>
+                <div className="demo-personnel-profile-actions">
+                  <button type="button" className="input-flow-inline-action" onClick={() => openEditPerson(selectedPerson)}>Ubah profil / penempatan</button>
+                  <button type="button" className={"input-flow-inline-action" + (selectedPerson.status === "Nonaktif" ? "" : " is-danger")} onClick={() => togglePersonStatus(selectedPerson)}>{selectedPerson.status === "Nonaktif" ? "Aktifkan kembali" : "Nonaktifkan profil"}</button>
+                </div>
+                <div className="demo-context-links"><Link href="/organisasi">Lihat struktur organisasi ↗</Link><Link href="/academy">Buka Academy ↗</Link></div>
+                <p className="demo-context-disclaimer">Penonaktifan mempertahankan identitas dan riwayat penempatan; profil tidak dihapus permanen.</p>
+              </> : <>
+                <div className="demo-history-list">
+                  {selectedPersonHistory.map((item) => <article key={item.id}>
+                    <span className="demo-history-dot"/>
+                    <div><strong>{item.reason}</strong><small>{new Date(item.changedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" })} · {item.changedBy}</small>
+                      <p>{item.fromUnit ? item.fromUnit + " / " + (item.fromSection || "—") : "Belum ditempatkan"} <span aria-hidden="true">→</span> {item.toUnit} / {item.toSection}</p>
+                    </div>
+                  </article>)}
+                  {selectedPersonHistory.length === 0 && <div className="demo-workspace-empty">Belum ada riwayat penempatan yang dicatat untuk profil ini.</div>}
+                </div>
+                <p className="demo-context-disclaimer">Riwayat di atas merupakan catatan perubahan pada data simulasi lokal, bukan surat keputusan atau pengesahan penempatan.</p>
+              </>}
             </div> : <div className="demo-workspace-empty">Pilih profil dari daftar untuk melihat konteks.</div>}
           </WorkspacePanel>
         </div>
@@ -894,17 +913,58 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
 
       {module === "organisasi" && <>
         <section className="demo-workspace-stats"><Stat label="Biro" value={String(bureaus.length)} detail="Konfigurasi simulasi"/><Stat label="Bagian" value={String(sectionCount)} detail="Unit turunan"/><Stat label="Personel contoh" value={String(people.length)} detail="Distribusi sintetis"/><Stat label="Unit pendukung" value={String(supportUnits.length)} detail="Konfigurasi simulasi"/></section>
+        <WorkspacePanel title="POSISI PIMPINAN YANG SUDAH TERDAFTAR">
+          <div className="demo-leadership-grid">
+            {coreLeadershipPositions.map((position) => {
+              const selected = leadershipAssignments.find((item) => item.position === position)?.personId ?? "";
+              return <label key={position}><span>{position}</span><select aria-label={`Penugasan ${position}`} value={selected} onChange={(event) => assignLeadership(position, event.target.value)}>
+                <option value="">Belum ditetapkan pada simulasi</option>
+                {people.filter((person) => person.status === "Aktif").map((person) => <option key={person.id} value={person.id}>{person.name} · {person.position}</option>)}
+              </select></label>;
+            })}
+          </div>
+          <p className="demo-context-disclaimer">Nama yang dipilih hanya penempatan contoh untuk menguji hubungan data. Ini bukan daftar pejabat atau penetapan pimpinan resmi.</p>
+        </WorkspacePanel>
         <div className="demo-workspace-split">
           <WorkspacePanel title="HIERARKI ORGANISASI"><div className="demo-bureau-list">
             {bureaus.map((bureau,index) => { const count=people.filter((person) => person.unit===bureau.name).length; return <button type="button" key={bureau.name} onClick={() => setSelectedBureauIndex(index)} className={"demo-bureau-row"+(selectedBureauIndex===index?" is-selected":"")}><span className="demo-bureau-index">{String(index+1).padStart(2,"0")}</span><span className="demo-bureau-main"><strong>{bureau.name}</strong><small>{bureau.sections.length} bagian · {count} profil</small></span><span className="demo-bureau-bar"><i style={{width:(count/Math.max(1,people.length)*100)+"%"}}/></span><span className="demo-row-chevron">›</span></button>;})}
             {supportUnits.map((unit,index) => <button type="button" className="demo-bureau-row" key={unit} onClick={() => openEditUnit("Unit pendukung", unit)}><span className="demo-bureau-index">U{index+1}</span><span className="demo-bureau-main"><strong>{unit}</strong><small>Unit pendukung · pilih untuk mengubah</small></span><span className="demo-row-chevron">›</span></button>)}
           </div></WorkspacePanel>
-          <WorkspacePanel title="DETAIL UNIT ORGANISASI">{selectedBureau ? <div className="demo-record-context"><span className="demo-workspace-eyebrow">BIRO TERPILIH</span><h2 className="demo-context-title">{selectedBureau.name}</h2><div className="demo-context-stat-row"><strong>{selectedBureau.sections.length}</strong><span>bagian dalam unit</span></div><div className="demo-context-stat-row"><strong>{selectedBureauPeople.length}</strong><span>profil personel contoh</span></div><div className="demo-unit-actions">
-                <button type="button" className="input-flow-inline-action" onClick={() => openEditUnit("Biro", selectedBureau.name)}>Ubah biro</button>
-                <button type="button" className="input-flow-inline-action is-danger" onClick={() => deleteUnit("Biro", selectedBureau.name)}>Hapus biro</button>
-                <button type="button" className="input-flow-inline-action" onClick={() => openNewUnit("Bagian", selectedBureau.name)}>＋ Tambah bagian</button>
-              </div>
-              <h3>Bagian</h3><ul className="demo-section-list">{selectedBureau.sections.map((section) => <li key={section}><span className="demo-section-name">{section}</span><strong>{people.filter((person) => person.unit===selectedBureau.name && person.section===section).length}</strong><span className="demo-section-actions"><button type="button" aria-label={`Ubah bagian ${section}`} onClick={() => openEditUnit("Bagian", section, selectedBureau.name)}>Ubah</button><button type="button" aria-label={`Hapus bagian ${section}`} onClick={() => deleteUnit("Bagian", section, selectedBureau.name)}>Hapus</button></span></li>)}</ul><p className="demo-context-disclaimer">Struktur ini hanya konfigurasi demonstrasi, bukan pengesahan jabatan. Bagian yang masih memiliki personel harus dikosongkan sebelum dihapus.</p></div> : <div className="demo-workspace-empty">Pilih biro pada hierarki untuk membuka detail.</div>}</WorkspacePanel>
+          <WorkspacePanel title="DETAIL UNIT ORGANISASI">{selectedBureau ? <div className="demo-record-context">
+            <span className="demo-workspace-eyebrow">BIRO TERPILIH</span>
+            <h2 className="demo-context-title">{selectedBureau.name}</h2>
+            <div className="demo-context-stat-row"><strong>{selectedBureau.sections.length}</strong><span>bagian dalam unit</span></div>
+            <div className="demo-context-stat-row"><strong>{selectedBureauPeople.length}</strong><span>profil personel contoh</span></div>
+            <label className="demo-unit-head-field">
+              <span>Penanggung jawab biro · simulasi</span>
+              <select aria-label={\`Penanggung jawab \${selectedBureau.name}\`} value={selectedBureau.headPersonId ?? ""} onChange={(event) => assignBureauHead(event.target.value)}>
+                <option value="">Belum ditetapkan</option>
+                {people.filter((person) => person.status === "Aktif").map((person) => <option key={person.id} value={person.id}>{person.name} · {person.position}</option>)}
+              </select>
+            </label>
+            <div className="demo-unit-actions">
+              <button type="button" className="input-flow-inline-action" onClick={() => openEditUnit("Biro", selectedBureau.name)}>Ubah biro</button>
+              <button type="button" className="input-flow-inline-action is-danger" onClick={() => deleteUnit("Biro", selectedBureau.name)}>Hapus biro</button>
+              <button type="button" className="input-flow-inline-action" onClick={() => openNewUnit("Bagian", selectedBureau.name)}>＋ Tambah bagian</button>
+            </div>
+            <h3>Bagian</h3>
+            <ul className="demo-section-list">{selectedBureau.sections.map((section) => <li key={section}>
+              <span className="demo-section-name">{section}</span>
+              <strong>{people.filter((person) => person.unit===selectedBureau.name && person.section===section).length}</strong>
+              <span className="demo-section-actions"><button type="button" aria-label={\`Ubah bagian \${section}\`} onClick={() => openEditUnit("Bagian", section, selectedBureau.name)}>Ubah</button><button type="button" aria-label={\`Hapus bagian \${section}\`} onClick={() => deleteUnit("Bagian", section, selectedBureau.name)}>Hapus</button></span>
+            </li>)}</ul>
+            <h3>Riwayat perubahan unit</h3>
+            <div className="demo-history-list compact">
+              {selectedBureauHistory.map((item) => <article key={item.id}>
+                <span className="demo-history-dot"/>
+                <div><strong>{item.action} · {item.unitKind}</strong><small>{new Date(item.changedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" })} · {item.changedBy}</small>
+                  <p>{item.previousName ? item.previousName + " → " : ""}{item.unitName} · {item.detail}</p>
+                </div>
+              </article>)}
+              {selectedBureauHistory.length === 0 && <div className="demo-workspace-empty">Belum ada perubahan struktur yang dicatat untuk biro ini.</div>}
+            </div>
+            <p className="demo-context-disclaimer">Struktur ini merupakan konfigurasi demonstrasi, bukan pengesahan jabatan. Penanggung jawab biro adalah penempatan contoh. Bagian yang masih memiliki personel harus dikosongkan sebelum dihapus.</p>
+          </div> : <div className="demo-workspace-empty">Pilih biro pada hierarki untuk membuka detail.</div>}</WorkspacePanel>
         </div>
       </>}
 
