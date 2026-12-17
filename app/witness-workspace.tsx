@@ -42,6 +42,8 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   const [statusFilter, setStatusFilter] = useState("Semua status");
   const [cityFilter, setCityFilter] = useState("");
   const [showWitnessForm, setShowWitnessForm] = useState(false);
+  const [showManageWitnessForm, setShowManageWitnessForm] = useState(false);
+  const [managedWitnessId, setManagedWitnessId] = useState<string | null>(null);
   const [showReportForm, setShowReportForm] = useState(false);
   const [selectedWitnessId, setSelectedWitnessId] = useState(seedWitnesses[0].id);
   const [notice, setNotice] = useState("");
@@ -57,6 +59,14 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   const [witnessDistrict, setWitnessDistrict] = useState("");
   const [witnessVillage, setWitnessVillage] = useState("");
   const [witnessTps, setWitnessTps] = useState("");
+  const [manageName, setManageName] = useState("");
+  const [managePhone, setManagePhone] = useState("");
+  const [manageCity, setManageCity] = useState(cities[0]);
+  const [manageDistrict, setManageDistrict] = useState("");
+  const [manageVillage, setManageVillage] = useState("");
+  const [manageTps, setManageTps] = useState("");
+  const [manageCoordinator, setManageCoordinator] = useState("");
+  const [manageStatus, setManageStatus] = useState<WitnessStatus>("Perlu verifikasi");
 
   useEffect(() => {
     const restoreDemo = () => {
@@ -118,7 +128,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   const openReports = reports.filter((report) => report.status !== "Selesai").length;
   const filteredWitnesses = useMemo(() => witnesses.filter((witness) => {
     const query = search.trim().toLocaleLowerCase("id-ID");
-    const matchesQuery = !query || [witness.name, witness.city, witness.district, witness.village, witness.tps].join(" ").toLocaleLowerCase("id-ID").includes(query);
+    const matchesQuery = !query || [witness.name, witness.phone, witness.city, witness.district, witness.village, witness.tps, witness.coordinator].join(" ").toLocaleLowerCase("id-ID").includes(query);
     const matchesStatus = statusFilter === "Semua status" || witness.status === statusFilter;
     const matchesCity = !cityFilter || witness.city === cityFilter;
     return matchesQuery && matchesStatus && matchesCity;
@@ -165,14 +175,114 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
     setNotice("Pendaftar simulasi berhasil ditambahkan. Penugasan dan TPS dapat dilengkapi pada tahap berikutnya.");
     setError("");
   }
+  function openManageWitness(witness: Witness) {
+    setManagedWitnessId(witness.id);
+    setManageName(witness.name);
+    setManagePhone(witness.phone === "Belum diisi" ? "" : witness.phone);
+    setManageCity(witness.city);
+    setManageDistrict(witness.district);
+    setManageVillage(witness.village);
+    setManageTps(witness.tps ?? "");
+    setManageCoordinator(witness.coordinator === "Belum ditetapkan" ? "" : witness.coordinator);
+    setManageStatus(witness.status);
+    setError("");
+    setShowManageWitnessForm(true);
+  }
+
+  function saveManagedWitness(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const current = witnesses.find((witness) => witness.id === managedWitnessId);
+    if (!current) {
+      setError("Profil saksi tidak ditemukan. Muat ulang daftar lalu coba kembali.");
+      return;
+    }
+    const name = manageName.trim();
+    const district = manageDistrict.trim();
+    const village = manageVillage.trim();
+    const tps = manageTps.trim().toUpperCase();
+    const coordinator = manageCoordinator.trim();
+    if (!name || !district || !village) {
+      setError("Nama, kecamatan, dan kelurahan wajib dilengkapi.");
+      return;
+    }
+    const needsAssignment = ["Ditugaskan", "Belum check-in", "Aktif di TPS", "Selesai"].includes(manageStatus);
+    if (needsAssignment && (!tps || !coordinator)) {
+      setError("Status penugasan membutuhkan nomor TPS dan koordinator yang sudah ditetapkan.");
+      return;
+    }
+    if (manageStatus === "Ditugaskan" && current.status === "Perlu verifikasi") {
+      setError("Lakukan verifikasi terlebih dahulu sebelum menetapkan penugasan.");
+      return;
+    }
+    if (manageStatus === "Belum check-in" && current.status === "Perlu verifikasi") {
+      setError("Pendaftar harus diverifikasi dan ditugaskan sebelum masuk tahap check-in.");
+      return;
+    }
+    if (manageStatus === "Aktif di TPS" && !current.checkinAt) {
+      setError("Status Aktif di TPS hanya dapat dihasilkan melalui proses check-in pada Portal Saksi.");
+      return;
+    }
+    if (manageStatus === "Selesai" && !current.checkinAt) {
+      setError("Status Selesai membutuhkan riwayat check-in terlebih dahulu.");
+      return;
+    }
+
+    updateWitness(current.id, {
+      name,
+      phone: managePhone.trim() || "Belum diisi",
+      city: manageCity,
+      district,
+      village,
+      tps: tps || null,
+      coordinator: coordinator || "Belum ditetapkan",
+      status: manageStatus,
+    });
+    setSelectedWitnessId(current.id);
+    setShowManageWitnessForm(false);
+    setManagedWitnessId(null);
+    setNotice("Profil, wilayah, dan penugasan " + name + " diperbarui pada data simulasi lokal.");
+    setError("");
+  }
+
   function handleWitnessStatus(witness: Witness, status: WitnessStatus) {
+    if (status === "Ditugaskan" || status === "Belum check-in") {
+      if (witness.status === "Perlu verifikasi") {
+        setNotice("Saksi harus diverifikasi terlebih dahulu sebelum ditugaskan.");
+        return;
+      }
+      if (!witness.tps || !witness.coordinator || witness.coordinator === "Belum ditetapkan") {
+        setNotice("Lengkapi nomor TPS dan koordinator melalui tindakan Ubah / Atur sebelum mengubah status penugasan.");
+        return;
+      }
+    }
+    if (status === "Aktif di TPS" && witness.status !== "Aktif di TPS") {
+      setNotice("Status Aktif di TPS hanya dicatat melalui proses check-in saksi.");
+      return;
+    }
+    if (status === "Selesai" && !witness.checkinAt) {
+      setNotice("Saksi belum memiliki riwayat check-in. Status Selesai belum dapat dipilih.");
+      return;
+    }
     updateWitness(witness.id, { status });
     setNotice("Status " + witness.name + " diubah menjadi " + status + " pada data demo.");
   }
   function checkIn() {
     if (!selectedWitness) return;
+    if (!selectedWitness.tps || !selectedWitness.coordinator || selectedWitness.coordinator === "Belum ditetapkan") {
+      setError("Penugasan belum lengkap. Hubungi pengelola untuk menetapkan TPS dan koordinator.");
+      return;
+    }
+    if (selectedWitness.status !== "Ditugaskan" && selectedWitness.status !== "Belum check-in") {
+      setError("Check-in hanya dapat dilakukan setelah status saksi ditugaskan.");
+      return;
+    }
+    if (checklist.some((item) => !item)) {
+      setError("Selesaikan seluruh checklist persiapan sebelum melakukan check-in.");
+      return;
+    }
     const stamp = new Date().toISOString();
     updateWitness(selectedWitness.id, { status: "Aktif di TPS", checkinAt: stamp });
+    setError("");
     setNotice("Check-in demo tercatat pada " + formatDate(stamp) + ". Lokasi GPS tidak direkam dalam mode ini.");
   }
   function submitReport(event: FormEvent<HTMLFormElement>) {
@@ -217,6 +327,14 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
   }
 
   const readinessPercent = witnesses.length ? Math.round((verifiedCount / witnesses.length) * 100) : 0;
+  const canCheckIn = Boolean(
+    selectedWitness &&
+    selectedWitness.tps &&
+    selectedWitness.coordinator &&
+    selectedWitness.coordinator !== "Belum ditetapkan" &&
+    (selectedWitness.status === "Ditugaskan" || selectedWitness.status === "Belum check-in") &&
+    checklist.every(Boolean)
+  );
   const readinessMetrics = [
     { label: "Verifikasi", value: verifiedCount, total: witnesses.length, tone: "bg-[#d7b653]" },
     { label: "Penugasan", value: assignedCount, total: witnesses.length, tone: "bg-[#9b8bd3]" },
@@ -241,6 +359,54 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
       ["Nama", witnessName], ["Nomor kontak", witnessPhone || "Belum diisi"], ["Kota / kabupaten", witnessCity],
       ["Kecamatan", witnessDistrict], ["Kelurahan", witnessVillage], ["TPS", witnessTps || "Belum ditetapkan"], ["Status awal", "Perlu verifikasi"],
     ]}/> },
+  ];
+
+  const managedWitnessSteps: InputFlowStep[] = [
+    {
+      label: "Identitas",
+      title: "Profil saksi",
+      description: "Perbarui nama dan kontak pendaftar. Perubahan hanya tersimpan pada data simulasi lokal.",
+      content: <div className="input-flow-grid">
+        <InputField label="Nama lengkap" value={manageName} onChange={setManageName} required placeholder="Nama saksi"/>
+        <InputField label="Nomor kontak" value={managePhone} onChange={setManagePhone} placeholder="08xxxxxxxxxx"/>
+      </div>,
+    },
+    {
+      label: "Wilayah",
+      title: "Wilayah dan penugasan",
+      description: "Lengkapi lokasi administrasi, nomor TPS, dan koordinator. TPS dan koordinator wajib tersedia sebelum saksi ditugaskan.",
+      content: <div className="space-y-4">
+        <InputSelect label="Kota / kabupaten administrasi" value={manageCity} onChange={setManageCity} options={[...cities]} required/>
+        <div className="input-flow-grid">
+          <InputField label="Kecamatan" value={manageDistrict} onChange={setManageDistrict} required placeholder="Nama kecamatan"/>
+          <InputField label="Kelurahan" value={manageVillage} onChange={setManageVillage} required placeholder="Nama kelurahan"/>
+          <InputField label="Nomor / ID TPS" value={manageTps} onChange={setManageTps} placeholder="Belum ditetapkan" help="Wajib diisi untuk penugasan."/>
+          <InputField label="Koordinator" value={manageCoordinator} onChange={setManageCoordinator} placeholder="Nama / ID koordinator" help="Wajib diisi untuk penugasan."/>
+        </div>
+      </div>,
+    },
+    {
+      label: "Periksa",
+      title: "Status dan tinjauan akhir",
+      description: "Status Aktif di TPS hanya dihasilkan dari check-in pada Portal Saksi, bukan diubah secara manual.",
+      content: <div className="space-y-4">
+        <InputSelect
+          label="Status saksi"
+          value={manageStatus}
+          onChange={(value) => setManageStatus(value as WitnessStatus)}
+          options={["Perlu verifikasi", "Terverifikasi", "Ditugaskan", "Belum check-in", "Aktif di TPS", "Selesai"]}
+          required
+        />
+        <InputReview rows={[
+          ["Nama", manageName],
+          ["Kontak", managePhone || "Belum diisi"],
+          ["Wilayah", [manageCity, manageDistrict, manageVillage].filter(Boolean).join(" / ")],
+          ["TPS", manageTps || "Belum ditetapkan"],
+          ["Koordinator", manageCoordinator || "Belum ditetapkan"],
+          ["Status", manageStatus],
+        ]}/>
+      </div>,
+    },
   ];
 
   const fieldReportSteps: InputFlowStep[] = [
@@ -484,8 +650,13 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
 
               <Panel>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5"><div><Eyebrow>Witness registry</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Manajemen Saksi</h2><p className="mt-1 text-xs text-slate-500">Daftar simulasi pendaftar, verifikasi, dan penempatan TPS.</p></div><Button type="button" size="md" onClick={() => { setShowWitnessForm(true); setError(""); }}>＋ Tambah Pendaftar</Button></div>
-                <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/70 p-4 sm:flex-row"><input aria-label="Cari saksi" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama, wilayah, atau nomor TPS…" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#c59a2c] focus:ring-2 focus:ring-amber-100"/><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs"><option>Semua status</option>{(["Perlu verifikasi","Terverifikasi","Ditugaskan","Belum check-in","Aktif di TPS","Selesai"] as WitnessStatus[]).map((status) => <option key={status}>{status}</option>)}</select></div>
-                <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-white text-[9px] font-bold uppercase tracking-[.14em] text-slate-400"><tr><th className="px-5 py-3">Nama saksi</th><th className="px-4 py-3">Wilayah</th><th className="px-4 py-3">TPS</th><th className="px-4 py-3">Koordinator</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Check-in</th><th className="px-5 py-3">Tindakan</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredWitnesses.map((witness) => <tr key={witness.id} className="hover:bg-slate-50/70"><td className="px-5 py-3"><div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eaf0f8] text-[10px] font-extrabold text-[#17365f]">{initials(witness.name)}</div><div><div className="font-bold text-slate-800">{witness.name}</div><div className="mt-0.5 text-[10px] text-slate-400">{witness.phone}</div></div></div></td><td className="px-4 py-3"><div className="font-semibold text-slate-700">{witness.city}</div><div className="mt-0.5 text-[10px] text-slate-400">{witness.district} · {witness.village}</div></td><td className="px-4 py-3 font-bold text-[#17365f]">{witness.tps || "Belum ditetapkan"}</td><td className="px-4 py-3 text-slate-500">{witness.coordinator}</td><td className="px-4 py-3"><StatusPill status={witness.status}/></td><td className="px-4 py-3 text-slate-500">{witness.checkinAt ? formatDate(witness.checkinAt) : "—"}</td><td className="px-5 py-3"><select aria-label={"Ubah status " + witness.name} value={witness.status} onChange={(event) => handleWitnessStatus(witness, event.target.value as WitnessStatus)} className="max-w-[150px] rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px]"><option>Perlu verifikasi</option><option>Terverifikasi</option><option>Ditugaskan</option><option>Belum check-in</option><option>Aktif di TPS</option><option>Selesai</option></select></td></tr>)}</tbody></table>{filteredWitnesses.length === 0 && <div className="p-8"><Empty text="Tidak ada saksi yang sesuai dengan pencarian." /></div>}</div>
+                <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:flex-wrap">
+                  <input aria-label="Cari saksi" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama, wilayah, nomor TPS, koordinator…" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-[#c59a2c] focus:ring-2 focus:ring-amber-100"/>
+                  <select aria-label="Filter wilayah saksi" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs"><option value="">Semua wilayah</option>{cities.map((city) => <option key={city}>{city}</option>)}</select>
+                  <select aria-label="Filter status saksi" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs"><option>Semua status</option>{(["Perlu verifikasi","Terverifikasi","Ditugaskan","Belum check-in","Aktif di TPS","Selesai"] as WitnessStatus[]).map((status) => <option key={status}>{status}</option>)}</select>
+                  <span className="self-center text-[10px] text-slate-500">{filteredWitnesses.length} dari {witnesses.length} saksi</span>
+                </div>
+                <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-white text-[9px] font-bold uppercase tracking-[.14em] text-slate-400"><tr><th className="px-5 py-3">Nama saksi</th><th className="px-4 py-3">Wilayah</th><th className="px-4 py-3">TPS</th><th className="px-4 py-3">Koordinator</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Check-in</th><th className="px-5 py-3">Tindakan</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredWitnesses.map((witness) => <tr key={witness.id} className="hover:bg-slate-50/70"><td className="px-5 py-3"><div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eaf0f8] text-[10px] font-extrabold text-[#17365f]">{initials(witness.name)}</div><div><div className="font-bold text-slate-800">{witness.name}</div><div className="mt-0.5 text-[10px] text-slate-400">{witness.phone}</div></div></div></td><td className="px-4 py-3"><div className="font-semibold text-slate-700">{witness.city}</div><div className="mt-0.5 text-[10px] text-slate-400">{witness.district} · {witness.village}</div></td><td className="px-4 py-3 font-bold text-[#17365f]">{witness.tps || "Belum ditetapkan"}</td><td className="px-4 py-3 text-slate-500">{witness.coordinator}</td><td className="px-4 py-3"><StatusPill status={witness.status}/></td><td className="px-4 py-3 text-slate-500">{witness.checkinAt ? formatDate(witness.checkinAt) : "—"}</td><td className="px-5 py-3"><div className="flex min-w-[155px] flex-col gap-2"><select aria-label={"Ubah status " + witness.name} value={witness.status} onChange={(event) => handleWitnessStatus(witness, event.target.value as WitnessStatus)} className="max-w-[155px] rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px]"><option>Perlu verifikasi</option><option>Terverifikasi</option><option>Ditugaskan</option><option>Belum check-in</option><option>Aktif di TPS</option><option>Selesai</option></select><button type="button" onClick={() => openManageWitness(witness)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-bold text-[#17365f] hover:border-[#c59a2c]" aria-label={"Ubah profil dan penugasan " + witness.name}>Ubah / Atur</button></div></td></tr>)}</tbody></table>{filteredWitnesses.length === 0 && <div className="p-8"><Empty text="Tidak ada saksi yang sesuai dengan pencarian." /></div>}</div>
                 <div className="border-t border-slate-100 px-5 py-3 text-[10px] text-slate-400">Nomor kontak dimasking pada daftar. Data ini hanya untuk simulasi tampilan dan alur.</div>
               </Panel>
 
@@ -498,7 +669,8 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
               </div>
               <Panel className="p-5 md:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><Eyebrow>Profil penugasan</Eyebrow><h2 className="mt-1 text-lg font-bold text-[#10213d]">Saksi yang sedang melihat portal</h2></div><span className="rounded-full bg-amber-50 px-3 py-1 text-[9px] font-extrabold tracking-widest text-amber-800">SIMULASI</span></div>
-                {selectedWitness ? <><label className="mt-4 block text-xs font-semibold text-slate-600">Pilih profil demo<select value={selectedWitness.id} onChange={(event) => setSelectedWitnessId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm">{witnesses.map((witness) => <option key={witness.id} value={witness.id}>{witness.name} · {witness.tps || "Belum ada TPS"}</option>)}</select></label><div className="mt-4 grid gap-3 sm:grid-cols-2"><InfoBox label="Wilayah" value={selectedWitness.city + " / " + selectedWitness.district}/><InfoBox label="Kelurahan" value={selectedWitness.village}/><InfoBox label="Lokasi penugasan" value={selectedWitness.tps ? "TPS " + selectedWitness.tps : "Belum ditetapkan"}/><InfoBox label="Check-in terakhir" value={formatDate(selectedWitness.checkinAt)}/></div><div className="mt-5 rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-3"><div><div className="text-sm font-bold text-[#10213d]">Checklist kesiapan</div><div className="mt-1 text-xs text-slate-500">Tandai setelah persiapan selesai.</div></div><div className="text-lg font-extrabold text-[#10213d]">{checklist.filter(Boolean).length}/3</div></div><div className="mt-4 space-y-3">{["Memahami panduan dan tata tertib tugas","Memastikan perangkat komunikasi tersedia","Memastikan lokasi penugasan sudah benar"].map((label, index) => <label key={label} className="flex cursor-pointer items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={checklist[index]} onChange={(event) => setChecklist((current) => current.map((value, i) => i === index ? event.target.checked : value))} className="h-4 w-4 rounded border-slate-300 accent-[#17365f]"/><span>{label}</span></label>)}</div><Button type="button" size="lg" onClick={checkIn} disabled={selectedWitness.status === "Aktif di TPS"} className="mt-5 w-full">{selectedWitness.status === "Aktif di TPS" ? "✓ Check-in sudah tercatat" : "⊙ Check-in pada TPS"}</Button><p className="mt-2 text-center text-[10px] text-slate-400">Mode demo · tidak meminta atau merekam koordinat GPS.</p></div></> : <Empty text="Belum ada profil saksi demo."/>}
+                {selectedWitness ? <><label className="mt-4 block text-xs font-semibold text-slate-600">Pilih profil demo<select value={selectedWitness.id} onChange={(event) => { setSelectedWitnessId(event.target.value); setChecklist([false, false, false]); setError(""); }} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm">{witnesses.map((witness) => <option key={witness.id} value={witness.id}>{witness.name} · {witness.tps || "Belum ada TPS"}</option>)}</select></label><div className="mt-4 grid gap-3 sm:grid-cols-2"><InfoBox label="Wilayah" value={selectedWitness.city + " / " + selectedWitness.district}/><InfoBox label="Kelurahan" value={selectedWitness.village}/><InfoBox label="Lokasi penugasan" value={selectedWitness.tps ? "TPS " + selectedWitness.tps : "Belum ditetapkan"}/><InfoBox label="Koordinator" value={selectedWitness.coordinator}/><InfoBox label="Check-in terakhir" value={formatDate(selectedWitness.checkinAt)}/></div><div className="mt-5 rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-3"><div><div className="text-sm font-bold text-[#10213d]">Checklist kesiapan</div><div className="mt-1 text-xs text-slate-500">Tandai setelah persiapan selesai.</div></div><div className="text-lg font-extrabold text-[#10213d]">{checklist.filter(Boolean).length}/3</div></div><div className="mt-4 space-y-3">{["Memahami panduan dan tata tertib tugas","Memastikan perangkat komunikasi tersedia","Memastikan lokasi penugasan sudah benar"].map((label, index) => <label key={label} className="flex cursor-pointer items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={checklist[index]} onChange={(event) => setChecklist((current) => current.map((value, i) => i === index ? event.target.checked : value))} className="h-4 w-4 rounded border-slate-300 accent-[#17365f]"/><span>{label}</span></label>)}</div><Button type="button" size="lg" onClick={checkIn} disabled={!canCheckIn && selectedWitness.status !== "Aktif di TPS" && selectedWitness.status !== "Selesai"} className="mt-5 w-full">{selectedWitness.status === "Aktif di TPS" || selectedWitness.status === "Selesai" ? "✓ Check-in sudah tercatat" : "⊙ Check-in pada TPS"}</Button>
+                  <p className="mt-2 text-center text-[10px] text-slate-500">{selectedWitness.status === "Aktif di TPS" || selectedWitness.status === "Selesai" ? "Check-in tercatat · GPS tidak direkam pada mode simulasi." : !selectedWitness.tps || !selectedWitness.coordinator || selectedWitness.coordinator === "Belum ditetapkan" ? "Menunggu pengelola melengkapi TPS dan koordinator." : selectedWitness.status !== "Ditugaskan" && selectedWitness.status !== "Belum check-in" ? "Saksi harus berstatus Ditugaskan sebelum check-in." : checklist.some((item) => !item) ? "Lengkapi ketiga checklist untuk mengaktifkan check-in." : "Seluruh persyaratan terpenuhi. Check-in tersedia."}</p></div></> : <Empty text="Belum ada profil saksi demo."/>}
               </Panel>
 
               <div className="grid gap-4 sm:grid-cols-2"><button type="button" onClick={() => { setReportCategory("Kendala kehadiran"); setReportPriority("Sedang"); setReportDescription(""); setAttachmentName(""); setShowReportForm(true); setError(""); }} disabled={!selectedWitness} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-lg text-amber-800">＋</div><div className="mt-3 text-sm font-extrabold text-[#10213d]">Buat Laporan Lapangan</div><p className="mt-1 text-xs leading-5 text-slate-500">Laporkan kendala, insiden, atau kebutuhan tindak lanjut.</p></button><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-lg text-sky-800">▤</div><div className="mt-3 text-sm font-extrabold text-[#10213d]">Panduan dan Dokumen</div><p className="mt-1 text-xs leading-5 text-slate-500">Materi panduan tugas dapat diakses melalui modul Dokumen.</p><Link href="/dokumen" className="mt-3 inline-flex text-xs font-bold text-[#9b7714]">Buka repositori →</Link></div></div>
@@ -512,6 +684,7 @@ export function WitnessWorkspace({ initialMode = "pengelola" }: { initialMode?: 
       </section>
 
       {showWitnessForm && <InputFlowModal title="Pendaftaran saksi" description="Lengkapi identitas dan wilayah. Penempatan TPS dapat dilakukan setelah verifikasi." steps={witnessSteps} onClose={() => setShowWitnessForm(false)} onSubmit={createWitness} submitLabel="Simpan pendaftar demo"/>}
+      {showManageWitnessForm && <InputFlowModal title="Ubah profil dan penugasan saksi" description="Perbarui identitas, wilayah, TPS, koordinator, dan status sesuai tahapan operasional." steps={managedWitnessSteps} onClose={() => { setShowManageWitnessForm(false); setManagedWitnessId(null); setError(""); }} onSubmit={saveManagedWitness} submitLabel="Simpan perubahan demo"/>}
       {showReportForm && selectedWitness && <InputFlowModal title="Buat laporan lapangan" description="Pilih kategori, jelaskan kejadian, lalu periksa ringkasan sebelum mengirim." steps={fieldReportSteps} onClose={() => setShowReportForm(false)} onSubmit={submitReport} submitLabel="Kirim laporan demo"/>}
       <footer className="pt-2 text-center text-[10px] leading-5 text-slate-400">BSNPG ONE · Prototype pemantauan saksi · Data simulasi lokal, bukan data penugasan atau laporan resmi.</footer>
     </div>
