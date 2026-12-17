@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   demoSeedVersion,
   demoWitnesses,
@@ -199,7 +199,7 @@ function Field({
   className = "",
 }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
@@ -601,7 +601,7 @@ export function ElectionWorkspace() {
           </div>
           <StatusPill status={workspace.period.status} />
         </div>
-        <form onSubmit={savePeriod} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <form key={workspace.period.name + workspace.period.type + workspace.period.status + workspace.period.startDate + workspace.period.endDate} onSubmit={savePeriod} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Field label="Nama periode">
             <input className={inputClass} name="periodName" aria-label="Nama periode" defaultValue={workspace.period.name} required />
           </Field>
@@ -721,7 +721,7 @@ export function ElectionWorkspace() {
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 <Field label="Kode TPS">
-                  <input className={inputClass} aria-label="Kode TPS" value={tpsCode} onChange={(event) => setTpsCode(event.target.value)} required />
+                  <input className={inputClass} aria-label="Kode TPS" value={tpsCode} disabled={Boolean(editingTpsId)} onChange={(event) => setTpsCode(event.target.value)} required />
                 </Field>
                 <Field label="Kota administrasi">
                   <select className={inputClass} aria-label="Kota administrasi" value={tpsCity} onChange={(event) => setTpsCity(event.target.value)}>
