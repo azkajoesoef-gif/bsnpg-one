@@ -404,7 +404,7 @@ async function main() {
     await page.locator(".input-flow-step-content textarea").fill("Laporan uji QA mengaitkan kejadian operasional dengan kegiatan simulasi yang sudah dibuat.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText(qaReportTitle, { exact: true }).waitFor();
+    await page.getByRole("heading", { name: qaReportTitle, exact: true }).waitFor();
     await page.getByText(new RegExp("Kegiatan terkait:.*" + qaActivityTitle)).waitFor();
     const qaReportId = await page.waitForFunction((activityId) => {
       const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-reports-2026-12-03-v3") || "[]");
@@ -432,10 +432,11 @@ async function main() {
     await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen uji terhubung ke kegiatan dan laporan terkait.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText(qaDocumentTitle, { exact: true }).waitFor();
-    await page.getByText("Versi 2.1", { exact: true }).waitFor();
-    await page.getByText("Terbatas", { exact: true }).waitFor();
-    await page.getByText(new RegExp("Terkait:.*" + qaActivityTitle + ".*" + qaReportTitle)).waitFor();
+    const qaDocumentRow = page.locator("li").filter({ hasText: qaDocumentTitle });
+    await qaDocumentRow.getByRole("heading", { name: qaDocumentTitle, exact: true }).waitFor();
+    await qaDocumentRow.getByText("Versi 2.1", { exact: true }).waitFor();
+    await qaDocumentRow.getByText("Terbatas", { exact: true }).waitFor();
+    await qaDocumentRow.getByText(new RegExp("Terkait:.*" + qaActivityTitle + ".*" + qaReportTitle)).waitFor();
     const qaDocumentState = await page.waitForFunction((expected) => {
       const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-documents-2026-12-03-v3") || "[]");
       const item = rows.find((row) => row.title === "Dokumen QA Tertaut");
