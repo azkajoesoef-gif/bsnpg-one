@@ -356,45 +356,105 @@ async function main() {
     await page.getByRole("heading", { name: "Program Uji Input Terarah", exact: true }).waitFor();
     console.log("PASS: Academy input validates program identity, schedule, capacity, and review.");
 
+    // Stage 4: linked Kegiatan, Laporan and Dokumen demo workflows.
+    const qaActivityTitle = "Kegiatan QA Cross Modul";
     await page.goto(baseUrl + "/kegiatan", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Kegiatan baru/ }).click();
-    await page.locator(".input-flow-step-content input").fill("Kegiatan Uji Input Terarah");
+    await page.locator(".input-flow-step-content input").fill(qaActivityTitle);
     await page.locator(".input-flow-step-content select").selectOption({ label: "Koordinasi" });
     await advanceInputFlow(page, 2);
     const activityInputs = page.locator(".input-flow-step-content input");
     await activityInputs.nth(0).fill("2027-02-12");
     await activityInputs.nth(1).fill("Jakarta Pusat");
-    await page.locator(".input-flow-step-content textarea").fill("Uji alur input kegiatan dari formulir sampai penyimpanan simulasi.");
+    await page.getByLabel("Unit pemilik").selectOption({ label: "Biro Data dan Informasi" });
+    await page.getByLabel("Penanggung jawab").fill("QA Koordinator Operasional");
+    await page.locator(".input-flow-step-content textarea").fill("Uji relasi kegiatan, penanggung jawab, status, dan riwayat lintas modul.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByRole("table").getByText("Kegiatan Uji Input Terarah", { exact: true }).waitFor();
-    console.log("PASS: activity input follows main data, implementation details, review and save.");
+    const qaActivityRow = page.getByRole("table").getByRole("row").filter({ hasText: qaActivityTitle });
+    await qaActivityRow.waitFor();
+    await qaActivityRow.getByRole("button", { name: "Mulai kegiatan" }).click();
+    await qaActivityRow.getByText("Berlangsung", { exact: true }).waitFor();
+    await qaActivityRow.getByRole("button", { name: "Tandai selesai" }).click();
+    await qaActivityRow.getByText("Selesai", { exact: true }).waitFor();
+    const qaActivityId = await page.waitForFunction(() => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-activities-2026-12-03-v3") || "[]");
+      const item = rows.find((row) => row.title === "Kegiatan QA Cross Modul");
+      return item && item.status === "Selesai" && item.ownerUnit === "Biro Data dan Informasi" &&
+        item.responsible === "QA Koordinator Operasional" ? item.id : false;
+    }).then((handle) => handle.jsonValue());
+    await page.waitForFunction(() => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-workflow-history-2026-12-03-v3") || "[]");
+      return rows.some((row) => row.recordTitle === "Kegiatan QA Cross Modul" && row.action === "Status diperbarui");
+    });
+    console.log("PASS: activity owner/responsible, planned → ongoing → completed lifecycle, and local audit history persist.");
 
+    const qaReportTitle = "Laporan QA Terkait Kegiatan";
     await page.goto(baseUrl + "/laporan", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Laporan baru/ }).click();
     const reportIdentity = page.locator(".input-flow-step-content input");
-    await reportIdentity.nth(0).fill("Laporan Uji Input Terarah");
+    await reportIdentity.nth(0).fill(qaReportTitle);
     await page.locator(".input-flow-step-content select").nth(0).selectOption({ label: "Koordinasi wilayah" });
     await advanceInputFlow(page, 2);
     const reportContext = page.locator(".input-flow-step-content input");
     await reportContext.nth(0).fill("Pelapor Demo QA");
-    await page.locator(".input-flow-step-content select").selectOption({ label: "Jakarta Pusat" });
-    await page.locator(".input-flow-step-content textarea").fill("Ini adalah uraian pengujian alur input dan tindak lanjut laporan simulasi.");
+    await page.getByLabel("Wilayah").selectOption({ label: "Jakarta Pusat" });
+    await page.getByLabel("Kegiatan terkait (opsional)").selectOption({ label: new RegExp(qaActivityTitle) });
+    await page.locator(".input-flow-step-content textarea").fill("Laporan uji QA mengaitkan kejadian operasional dengan kegiatan simulasi yang sudah dibuat.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText("Laporan Uji Input Terarah", { exact: true }).waitFor();
-    console.log("PASS: report input includes classification, reporter context, narrative, and initial status.");
+    await page.getByText(qaReportTitle, { exact: true }).waitFor();
+    await page.getByText(new RegExp("Kegiatan terkait:.*" + qaActivityTitle)).waitFor();
+    const qaReportId = await page.waitForFunction((activityId) => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-reports-2026-12-03-v3") || "[]");
+      const item = rows.find((row) => row.title === "Laporan QA Terkait Kegiatan");
+      return item && item.relatedActivityId === activityId ? item.id : false;
+    }, qaActivityId).then((handle) => handle.jsonValue());
+    await page.waitForFunction(() => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-workflow-history-2026-12-03-v3") || "[]");
+      return rows.some((row) => row.recordTitle === "Laporan QA Terkait Kegiatan" && row.action === "Laporan diterima");
+    });
+    console.log("PASS: report is linked to the selected activity by record ID and its intake is audited.");
 
+    const qaDocumentTitle = "Dokumen QA Tertaut";
     await page.goto(baseUrl + "/dokumen", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Tambah dokumen/ }).click();
-    await page.locator(".input-flow-step-content input").fill("Dokumen Uji Input Terarah");
+    await page.locator(".input-flow-step-content input").fill(qaDocumentTitle);
     await page.locator(".input-flow-step-content select").selectOption({ label: "Pedoman" });
     await advanceInputFlow(page, 2);
-    await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen contoh untuk pemeriksaan formulir.");
+    await page.getByLabel("Versi dokumen").fill("2.1");
+    await page.getByLabel("Klasifikasi").selectOption({ label: "Terbatas" });
+    await page.getByLabel("Unit pemilik").selectOption({ label: "Biro Data dan Informasi" });
+    await page.getByLabel("Kegiatan terkait (opsional)").selectOption({ label: new RegExp(qaActivityTitle) });
+    await page.getByLabel("Laporan terkait (opsional)").selectOption({ label: new RegExp(qaReportTitle) });
+    await page.locator(".input-flow-step-content textarea").fill("Metadata dokumen uji terhubung ke kegiatan dan laporan terkait.");
     await advanceInputFlow(page, 3);
     await submitCurrentInputFlow(page);
-    await page.getByText("Dokumen Uji Input Terarah", { exact: true }).waitFor();
-    console.log("PASS: document metadata input separates identity, file reference, and review.");
+    await page.getByText(qaDocumentTitle, { exact: true }).waitFor();
+    await page.getByText("Versi 2.1", { exact: true }).waitFor();
+    await page.getByText("Terbatas", { exact: true }).waitFor();
+    await page.getByText(new RegExp("Terkait:.*" + qaActivityTitle + ".*" + qaReportTitle)).waitFor();
+    const qaDocumentState = await page.waitForFunction((expected) => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-documents-2026-12-03-v3") || "[]");
+      const item = rows.find((row) => row.title === "Dokumen QA Tertaut");
+      return item && item.version === "2.1" && item.classification === "Terbatas" &&
+        item.relatedActivityId === expected.activityId && item.relatedReportId === expected.reportId
+        ? { id: item.id, ownerUnit: item.ownerUnit } : false;
+    }, { activityId: qaActivityId, reportId: qaReportId }).then((handle) => handle.jsonValue());
+    if (qaDocumentState.ownerUnit !== "Biro Data dan Informasi") {
+      throw new Error("Document owner unit did not persist with linked workflow metadata.");
+    }
+    await page.waitForFunction(() => {
+      const rows = JSON.parse(localStorage.getItem("bsnpg-one-demo-workflow-history-2026-12-03-v3") || "[]");
+      return rows.some((row) => row.recordTitle === "Dokumen QA Tertaut" && row.action === "Metadata dokumen dibuat");
+    });
+    const metadataDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor metadata" }).click();
+    const metadataFile = await metadataDownload;
+    if (!metadataFile.suggestedFilename().endsWith(".json")) {
+      throw new Error("Document register export did not generate a JSON metadata file.");
+    }
+    console.log("PASS: document version, classification, owner and activity/report links persist; export is metadata JSON only.");
 
     await page.goto(baseUrl + "/pengelolaan-saksi", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Tambah pendaftar/ }).click();
