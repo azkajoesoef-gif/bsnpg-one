@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getVerifiedClaims } from "@/lib/auth";
 import { UnifiedModuleFrame } from "@/app/unified-module-frame";
 import { WitnessWorkspace } from "../witness-workspace";
+import { DemoUnavailable } from "@/app/demo-unavailable";
 
 export const instant = false;
 
@@ -14,7 +15,14 @@ export default async function WitnessPortalPage() {
   const email = typeof claims.email === "string" ? claims.email : "";
   return (
     <UnifiedModuleFrame email={email} activeModule="portal-saksi" demoMode={claims.demo === true}>
-      <WitnessWorkspace initialMode="saksi" />
+      {demoMode ? (
+        <WitnessWorkspace initialMode="saksi" />
+      ) : (
+        <DemoUnavailable
+          title="Portal Saksi Lapangan"
+          description="Workspace saksi menyediakan informasi penugasan, mandat, checklist kesiapan, check-in, dan pelaporan. Data contoh hanya tersedia pada akun uji; akun terintegrasi menunggu integrasi data dan hak akses yang sesuai."
+        />
+      )}
     </UnifiedModuleFrame>
   );
 }
