@@ -782,3 +782,30 @@ Workspace demo untuk Kegiatan, Laporan, dan Dokumen diperkuat agar menjadi satu 
 
 ### Batas integrasi
 Tahap ini memperbaiki alur demo dan kontrak relasi pada tipe TypeScript. Belum membuat tabel database baru, Storage bucket, aturan akses, atau integrasi file server. Desain skema dan RLS dilakukan terpisah setelah persetujuan fase integrasi.
+
+---
+## 15. Tahap 5 — BSNPG Academy: peserta, kehadiran, evaluasi, dan sertifikat simulasi
+
+### Siklus peserta
+- Personel berstatus **Aktif** dapat didaftarkan ke program yang belum berstatus Selesai.
+- Satu personel hanya dapat terdaftar satu kali pada program yang sama.
+- Jumlah pendaftar tidak boleh melampaui kapasitas yang dikonfigurasi.
+- Program yang sudah Selesai menutup pendaftaran baru.
+
+### Kehadiran dan evaluasi
+- Kehadiran dicatat sebagai Belum direkap, Hadir, Izin, atau Tidak hadir.
+- Nilai hanya dapat dicatat setelah kehadiran berstatus Hadir.
+- Nilai berupa bilangan bulat 0–100; ambang kelulusan demo adalah 70.
+- Perubahan kehadiran mengosongkan evaluasi sebelumnya agar penilaian tidak tetap berlaku ketika status kehadiran berubah.
+- Hasil hanya berupa Lulus atau Tidak lulus pada dataset simulasi.
+
+### Sertifikat
+- Status sertifikat hanya dapat dicatat setelah peserta Hadir dan lulus evaluasi.
+- Sistem menyimpan kode referensi DEMO-CERT dan status **Dicatat (simulasi)**.
+- Tidak membuat PDF, tanda tangan, QR validasi, atau sertifikat resmi.
+- Ambang nilai dan aturan ini adalah parameter simulasi, bukan kebijakan sertifikasi organisasi yang telah disahkan.
+
+### Rekap dan audit
+- Rekap peserta per program dapat diekspor sebagai CSV.
+- Pendaftaran, perubahan kehadiran, evaluasi, dan pencatatan sertifikat masuk ke riwayat Academy.
+- Koleksi peserta dan riwayat disimpan pada localStorage browser akun uji; tidak tersinkron antarperangkat dan tidak dikirim ke Supabase.
