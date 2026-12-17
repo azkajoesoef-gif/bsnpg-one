@@ -5,7 +5,8 @@ const username = process.env.BSNPG_DEMO_USERNAME || "admin";
 const password = process.env.BSNPG_DEMO_PASSWORD || "admin";
 
 const modules = [
-  { path: "/", heading: "Command Center Saksi" },
+  { path: "/", heading: "Command Center BSNPG" },
+  { path: "/pengelolaan-saksi", heading: "Pengelolaan Saksi" },
   { path: "/portal-saksi", heading: "Portal Saksi Lapangan" },
   { path: "/input-data", heading: "Pusat Input Data" },
   { path: "/personel", heading: "Direktori Personel" },
@@ -102,7 +103,7 @@ async function main() {
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Masuk ke BSNPG ONE" }).click();
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
-    await page.getByRole("heading", { name: "Command Center Saksi" }).waitFor({ timeout: 10000 });
+    await page.getByRole("heading", { name: "Command Center BSNPG", exact: true }).waitFor({ timeout: 10000 });
     const shellCanvas = await page.locator(".command-shell").evaluate((element) => getComputedStyle(element).backgroundColor);
     const shellRgb = shellCanvas.match(/[0-9]+/g)?.map(Number) ?? [];
     if (shellRgb.length < 3 || shellRgb.reduce((sum, value) => sum + value, 0) < 600) {
@@ -171,7 +172,9 @@ async function main() {
       console.warn("WARN: Jakarta boundary data could not be loaded in this browser run; map overlay assertions skipped. " +
         "The basemap and non-map workflows will still be tested. " + (mapError ?? ""));
     }
-    console.log("PASS: demo login establishes an authenticated session.");
+    await page.getByRole("link", { name: "Pengelolaan Saksi", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Portal Saksi", exact: true }).waitFor();
+    console.log("PASS: demo login establishes an authenticated session and the management/field witness workspaces are separate.");
     console.log("PASS: login and application shell use the light visual system.");
     if (jakartaMapReady) {
       console.log("PASS: Command Center renders OpenStreetMap with all six Jakarta municipalities and clickable kelurahan polygons.");
@@ -215,7 +218,7 @@ async function main() {
       { label: /Tambah unit organisasi/, path: "/organisasi", title: "Tambah unit organisasi" },
       { label: /Tambah personel/, path: "/personel", title: "Tambah personel" },
       { label: /Tambah program Academy/, path: "/academy", title: "Tambah program Academy" },
-      { label: /Tambah pendaftar/, path: "/", title: "Pendaftaran saksi" },
+      { label: /Tambah pendaftar/, path: "/pengelolaan-saksi", title: "Pendaftaran saksi" },
       { label: /Tambah kegiatan/, path: "/kegiatan", title: "Tambah kegiatan" },
       { label: /Buat laporan/, path: "/laporan", title: "Buat laporan" },
       { label: /Tambah dokumen/, path: "/dokumen", title: "Tambah dokumen" },
@@ -346,7 +349,7 @@ async function main() {
     await page.getByText("Dokumen Uji Input Terarah", { exact: true }).waitFor();
     console.log("PASS: document metadata input separates identity, file reference, and review.");
 
-    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+    await page.goto(baseUrl + "/pengelolaan-saksi", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Tambah pendaftar/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Saksi Baru");
     await page.locator(".input-flow-step-content input").nth(1).fill("081234567890");
