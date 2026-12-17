@@ -8,6 +8,7 @@ import {
   demoPersonel,
   demoSeedVersion,
   demoWitnesses,
+  demoTrainingPrograms,
   type DemoFieldReport,
   type DemoPerson,
   type DemoWitness,
@@ -15,8 +16,10 @@ import {
 import {
   demoActivities,
   demoReports,
+  demoDocuments,
   type DemoActivity,
   type DemoReport,
+  type DemoDocument,
 } from "@/lib/prototype-data";
 import { useDemoCollection } from "@/lib/use-demo-collection";
 
@@ -33,6 +36,20 @@ const cities = [
 type WitnessStore = {
   witnesses: DemoWitness[];
   reports: DemoFieldReport[];
+};
+type DemoAcademyProgram = (typeof demoTrainingPrograms)[number];
+type DemoAcademyEnrollmentSummary = {
+  id: string; programId: string; personName: string; attendance: string; score: number | null;
+  result: string; certificateStatus: string;
+};
+type DemoAcademyHistorySummary = { id: string; programId: string; participantName: string; action: string; detail: string; changedAt: string };
+type DemoWorkflowHistorySummary = { id: string; module: string; recordTitle: string; action: string; detail: string; changedAt: string };
+type DemoElectionWorkspaceSummary = {
+  period: { name: string; type?: string; status: string };
+  tps: Array<{ id: string }>;
+  assignments: Array<{ tpsId: string }>;
+  results: Array<{ status: string; sourceType?: string }>;
+  audit: Array<{ id: string; action: string; detail: string; createdAt: string }>;
 };
 
 function formatDate(value: string) {
@@ -106,12 +123,53 @@ function DemoCommandCenter() {
     "bsnpg-one-demo-reports-" + demoSeedVersion,
     demoReports,
   );
+  const [documents, , documentsReady] = useDemoCollection<DemoDocument>(
+    "bsnpg-one-demo-documents-" + demoSeedVersion,
+    demoDocuments,
+  );
+  const [academyPrograms, , academyProgramsReady] = useDemoCollection<DemoAcademyProgram>(
+    "bsnpg-one-demo-programs-v1-" + demoSeedVersion,
+    demoTrainingPrograms,
+  );
+  const [academyEnrollments, , academyEnrollmentsReady] = useDemoCollection<DemoAcademyEnrollmentSummary>(
+    "bsnpg-one-demo-academy-enrollments-v1-" + demoSeedVersion,
+    [],
+  );
+  const [academyHistory, , academyHistoryReady] = useDemoCollection<DemoAcademyHistorySummary>(
+    "bsnpg-one-demo-academy-history-v1-" + demoSeedVersion,
+    [],
+  );
+  const [workflowHistory, , workflowHistoryReady] = useDemoCollection<DemoWorkflowHistorySummary>(
+    "bsnpg-one-demo-workflow-history-" + demoSeedVersion,
+    [],
+  );
+  const [electionWorkspace, setElectionWorkspace] = useState<DemoElectionWorkspaceSummary | null>(null);
+  const [electionReady, setElectionReady] = useState(false);
   const [witnessStore, setWitnessStore] = useState<WitnessStore>({
     witnesses: demoWitnesses,
     reports: demoFieldReports,
   });
   const [witnessReady, setWitnessReady] = useState(false);
   const [selectedCity, setSelectedCity] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem("bsnpg-one-election-workspace-" + demoSeedVersion);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<DemoElectionWorkspaceSummary>;
+          if (parsed.period && Array.isArray(parsed.tps) && Array.isArray(parsed.assignments) && Array.isArray(parsed.results) && Array.isArray(parsed.audit)) {
+            setElectionWorkspace(parsed as DemoElectionWorkspaceSummary);
+          }
+        }
+      } catch (error) {
+        console.warn("Ringkasan pengamanan suara tidak dapat dibaca.", error);
+      } finally {
+        setElectionReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -133,7 +191,7 @@ function DemoCommandCenter() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const ready = peopleReady && activitiesReady && reportsReady && witnessReady;
+  const ready = peopleReady && activitiesReady && reportsReady && documentsReady && academyProgramsReady && academyEnrollmentsReady && academyHistoryReady && workflowHistoryReady && electionReady && witnessReady;
   const witnesses = witnessStore.witnesses;
   const fieldReports = witnessStore.reports;
 
@@ -152,6 +210,19 @@ function DemoCommandCenter() {
   const urgentReports = fieldReportsOpen.filter((report) =>
     report.priority === "Tinggi" || report.priority === "Mendesak",
   ).length;
+  const academyAttendanceCount = academyEnrollments.filter((item) => item.attendance === "Hadir").length;
+  const academyPassedCount = academyEnrollments.filter((item) => item.result === "Lulus").length;
+  const academyCertificateCount = academyEnrollments.filter((item) => item.certificateStatus === "Dicatat (simulasi)").length;
+  const academyUpcomingPrograms = academyPrograms.filter((program) => program.status !== "Selesai").length;
+  const tpsAssignedCount = electionWorkspace ? new Set(electionWorkspace.assignments.map((item) => item.tpsId)).size : null;
+  const resultsPendingCount = electionWorkspace ? electionWorkspace.results.filter((item) => item.status !== "Diperiksa internal").length : null;
+  const resultsReviewedCount = electionWorkspace ? electionWorkspace.results.filter((item) => item.status === "Diperiksa internal").length : null;
+  const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
+  const crossModuleHistory = [
+    ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
+    ...academyHistory.map((item) => ({ id: item.id, module: "Academy", title: item.participantName, action: item.action, detail: item.detail, changedAt: item.changedAt })),
+    ...(electionWorkspace?.audit ?? []).map((item) => ({ id: item.id, module: "Pengamanan Suara", title: electionWorkspace.period.name, action: item.action, detail: item.detail, changedAt: item.createdAt })),
+  ].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).slice(0, 8);
 
   const citySummary = useMemo(() => cities.map((city) => {
     const cityWitnesses = witnesses.filter((witness) => witness.city === city);
