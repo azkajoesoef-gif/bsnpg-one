@@ -6,6 +6,12 @@ import {
   demoWitnesses,
   type DemoWitness,
 } from "@/lib/demo-dataset";
+import {
+  BsnpgTpsWorkflow,
+  type TpsDptProgress,
+  type TpsNetworkMember,
+  type TpsDecreeMetadata,
+} from "./bsnpg-tps-workflow";
 
 type PeriodStatus = "Draft" | "Persiapan" | "Berlangsung" | "Selesai";
 type SourceType = "Laporan saksi" | "Dokumen rekap internal" | "Dokumen resmi penyelenggara";
@@ -65,9 +71,12 @@ type WorkspaceState = {
   assignments: WitnessAssignment[];
   results: ResultRecord[];
   audit: AuditEntry[];
+  dptProgress: TpsDptProgress[];
+  networkMembers: TpsNetworkMember[];
+  decrees: TpsDecreeMetadata[];
 };
 
-type Tab = "overview" | "tps" | "results" | "review" | "coverage";
+type Tab = "overview" | "tps" | "dpt" | "network" | "results" | "review" | "coverage";
 
 const STORE_KEY = "bsnpg-one-election-workspace-" + demoSeedVersion;
 const WITNESS_STORE_KEY = "bsnpg-one-witness-demo-" + demoSeedVersion;
@@ -132,6 +141,9 @@ function makeSeedState(witnesses: DemoWitness[]): WorkspaceState {
       assignedAt: new Date().toISOString(),
     })),
     results: [],
+    dptProgress: [],
+    networkMembers: [],
+    decrees: [],
     audit: [
       makeAudit(
         "Workspace dibuat",
@@ -245,7 +257,12 @@ export function ElectionWorkspace() {
             Array.isArray(parsed.results) &&
             Array.isArray(parsed.audit)
           ) {
-            setWorkspace(parsed as WorkspaceState);
+            setWorkspace({
+              ...(parsed as WorkspaceState),
+              dptProgress: Array.isArray(parsed.dptProgress) ? parsed.dptProgress as TpsDptProgress[] : [],
+              networkMembers: Array.isArray(parsed.networkMembers) ? parsed.networkMembers as TpsNetworkMember[] : [],
+              decrees: Array.isArray(parsed.decrees) ? parsed.decrees as TpsDecreeMetadata[] : [],
+            });
           } else {
             setWorkspace(makeSeedState(currentWitnesses));
           }
@@ -455,6 +472,75 @@ export function ElectionWorkspace() {
     setNotice("Penugasan simulasi dibatalkan dan riwayat dicatat.");
   }
 
+  function saveDptProgress(record: TpsDptProgress) {
+    const exists = workspace.dptProgress.some((item) => item.tpsId === record.tpsId);
+    updateWorkspace(
+      { dptProgress: [...workspace.dptProgress.filter((item) => item.tpsId !== record.tpsId), record] },
+      makeAudit(exists ? "Rekap DPT dan visitasi diperbarui" : "Rekap DPT dan visitasi dicatat", record.tpsId + " · ceklis " + record.checkedCount + "/" + Math.floor(record.dptTotal * 0.5) + " batas 50% · visitasi " + record.visitedCount + "/" + record.visitTargetCount),
+    );
+    setNotice("Rekap agregat DPT dan visitasi berhasil disimpan pada simulasi lokal.");
+    setError("");
+  }
+
+  function addNetworkMember(tpsId: string, witnessId: string) {
+    const witness = witnessById.get(witnessId);
+    if (!workspace.tps.some((item) => item.id === tpsId) || !witness || !eligibleStatuses.includes(witness.status)) {
+      setError("TPS dan profil terverifikasi harus dipilih sebelum menambah jaringan.");
+      return;
+    }
+    if (workspace.networkMembers.some((item) => item.witnessId === witnessId)) {
+      setError("Profil tersebut sudah tercatat dalam jaringan BSNPG TPS.");
+      return;
+    }
+    const currentMembers = workspace.networkMembers.filter((item) => item.tpsId === tpsId);
+    const managerCount = currentMembers.filter((item) => item.role === "Pengurus BSNPG TPS").length;
+    const member: TpsNetworkMember = {
+      id: makeId("JARINGAN"),
+      tpsId,
+      witnessId,
+      role: managerCount < 10 ? "Pengurus BSNPG TPS" : "Anggota BSNPG TPS",
+      createdAt: new Date().toISOString(),
+    };
+    updateWorkspace(
+      {
+        networkMembers: [...workspace.networkMembers, member],
+        decrees: workspace.decrees.filter((item) => item.tpsId !== tpsId),
+      },
+      makeAudit("Personel jaringan BSNPG TPS ditambahkan", witness.name + " · " + tpsId + " · " + member.role + ". Metadata SK sebelumnya perlu dicatat ulang bila ada."),
+    );
+    setNotice("Personel ditambahkan ke jaringan TPS. Metadata SK lama untuk TPS ini dibatalkan dari register simulasi.");
+    setError("");
+  }
+
+  function removeNetworkMember(memberId: string) {
+    const member = workspace.networkMembers.find((item) => item.id === memberId);
+    if (!member) return;
+    const witness = witnessById.get(member.witnessId);
+    updateWorkspace(
+      {
+        networkMembers: workspace.networkMembers.filter((item) => item.id !== memberId),
+        decrees: workspace.decrees.filter((item) => item.tpsId !== member.tpsId),
+      },
+      makeAudit("Personel jaringan BSNPG TPS dilepas", (witness?.name ?? member.witnessId) + " · " + member.tpsId + ". Metadata SK perlu dicatat ulang bila ada."),
+    );
+    setNotice("Personel dilepas dari jaringan simulasi; metadata SK TPS terkait harus dicatat ulang.");
+    setError("");
+  }
+
+  function saveDecreeMetadata(record: TpsDecreeMetadata) {
+    if (!workspace.networkMembers.some((item) => item.tpsId === record.tpsId)) {
+      setError("Susunan jaringan TPS belum tersedia.");
+      return;
+    }
+    const exists = workspace.decrees.some((item) => item.tpsId === record.tpsId);
+    updateWorkspace(
+      { decrees: [...workspace.decrees.filter((item) => item.tpsId !== record.tpsId), record] },
+      makeAudit(exists ? "Metadata SK BSNPG TPS diperbarui" : "Metadata SK BSNPG TPS dicatat", record.tpsId + " · " + record.number + " · penerbit " + record.issuer + ". Referensi dokumen saja, tidak ada penerbitan dari aplikasi."),
+    );
+    setNotice("Metadata SK tercatat pada simulasi; aplikasi tidak menerbitkan atau mengunggah dokumen SK.");
+    setError("");
+  }
+
   function saveResult(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const dpt = Number(resultDpt);
@@ -526,6 +612,8 @@ export function ElectionWorkspace() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Ringkasan" },
     { id: "tps", label: "Master TPS & Saksi" },
+    { id: "dpt", label: "Ceklis DPT & Visitasi" },
+    { id: "network", label: "Jaringan TPS & SK" },
     { id: "results", label: "Input Hasil" },
     { id: "review", label: "Pemeriksaan" },
     { id: "coverage", label: "Cakupan TPS" },
@@ -808,6 +896,36 @@ export function ElectionWorkspace() {
             <p className="mt-2 text-[11px] text-slate-500">Maksimal dua saksi per TPS. Satu profil hanya dapat ditugaskan satu kali pada periode yang sama. Kandidat dengan status belum terverifikasi tidak dapat dipilih.</p>
           </div>
         </section>
+      )}
+
+      {activeTab === "dpt" && (
+        <BsnpgTpsWorkflow
+          mode="dpt"
+          tps={workspace.tps}
+          witnesses={witnesses}
+          dptProgress={workspace.dptProgress}
+          networkMembers={workspace.networkMembers}
+          decrees={workspace.decrees}
+          onSaveDpt={saveDptProgress}
+          onAddNetworkMember={addNetworkMember}
+          onRemoveNetworkMember={removeNetworkMember}
+          onSaveDecree={saveDecreeMetadata}
+        />
+      )}
+
+      {activeTab === "network" && (
+        <BsnpgTpsWorkflow
+          mode="network"
+          tps={workspace.tps}
+          witnesses={witnesses}
+          dptProgress={workspace.dptProgress}
+          networkMembers={workspace.networkMembers}
+          decrees={workspace.decrees}
+          onSaveDpt={saveDptProgress}
+          onAddNetworkMember={addNetworkMember}
+          onRemoveNetworkMember={removeNetworkMember}
+          onSaveDecree={saveDecreeMetadata}
+        />
       )}
 
       {activeTab === "results" && (
