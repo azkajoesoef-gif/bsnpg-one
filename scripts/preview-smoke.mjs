@@ -698,7 +698,7 @@ async function main() {
     await crossModulePanel.getByText("Metadata dokumen", { exact: true }).waitFor();
     await page.getByText("Riwayat operasional terkini", { exact: true }).waitFor();
     await page.locator(".cc-cross-documents-panel").getByText("Dokumen QA Tertaut", { exact: true }).waitFor();
-    await page.locator(".cc-cross-history-panel").getByText("Evaluasi disimpan", { exact: false }).waitFor();
+    await page.locator(".cc-cross-history-panel").getByText("Personel jaringan BSNPG TPS ditambahkan", { exact: false }).waitFor();
     console.log("PASS: Command Center aggregates live local election, Academy, document and cross-module history collections.");
 
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
