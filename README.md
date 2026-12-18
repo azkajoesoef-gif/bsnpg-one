@@ -32,6 +32,7 @@ Do not commit secrets or local environment files. Use the Supabase publishable k
 | Module | Current behavior |
 |---|---|
 | Dashboard | Supabase count queries for core tables; errors are surfaced as unavailable states |
+| Pengamanan Suara | Preview workflow for period context, master TPS, witness assignment, aggregate DPT/visitasi with a per-TPS 50% checklist cap, BSNPG TPS roster (10 management members then members), SK metadata register, source-aware result intake, and internal review. These new DPT/network/SK records are local demo data only; no voter-level DPT is imported and no SK is issued/uploaded. |
 | Personel | Supabase member records with department relationship handling |
 | Organisasi | Organization structure backed by departments, subject to the configured schema |
 | BSNPG Academy | Schema-aware training management; schema/query errors are surfaced instead of silently substituting demo data when a live schema is detected |
