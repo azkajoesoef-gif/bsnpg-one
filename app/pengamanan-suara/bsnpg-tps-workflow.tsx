@@ -174,6 +174,18 @@ export function BsnpgTpsWorkflow(props: Props) {
     .sort((first, second) => first.createdAt.localeCompare(second.createdAt));
   const selectedDecree = decrees.find((item) => item.tpsId === selectedTpsId);
   const managerCount = selectedMembers.filter((item) => item.role === "Pengurus BSNPG TPS").length;
+  const decreeRegisterRows = [...decrees]
+    .sort((first, second) => second.issueDate.localeCompare(first.issueDate))
+    .map((decree) => {
+      const tpsItem = tps.find((item) => item.id === decree.tpsId);
+      const roster = networkMembers.filter((item) => item.tpsId === decree.tpsId);
+      return {
+        decree,
+        tpsItem,
+        managers: roster.filter((item) => item.role === "Pengurus BSNPG TPS").length,
+        members: roster.filter((item) => item.role === "Anggota BSNPG TPS").length,
+      };
+    });
   const ordinaryMemberCount = selectedMembers.filter((item) => item.role === "Anggota BSNPG TPS").length;
   const dptTotalNumber = Number(dptTotal);
   const maxCheckedCount = Number.isSafeInteger(dptTotalNumber) && dptTotalNumber > 0
@@ -289,6 +301,34 @@ export function BsnpgTpsWorkflow(props: Props) {
     setNetworkNotice("Profil ditambahkan ke jaringan TPS. Perubahan susunan memerlukan pencatatan ulang metadata SK.");
     setNetworkError("");
     setDecreeNotice("");
+  }
+
+  function exportDecreeRegister() {
+    const rows = [
+      ["TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Nomor SK", "Tanggal SK", "Pengurus", "Anggota", "Total Personel", "Penerbit", "Nama File Referensi"],
+      ...decreeRegisterRows.map(({ decree, tpsItem, managers, members }) => [
+        decree.tpsId,
+        tpsItem?.city ?? "",
+        tpsItem?.district ?? "",
+        tpsItem?.village ?? "",
+        decree.number,
+        decree.issueDate,
+        String(managers),
+        String(members),
+        String(managers + members),
+        decree.issuer,
+        decree.documentName,
+      ]),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "register-metadata-sk-bsnpg-tps-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function saveDecree(event: FormEvent<HTMLFormElement>) {
@@ -512,6 +552,41 @@ export function BsnpgTpsWorkflow(props: Props) {
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">
           Materi rapat menyebut SK dipegang pada tingkat BSNPG Kabupaten/Kota. Area ini merupakan register preview untuk administrator, bukan akses anggota TPS. Pembatasan akses produksi harus diterapkan melalui autentikasi, otorisasi, dan RLS sebelum digunakan dengan data sebenarnya.
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Rekap seluruh metadata SK BSNPG Kabupaten/Kota</h3>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">Register konsolidasi per TPS untuk administrasi BSNPG Kabupaten/Kota. Rekap ini memuat referensi nomor/tanggal SK dan jumlah personel yang tercatat, bukan salinan atau dokumen SK resmi.</p>
+          </div>
+          <button type="button" className={primaryButton} onClick={exportDecreeRegister} disabled={decreeRegisterRows.length === 0}>Ekspor rekap metadata CSV</button>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+          <span><strong className="text-slate-800">{decreeRegisterRows.length}</strong> SK metadata tercatat</span>
+          <span><strong className="text-slate-800">{decreeRegisterRows.reduce((sum, row) => sum + row.managers, 0)}</strong> pengurus</span>
+          <span><strong className="text-slate-800">{decreeRegisterRows.reduce((sum, row) => sum + row.members, 0)}</strong> anggota</span>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[850px] text-left text-xs">
+            <thead><tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400"><th className="px-3 py-3">TPS / wilayah</th><th className="px-3 py-3">Nomor SK</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Pengurus</th><th className="px-3 py-3">Anggota</th><th className="px-3 py-3">Penerbit</th><th className="px-3 py-3">Referensi file</th></tr></thead>
+            <tbody>
+              {decreeRegisterRows.map(({ decree, tpsItem, managers, members }) => (
+                <tr key={decree.id} className="border-b border-slate-100 last:border-0">
+                  <td className="px-3 py-3 font-semibold text-slate-800">{decree.tpsId}<span className="block font-normal text-[10px] text-slate-400">{tpsItem ? tpsItem.village + ", " + tpsItem.district + " · " + tpsItem.city : "Wilayah tidak tersedia"}</span></td>
+                  <td className="px-3 py-3 font-semibold text-slate-700">{decree.number}</td>
+                  <td className="px-3 py-3 text-slate-600">{formatDate(decree.issueDate)}</td>
+                  <td className="px-3 py-3 tabular-nums">{managers}</td>
+                  <td className="px-3 py-3 tabular-nums">{members}</td>
+                  <td className="px-3 py-3 text-slate-500">{decree.issuer}</td>
+                  <td className="px-3 py-3 text-slate-500">{decree.documentName}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {decreeRegisterRows.length === 0 && <p className="py-8 text-center text-xs text-slate-500">Belum ada metadata SK yang tercatat. Setelah roster TPS disetujui dan metadata referensi SK dimasukkan, seluruh record akan muncul dalam rekap ini.</p>}
+        </div>
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-950"><strong>Catatan administrasi:</strong> materi rapat menyebut rekap seluruh SK menjadi dokumen resmi BSNPG Kabupaten/Kota. Ekspor di preview ini hanya register metadata CSV untuk bahan konsolidasi; format dokumen resmi, pengesahan, tanda tangan, dan kewenangan penerbitan tetap mengikuti prosedur BSNPG yang berlaku.</p>
       </section>
     </div>
   );
