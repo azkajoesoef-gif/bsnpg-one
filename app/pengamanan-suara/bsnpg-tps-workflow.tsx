@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import type { DemoWitness } from "@/lib/demo-dataset";
 
 export type TpsDptProgress = {
@@ -61,8 +61,6 @@ const inputClass =
 const labelClass = "block text-xs font-semibold text-slate-600";
 const primaryButton =
   "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#D7B653] px-4 py-2 text-sm font-bold text-[#14243A] transition hover:bg-[#E7C96B] disabled:cursor-not-allowed disabled:opacity-50";
-const secondaryButton =
-  "inline-flex min-h-9 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const eligibleStatuses: DemoWitness["status"][] = [
   "Terverifikasi",
   "Ditugaskan",
@@ -146,35 +144,28 @@ export function BsnpgTpsWorkflow(props: Props) {
     onSaveDecree,
   } = props;
 
-  const [selectedTpsId, setSelectedTpsId] = useState(tps[0]?.id ?? "");
-  const [dptTotal, setDptTotal] = useState("");
-  const [checkedCount, setCheckedCount] = useState("");
-  const [visitTargetCount, setVisitTargetCount] = useState("");
-  const [visitedCount, setVisitedCount] = useState("");
-  const [verifiedCount, setVerifiedCount] = useState("");
-  const [sourceLabel, setSourceLabel] = useState("DPT Pemilu 2024 (acuan)");
-  const [dptNotes, setDptNotes] = useState("");
+  const initialTpsId = tps[0]?.id ?? "";
+  const initialDpt = dptProgress.find((item) => item.tpsId === initialTpsId);
+  const initialDecree = decrees.find((item) => item.tpsId === initialTpsId);
+  const [selectedTpsId, setSelectedTpsId] = useState(initialTpsId);
+  const [dptTotal, setDptTotal] = useState(initialDpt ? String(initialDpt.dptTotal) : "");
+  const [checkedCount, setCheckedCount] = useState(initialDpt ? String(initialDpt.checkedCount) : "");
+  const [visitTargetCount, setVisitTargetCount] = useState(initialDpt ? String(initialDpt.visitTargetCount) : "");
+  const [visitedCount, setVisitedCount] = useState(initialDpt ? String(initialDpt.visitedCount) : "");
+  const [verifiedCount, setVerifiedCount] = useState(initialDpt ? String(initialDpt.verifiedCount) : "");
+  const [sourceLabel, setSourceLabel] = useState(initialDpt?.sourceLabel || "DPT Pemilu 2024 (acuan)");
+  const [dptNotes, setDptNotes] = useState(initialDpt?.notes || "");
   const [dptError, setDptError] = useState("");
   const [dptNotice, setDptNotice] = useState("");
 
   const [candidateId, setCandidateId] = useState("");
   const [networkError, setNetworkError] = useState("");
   const [networkNotice, setNetworkNotice] = useState("");
-  const [decreeNumber, setDecreeNumber] = useState("");
-  const [decreeDate, setDecreeDate] = useState("");
-  const [decreeDocumentName, setDecreeDocumentName] = useState("");
+  const [decreeNumber, setDecreeNumber] = useState(initialDecree?.number || "");
+  const [decreeDate, setDecreeDate] = useState(initialDecree?.issueDate || "");
+  const [decreeDocumentName, setDecreeDocumentName] = useState(initialDecree?.documentName || "");
   const [decreeError, setDecreeError] = useState("");
   const [decreeNotice, setDecreeNotice] = useState("");
-
-  useEffect(() => {
-    if (tps.length === 0) {
-      setSelectedTpsId("");
-      return;
-    }
-    if (!tps.some((item) => item.id === selectedTpsId)) {
-      setSelectedTpsId(tps[0].id);
-    }
-  }, [tps, selectedTpsId]);
 
   const selectedTps = tps.find((item) => item.id === selectedTpsId);
   const selectedDpt = dptProgress.find((item) => item.tpsId === selectedTpsId);
@@ -209,29 +200,27 @@ export function BsnpgTpsWorkflow(props: Props) {
   const totalVisits = dptProgress.reduce((sum, item) => sum + item.visitedCount, 0);
   const totalVerified = dptProgress.reduce((sum, item) => sum + item.verifiedCount, 0);
 
-  useEffect(() => {
-    const current = dptProgress.find((item) => item.tpsId === selectedTpsId);
-    setDptTotal(current ? String(current.dptTotal) : "");
-    setCheckedCount(current ? String(current.checkedCount) : "");
-    setVisitTargetCount(current ? String(current.visitTargetCount) : "");
-    setVisitedCount(current ? String(current.visitedCount) : "");
-    setVerifiedCount(current ? String(current.verifiedCount) : "");
-    setSourceLabel(current?.sourceLabel || "DPT Pemilu 2024 (acuan)");
-    setDptNotes(current?.notes || "");
+  function changeSelectedTps(nextTpsId: string) {
+    setSelectedTpsId(nextTpsId);
+    const dpt = dptProgress.find((item) => item.tpsId === nextTpsId);
+    setDptTotal(dpt ? String(dpt.dptTotal) : "");
+    setCheckedCount(dpt ? String(dpt.checkedCount) : "");
+    setVisitTargetCount(dpt ? String(dpt.visitTargetCount) : "");
+    setVisitedCount(dpt ? String(dpt.visitedCount) : "");
+    setVerifiedCount(dpt ? String(dpt.verifiedCount) : "");
+    setSourceLabel(dpt?.sourceLabel || "DPT Pemilu 2024 (acuan)");
+    setDptNotes(dpt?.notes || "");
+    const decree = decrees.find((item) => item.tpsId === nextTpsId);
+    setDecreeNumber(decree?.number || "");
+    setDecreeDate(decree?.issueDate || "");
+    setDecreeDocumentName(decree?.documentName || "");
     setDptError("");
     setDptNotice("");
-  }, [selectedTpsId, dptProgress]);
-
-  useEffect(() => {
-    const current = decrees.find((item) => item.tpsId === selectedTpsId);
-    setDecreeNumber(current?.number || "");
-    setDecreeDate(current?.issueDate || "");
-    setDecreeDocumentName(current?.documentName || "");
     setDecreeError("");
     setDecreeNotice("");
-    setNetworkNotice("");
     setNetworkError("");
-  }, [selectedTpsId, decrees]);
+    setNetworkNotice("");
+  }
 
   function saveDpt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -369,7 +358,7 @@ export function BsnpgTpsWorkflow(props: Props) {
           <form onSubmit={saveDpt} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <label className={labelClass + " sm:col-span-2 xl:col-span-3"}>
               Pilih TPS
-              <select className={inputClass} aria-label="Pilih TPS rekap DPT" value={selectedTpsId} onChange={(event) => setSelectedTpsId(event.target.value)}>
+              <select className={inputClass} aria-label="Pilih TPS rekap DPT" value={selectedTpsId} onChange={(event) => changeSelectedTps(event.target.value)}>
                 {tps.map((item) => <option key={item.id} value={item.id}><TpsLabel tps={item} /></option>)}
               </select>
             </label>
@@ -448,7 +437,7 @@ export function BsnpgTpsWorkflow(props: Props) {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={labelClass}>
             Pilih TPS
-            <select className={inputClass} aria-label="Pilih TPS jaringan" value={selectedTpsId} onChange={(event) => setSelectedTpsId(event.target.value)}>
+            <select className={inputClass} aria-label="Pilih TPS jaringan" value={selectedTpsId} onChange={(event) => changeSelectedTps(event.target.value)}>
               {tps.map((item) => <option key={item.id} value={item.id}><TpsLabel tps={item} /></option>)}
             </select>
           </label>
