@@ -648,6 +648,17 @@ async function main() {
       throw new Error("Changing the TPS roster did not invalidate the previous SK metadata reference.");
     }
     await page.getByText("Belum dicatat pada SK", { exact: true }).first().waitFor();
+    await page.waitForFunction(() => {
+      const raw = localStorage.getItem("bsnpg-one-election-workspace-2026-12-03-v3");
+      if (!raw) return false;
+      const state = JSON.parse(raw);
+      const progress = state.dptProgress?.find((item) => item.tpsId === "TPS-QA-SUARA-01");
+      const members = state.networkMembers?.filter((item) => item.tpsId === "TPS-QA-SUARA-01") ?? [];
+      return progress?.checkedCount === 50 && members.length === 12 &&
+        members.filter((item) => item.role === "Pengurus BSNPG TPS").length === 10 &&
+        members.filter((item) => item.role === "Anggota BSNPG TPS").length === 2 &&
+        !(state.decrees ?? []).some((item) => item.tpsId === "TPS-QA-SUARA-01");
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Jaringan TPS & SK", exact: true }).click();
     const persistedRoster = page.locator("tbody tr");
