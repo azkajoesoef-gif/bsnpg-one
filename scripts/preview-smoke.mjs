@@ -647,7 +647,7 @@ async function main() {
     await page.getByLabel("Nama file referensi SK").fill("SK-BSNPG-TPS-QA-001.pdf");
     await page.getByRole("button", { name: "Catat metadata SK" }).click();
     await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).waitFor();
-    const consolidatedSkRow = page.getByRole("table").filter({ hasText: "SK/QA/BSNPG/TPS/001" });
+    const consolidatedSkRow = page.getByRole("table", { name: "Register konsolidasi metadata SK BSNPG TPS seluruh wilayah" });
     await consolidatedSkRow.getByText("SK/QA/BSNPG/TPS/001", { exact: true }).waitFor();
     const skRegisterDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Ekspor rekap metadata CSV" }).click();
@@ -655,6 +655,34 @@ async function main() {
     if (skRegisterFile.suggestedFilename() !== "register-metadata-sk-bsnpg-tps-demo.csv") {
       throw new Error("The consolidated SK metadata register did not export its CSV file.");
     }
+
+    const networkDirectoryTable = page.getByRole("table", { name: "Database personel jaringan BSNPG TPS seluruh wilayah" });
+    const networkDirectoryRows = networkDirectoryTable.locator("tbody tr");
+    if (await networkDirectoryRows.count() !== 11) {
+      throw new Error("The all-TPS network directory did not consolidate all eleven roster members.");
+    }
+    await page.getByLabel("Cari basis data jaringan BSNPG TPS").fill("TPS-QA-SUARA-01");
+    if (await networkDirectoryRows.count() !== 11) {
+      throw new Error("Searching the network directory by TPS code did not retain the matching roster.");
+    }
+    await page.getByLabel("Filter kategori jaringan BSNPG TPS").selectOption({ label: "Anggota BSNPG TPS" });
+    if (await networkDirectoryRows.count() !== 1 || await networkDirectoryTable.getByText("Anggota BSNPG TPS", { exact: true }).count() !== 1) {
+      throw new Error("The network directory role filter did not isolate the regular member.");
+    }
+    await page.getByLabel("Filter kategori jaringan BSNPG TPS").selectOption({ label: "Semua kategori" });
+    await page.getByLabel("Filter kota basis data jaringan").selectOption({ label: "Jakarta Pusat" });
+    if (await networkDirectoryRows.count() !== 11) {
+      throw new Error("The network directory city filter did not retain the selected region roster.");
+    }
+    await page.getByLabel("Cari basis data jaringan BSNPG TPS").fill("");
+    const networkDirectoryDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor database jaringan CSV" }).click();
+    const networkDirectoryFile = await networkDirectoryDownload;
+    if (networkDirectoryFile.suggestedFilename() !== "database-jaringan-bsnpg-tps-demo.csv") {
+      throw new Error("The all-TPS network directory did not export its CSV register.");
+    }
+    console.log("PASS: all-TPS network directory supports search, role and city filters, and full-roster CSV export.");
+
     await networkCandidateSelect.selectOption({ index: 1 });
     await page.getByRole("button", { name: "Tambahkan sebagai Anggota", exact: true }).click();
     if (await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).count() !== 0) {
