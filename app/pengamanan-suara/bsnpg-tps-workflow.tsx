@@ -568,7 +568,7 @@ export function BsnpgTpsWorkflow(props: Props) {
         <div className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-900">Susunan jaringan TPS</h3><span className="text-xs text-slate-500">{selectedMembers.length} personel</span></div>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-xs">
+            <table aria-label="Susunan personel jaringan TPS terpilih" className="w-full min-w-[560px] text-left text-xs">
               <thead><tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400"><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nama</th><th className="px-3 py-3">Kategori jaringan</th><th className="px-3 py-3">Status administrasi</th><th className="px-3 py-3">Aksi</th></tr></thead>
               <tbody>
                 {selectedMembers.map((member, index) => {
