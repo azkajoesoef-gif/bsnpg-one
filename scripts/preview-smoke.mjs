@@ -647,6 +647,14 @@ async function main() {
     await page.getByLabel("Nama file referensi SK").fill("SK-BSNPG-TPS-QA-001.pdf");
     await page.getByRole("button", { name: "Catat metadata SK" }).click();
     await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).waitFor();
+    const consolidatedSkRow = page.getByRole("table").filter({ hasText: "SK/QA/BSNPG/TPS/001" });
+    await consolidatedSkRow.getByText("SK/QA/BSNPG/TPS/001", { exact: true }).waitFor();
+    const skRegisterDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor rekap metadata CSV" }).click();
+    const skRegisterFile = await skRegisterDownload;
+    if (skRegisterFile.suggestedFilename() !== "register-metadata-sk-bsnpg-tps-demo.csv") {
+      throw new Error("The consolidated SK metadata register did not export its CSV file.");
+    }
     await networkCandidateSelect.selectOption({ index: 1 });
     await page.getByRole("button", { name: "Tambahkan sebagai Anggota", exact: true }).click();
     if (await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).count() !== 0) {
