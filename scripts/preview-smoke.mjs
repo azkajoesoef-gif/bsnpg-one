@@ -492,6 +492,18 @@ async function main() {
     }
     console.log("PASS: document version, classification, owner and activity/report links persist; export is metadata JSON only.");
 
+    // Organization unit detail must aggregate the records owned by that bureau.
+    await page.goto(baseUrl + "/organisasi", { waitUntil: "domcontentloaded" });
+    await page.locator(".demo-bureau-row").filter({ hasText: "Biro Data dan Informasi" }).first().click();
+    const unitContextPanel = page.locator(".demo-unit-context");
+    await unitContextPanel.getByRole("heading", { name: "Konteks kerja unit", exact: true }).waitFor();
+    await unitContextPanel.getByRole("heading", { name: "Kegiatan dan tugas", exact: true }).waitFor();
+    await unitContextPanel.getByText(qaActivityTitle, { exact: true }).waitFor();
+    await unitContextPanel.getByText("QA Koordinator Operasional", { exact: true }).waitFor();
+    await unitContextPanel.getByText(qaReportTitle, { exact: true }).waitFor();
+    await unitContextPanel.getByText(qaDocumentTitle, { exact: true }).waitFor();
+    console.log("PASS: organization unit detail aggregates owned activities, responsible person, linked reports and supporting document metadata.");
+
     await page.goto(baseUrl + "/pengelolaan-saksi", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Tambah pendaftar/ }).click();
     await page.locator(".input-flow-step-content input").nth(0).fill("QA Saksi Baru");
