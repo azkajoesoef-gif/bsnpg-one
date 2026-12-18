@@ -602,6 +602,64 @@ async function main() {
     await page.getByText("Diperiksa internal", { exact: true }).waitFor();
     console.log("PASS: election period, TPS master, verified witness assignment, sourced result intake, arithmetic checks, and internal-review state persist locally.");
 
+    // Central meeting workflow: aggregate DPT checklist cap, visitasi counters,
+    // verified BSNPG TPS roster, 10-person management cap, and SK metadata lifecycle.
+    await page.getByRole("button", { name: "Ceklis DPT & Visitasi", exact: true }).click();
+    await page.getByLabel("Pilih TPS rekap DPT").selectOption({ label: "TPS-QA-SUARA-01 · Cideng, Gambir · Jakarta Pusat" });
+    await page.getByLabel("Jumlah DPT pada TPS").fill("100");
+    await page.getByLabel("Jumlah yang diceklis").fill("50");
+    await page.getByLabel("Target visitasi dari daftar ceklis").fill("40");
+    await page.getByLabel("Visitasi selesai").fill("30");
+    await page.getByLabel("Hasil verifikasi").fill("25");
+    await page.getByRole("button", { name: "Simpan rekap DPT & visitasi" }).click();
+    await page.getByText("50 / 50", { exact: true }).waitFor();
+    await page.getByText("30 / 40", { exact: true }).waitFor();
+    await page.getByLabel("Jumlah yang diceklis").fill("51");
+    await page.getByRole("button", { name: "Simpan rekap DPT & visitasi" }).click();
+    await page.getByRole("alert").filter({ hasText: "maksimal 50%" }).waitFor();
+    await page.getByText("50 / 50", { exact: true }).waitFor();
+    console.log("PASS: DPT checklist uses aggregate TPS counts, enforces the 50% cap per TPS, and validates visitasi/verification order without voter-level data.");
+
+    await page.getByRole("button", { name: "Jaringan TPS & SK", exact: true }).click();
+    await page.getByLabel("Pilih TPS jaringan").selectOption({ label: "TPS-QA-SUARA-01 · Cideng, Gambir · Jakarta Pusat" });
+    const networkCandidateSelect = page.getByLabel("Pilih personel jaringan TPS");
+    for (let index = 0; index < 11; index += 1) {
+      await networkCandidateSelect.selectOption({ index: 1 });
+      const actionName = index < 10 ? "Tambahkan sebagai Pengurus" : "Tambahkan sebagai Anggota";
+      await page.getByRole("button", { name: actionName, exact: true }).click();
+    }
+    await page.getByText("10/10", { exact: true }).waitFor();
+    const firstRoster = page.locator("tbody tr");
+    if (await firstRoster.count() !== 11) {
+      throw new Error("The BSNPG TPS roster did not contain 11 records after adding ten management members and one regular member.");
+    }
+    if (await firstRoster.filter({ hasText: "Pengurus BSNPG TPS" }).count() !== 10 ||
+        await firstRoster.filter({ hasText: "Anggota BSNPG TPS" }).count() !== 1) {
+      throw new Error("BSNPG TPS role allocation did not enforce ten management members and subsequent members.");
+    }
+    await page.getByLabel("Nomor SK BSNPG TPS").fill("SK/QA/BSNPG/TPS/001");
+    await page.getByLabel("Tanggal SK BSNPG TPS").fill("2026-12-18");
+    await page.getByLabel("Nama file referensi SK").fill("SK-BSNPG-TPS-QA-001.pdf");
+    await page.getByRole("button", { name: "Catat metadata SK" }).click();
+    await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).waitFor();
+    await networkCandidateSelect.selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Tambahkan sebagai Anggota", exact: true }).click();
+    if (await page.getByText(/Metadata tercatat · SK\/QA\/BSNPG\/TPS\/001/).count() !== 0) {
+      throw new Error("Changing the TPS roster did not invalidate the previous SK metadata reference.");
+    }
+    await page.getByText("Belum dicatat pada SK", { exact: true }).first().waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Jaringan TPS & SK", exact: true }).click();
+    const persistedRoster = page.locator("tbody tr");
+    if (await persistedRoster.count() !== 12 ||
+        await persistedRoster.filter({ hasText: "Pengurus BSNPG TPS" }).count() !== 10 ||
+        await persistedRoster.filter({ hasText: "Anggota BSNPG TPS" }).count() !== 2) {
+      throw new Error("The 10-person BSNPG TPS management allocation and member roster did not persist locally after reload.");
+    }
+    await page.getByRole("button", { name: "Ceklis DPT & Visitasi", exact: true }).click();
+    await page.getByText("50 / 50", { exact: true }).waitFor();
+    console.log("PASS: BSNPG TPS roster assigns ten management members, puts the remainder in the member list, records SK metadata only, invalidates SK metadata when the roster changes, and persists local records.");
+
     // Stage 6: Command Center aggregates the local collections written by the other workspaces.
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
     const crossModulePanel = page.locator(".cc-cross-module-grid");
