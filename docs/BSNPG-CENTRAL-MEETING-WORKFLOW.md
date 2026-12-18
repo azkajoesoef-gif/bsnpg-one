@@ -41,6 +41,7 @@ Validasi batas ceklis menggunakan pembulatan ke bawah dari 50% total DPT per TPS
 - Satu profil hanya dapat masuk ke satu jaringan TPS pada simulasi.
 - Perubahan susunan anggota membatalkan metadata SK terdahulu di preview agar metadata tidak tetap terlihat cocok dengan susunan yang telah berubah.
 - Register SK menyimpan nomor, tanggal, penerbit BSNPG Kabupaten/Kota, dan nama file referensi saja.
+- Rekap konsolidasi menampilkan metadata SK per TPS beserta jumlah pengurus/anggota dan dapat diekspor sebagai CSV metadata untuk administrasi BSNPG Kabupaten/Kota.
 
 **Batas dokumen:** preview tidak membuat, menandatangani, menerbitkan, atau mengunggah dokumen SK. Status “metadata tercatat” bukan bukti penerbitan SK. Dokumen SK tetap merupakan dokumen administrasi yang diterbitkan oleh pihak berwenang.
 
