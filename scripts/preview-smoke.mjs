@@ -634,7 +634,7 @@ async function main() {
       await page.getByRole("button", { name: actionName, exact: true }).click();
     }
     await page.getByText("10/10", { exact: true }).waitFor();
-    const firstRoster = page.locator("tbody tr");
+    const firstRoster = page.getByRole("table", { name: "Susunan personel jaringan TPS terpilih" }).locator("tbody tr");
     if (await firstRoster.count() !== 11) {
       throw new Error("The BSNPG TPS roster did not contain 11 records after adding ten management members and one regular member.");
     }
@@ -702,7 +702,7 @@ async function main() {
     });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Jaringan TPS & SK", exact: true }).click();
-    const persistedRoster = page.locator("tbody tr");
+    const persistedRoster = page.getByRole("table", { name: "Susunan personel jaringan TPS terpilih" }).locator("tbody tr");
     if (await persistedRoster.count() !== 12 ||
         await persistedRoster.filter({ hasText: "Pengurus BSNPG TPS" }).count() !== 10 ||
         await persistedRoster.filter({ hasText: "Anggota BSNPG TPS" }).count() !== 2) {
