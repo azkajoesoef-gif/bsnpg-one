@@ -161,6 +161,9 @@ export function BsnpgTpsWorkflow(props: Props) {
   const [candidateId, setCandidateId] = useState("");
   const [networkError, setNetworkError] = useState("");
   const [networkNotice, setNetworkNotice] = useState("");
+  const [networkSearch, setNetworkSearch] = useState("");
+  const [networkCityFilter, setNetworkCityFilter] = useState("Semua wilayah");
+  const [networkRoleFilter, setNetworkRoleFilter] = useState("Semua kategori");
   const [decreeNumber, setDecreeNumber] = useState(initialDecree?.number || "");
   const [decreeDate, setDecreeDate] = useState(initialDecree?.issueDate || "");
   const [decreeDocumentName, setDecreeDocumentName] = useState(initialDecree?.documentName || "");
@@ -173,6 +176,30 @@ export function BsnpgTpsWorkflow(props: Props) {
     .filter((item) => item.tpsId === selectedTpsId)
     .sort((first, second) => first.createdAt.localeCompare(second.createdAt));
   const selectedDecree = decrees.find((item) => item.tpsId === selectedTpsId);
+  const networkDirectoryRows = useMemo(() => networkMembers
+    .map((member) => ({
+      member,
+      tpsItem: tps.find((item) => item.id === member.tpsId),
+      witness: witnesses.find((item) => item.id === member.witnessId),
+      decree: decrees.find((item) => item.tpsId === member.tpsId),
+    }))
+    .sort((first, second) => {
+      const firstCity = first.tpsItem?.city ?? "";
+      const secondCity = second.tpsItem?.city ?? "";
+      return firstCity.localeCompare(secondCity, "id") ||
+        (first.tpsItem?.district ?? "").localeCompare(second.tpsItem?.district ?? "", "id") ||
+        (first.tpsItem?.village ?? "").localeCompare(second.tpsItem?.village ?? "", "id") ||
+        (first.witness?.name ?? first.member.witnessId).localeCompare(second.witness?.name ?? second.member.witnessId, "id");
+    }), [networkMembers, tps, witnesses, decrees]);
+  const filteredNetworkRows = networkDirectoryRows.filter(({ member, tpsItem, witness }) => {
+    const query = networkSearch.trim().toLocaleLowerCase("id-ID");
+    const searchable = [member.tpsId, member.role, witness?.name, witness?.id, witness?.city,
+      tpsItem?.city, tpsItem?.district, tpsItem?.village].filter(Boolean).join(" ").toLocaleLowerCase("id-ID");
+    return (!query || searchable.includes(query)) &&
+      (networkCityFilter === "Semua wilayah" || tpsItem?.city === networkCityFilter) &&
+      (networkRoleFilter === "Semua kategori" || member.role === networkRoleFilter);
+  });
+  const networkCities = Array.from(new Set(tps.map((item) => item.city))).sort((first, second) => first.localeCompare(second, "id"));
   const managerCount = selectedMembers.filter((item) => item.role === "Pengurus BSNPG TPS").length;
   const decreeRegisterRows = [...decrees]
     .sort((first, second) => second.issueDate.localeCompare(first.issueDate))
@@ -325,6 +352,34 @@ export function BsnpgTpsWorkflow(props: Props) {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "register-metadata-sk-bsnpg-tps-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportNetworkDirectory() {
+    const rows = [
+      ["TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Nama Personel", "ID Profil", "Status Profil", "Kategori Jaringan", "Status Metadata SK", "Nomor SK", "Terdaftar Pada"],
+      ...networkDirectoryRows.map(({ member, tpsItem, witness, decree }) => [
+        member.tpsId,
+        tpsItem?.city ?? "",
+        tpsItem?.district ?? "",
+        tpsItem?.village ?? "",
+        witness?.name ?? "",
+        witness?.id ?? member.witnessId,
+        witness?.status ?? "Profil tidak ditemukan",
+        member.role,
+        decree ? "Metadata tercatat" : "Belum dicatat",
+        decree?.number ?? "",
+        member.createdAt.slice(0, 10),
+      ]),
+    ];
+    const csv = "\\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "database-jaringan-bsnpg-tps-demo.csv";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -533,6 +588,58 @@ export function BsnpgTpsWorkflow(props: Props) {
         </div>
       </section>
 
+      <section aria-labelledby="bsnpg-tps-network-directory-title" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="bsnpg-tps-network-directory-title" className="text-sm font-bold text-slate-900">Database Jaringan BSNPG TPS · Seluruh Wilayah</h3>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">Direktori pemeliharaan roster per TPS. Cari personel atau kode TPS, filter wilayah dan kategori jaringan, lalu buka kembali TPS untuk memperbarui susunannya.</p>
+          </div>
+          <button type="button" className={primaryButton} onClick={exportNetworkDirectory} disabled={networkDirectoryRows.length === 0}>Ekspor database jaringan CSV</button>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(170px,.4fr)_minmax(190px,.45fr)]">
+          <label className={labelClass}>Cari nama personel, ID, TPS, atau wilayah
+            <input className={inputClass} aria-label="Cari basis data jaringan BSNPG TPS" value={networkSearch} onChange={(event) => setNetworkSearch(event.target.value)} placeholder="Contoh: TPS-001 atau nama personel" />
+          </label>
+          <label className={labelClass}>Filter kota/kabupaten
+            <select className={inputClass} aria-label="Filter kota basis data jaringan" value={networkCityFilter} onChange={(event) => setNetworkCityFilter(event.target.value)}>
+              <option>Semua wilayah</option>
+              {networkCities.map((city) => <option key={city}>{city}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Kategori jaringan
+            <select className={inputClass} aria-label="Filter kategori jaringan BSNPG TPS" value={networkRoleFilter} onChange={(event) => setNetworkRoleFilter(event.target.value)}>
+              <option>Semua kategori</option>
+              <option>Pengurus BSNPG TPS</option>
+              <option>Anggota BSNPG TPS</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span><strong className="text-slate-800">{filteredNetworkRows.length}</strong> dari {networkDirectoryRows.length} personel jaringan</span>
+          <span>Data lokal simulasi · bukan daftar pemilih</span>
+        </div>
+        <div className="mt-3 overflow-x-auto">
+          <table aria-label="Database personel jaringan BSNPG TPS seluruh wilayah" className="w-full min-w-[900px] text-left text-xs">
+            <thead><tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400"><th className="px-3 py-3">TPS / wilayah</th><th className="px-3 py-3">Nama personel</th><th className="px-3 py-3">Kategori</th><th className="px-3 py-3">Status profil</th><th className="px-3 py-3">Metadata SK</th><th className="px-3 py-3">Terdaftar</th><th className="px-3 py-3">Aksi</th></tr></thead>
+            <tbody>
+              {filteredNetworkRows.map(({ member, tpsItem, witness, decree }) => (
+                <tr key={member.id} className="border-b border-slate-100 last:border-0">
+                  <td className="px-3 py-3 font-semibold text-slate-800">{member.tpsId}<span className="block font-normal text-[10px] text-slate-400">{tpsItem ? tpsItem.village + ", " + tpsItem.district + " · " + tpsItem.city : "Wilayah tidak tersedia"}</span></td>
+                  <td className="px-3 py-3 font-semibold text-slate-800">{witness?.name ?? member.witnessId}<span className="block font-normal text-[10px] text-slate-400">{witness?.id ?? "Profil referensi tidak ditemukan"}</span></td>
+                  <td className="px-3 py-3 text-slate-600">{member.role}</td>
+                  <td className="px-3 py-3 text-slate-600">{witness?.status ?? "Tidak ditemukan"}</td>
+                  <td className="px-3 py-3 text-slate-600">{decree ? "Metadata SK tercatat" : "Belum dicatat pada SK"}</td>
+                  <td className="px-3 py-3 text-slate-500">{formatDate(member.createdAt)}</td>
+                  <td className="px-3 py-3"><button type="button" className="font-semibold text-[#8a6800] hover:underline" aria-label={"Kelola TPS " + member.tpsId} onClick={() => changeSelectedTps(member.tpsId)}>Kelola TPS</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filteredNetworkRows.length === 0 && <p className="py-8 text-center text-xs text-slate-500">{networkDirectoryRows.length === 0 ? "Belum ada personel pada database jaringan. Tambahkan personel terverifikasi dari roster TPS." : "Tidak ada personel jaringan yang cocok dengan pencarian dan filter."}</p>}
+        </div>
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">Pemeliharaan database pada preview ini mencakup pencarian, filter, pembukaan ulang roster, dan ekspor CSV. Perubahan hanya tersimpan pada browser ini. Sinkronisasi 2029, akun lintas tingkat, dan pembatasan akses produksi belum aktif.</p>
+      </section>
+
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div>
           <h3 className="text-sm font-bold text-slate-900">Register administrasi SK BSNPG TPS</h3>
@@ -568,7 +675,7 @@ export function BsnpgTpsWorkflow(props: Props) {
           <span><strong className="text-slate-800">{decreeRegisterRows.reduce((sum, row) => sum + row.members, 0)}</strong> anggota</span>
         </div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-xs">
+          <table aria-label="Register konsolidasi metadata SK BSNPG TPS seluruh wilayah" className="w-full min-w-[850px] text-left text-xs">
             <thead><tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400"><th className="px-3 py-3">TPS / wilayah</th><th className="px-3 py-3">Nomor SK</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Pengurus</th><th className="px-3 py-3">Anggota</th><th className="px-3 py-3">Penerbit</th><th className="px-3 py-3">Referensi file</th></tr></thead>
             <tbody>
               {decreeRegisterRows.map(({ decree, tpsItem, managers, members }) => (
