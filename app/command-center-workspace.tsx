@@ -49,6 +49,9 @@ type DemoElectionWorkspaceSummary = {
   tps: Array<{ id: string }>;
   assignments: Array<{ tpsId: string }>;
   results: Array<{ status: string; sourceType?: string }>;
+  dptProgress?: Array<{ tpsId: string; dptTotal: number; checkedCount: number; visitTargetCount: number; visitedCount: number; verifiedCount: number }>;
+  networkMembers?: Array<{ tpsId: string; witnessId: string; role: string }>;
+  decrees?: Array<{ tpsId: string; number: string; issueDate: string }>;
   audit: Array<{ id: string; action: string; detail: string; createdAt: string }>;
 };
 
@@ -217,6 +220,13 @@ function DemoCommandCenter() {
   const tpsAssignedCount = electionWorkspace ? new Set(electionWorkspace.assignments.map((item) => item.tpsId)).size : null;
   const resultsPendingCount = electionWorkspace ? electionWorkspace.results.filter((item) => item.status !== "Diperiksa internal").length : null;
   const resultsReviewedCount = electionWorkspace ? electionWorkspace.results.filter((item) => item.status === "Diperiksa internal").length : null;
+  const dptProgressRows = electionWorkspace?.dptProgress ?? [];
+  const dptTpsCount = new Set(dptProgressRows.map((item) => item.tpsId)).size;
+  const dptCheckedCount = dptProgressRows.reduce((sum, item) => sum + item.checkedCount, 0);
+  const dptVisitedCount = dptProgressRows.reduce((sum, item) => sum + item.visitedCount, 0);
+  const networkRows = electionWorkspace?.networkMembers ?? [];
+  const networkTpsCount = new Set(networkRows.map((item) => item.tpsId)).size;
+  const networkDecreeCount = (electionWorkspace?.decrees ?? []).length;
   const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
   const crossModuleHistory = [
     ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
@@ -316,6 +326,8 @@ function DemoCommandCenter() {
             <div className="cc-cross-module-metrics">
               <div><span>TPS master</span><strong>{electionWorkspace.tps.length}</strong></div>
               <div><span>TPS dengan saksi</span><strong>{tpsAssignedCount ?? 0}</strong></div>
+              <div><span>TPS dengan rekap DPT</span><strong>{dptTpsCount}</strong><small>{dptCheckedCount.toLocaleString("id-ID")} ceklis · {dptVisitedCount.toLocaleString("id-ID")} visitasi</small></div>
+              <div><span>TPS dengan jaringan</span><strong>{networkTpsCount}</strong><small>{networkRows.length.toLocaleString("id-ID")} pengurus/anggota · {networkDecreeCount} metadata SK</small></div>
               <div><span>Hasil menunggu</span><strong>{resultsPendingCount ?? 0}</strong></div>
               <div><span>Diperiksa internal</span><strong>{resultsReviewedCount ?? 0}</strong></div>
             </div>
