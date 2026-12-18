@@ -41,6 +41,7 @@ Validasi batas ceklis menggunakan pembulatan ke bawah dari 50% total DPT per TPS
 - Satu profil hanya dapat masuk ke satu jaringan TPS pada simulasi.
 - Perubahan susunan anggota membatalkan metadata SK terdahulu di preview agar metadata tidak tetap terlihat cocok dengan susunan yang telah berubah.
 - Register SK menyimpan nomor, tanggal, penerbit BSNPG Kabupaten/Kota, dan nama file referensi saja.
+- Direktori jaringan lintas TPS menampilkan seluruh personel, wilayah, kategori jaringan, status profil, dan status metadata SK. Administrator dapat mencari nama/ID/TPS/wilayah, memfilter kota dan kategori, membuka kembali roster TPS, serta mengekspor CSV database jaringan.
 - Rekap konsolidasi menampilkan metadata SK per TPS beserta jumlah pengurus/anggota dan dapat diekspor sebagai CSV metadata untuk administrasi BSNPG Kabupaten/Kota.
 
 **Batas dokumen:** preview tidak membuat, menandatangani, menerbitkan, atau mengunggah dokumen SK. Status “metadata tercatat” bukan bukti penerbitan SK. Dokumen SK tetap merupakan dokumen administrasi yang diterbitkan oleh pihak berwenang.
@@ -65,6 +66,7 @@ Jaringan TPS adalah register operasional untuk komposisi personel pada tingkat T
 ## 4. Ketentuan implementasi preview
 
 - Seluruh record baru disimpan pada localStorage workspace Pengamanan Suara. Tidak ada perubahan Supabase.
+- Pemeliharaan database jaringan pada preview terdiri dari pencarian, filter wilayah/kategori, navigasi kembali ke roster TPS, dan ekspor CSV lintas TPS; semua tetap lokal pada browser.
 - Data demo tidak tersinkron antarperangkat dan tidak boleh dianggap sebagai daftar personel atau hasil resmi.
 - Record lama yang belum memiliki koleksi DPT/jaringan/SK dimuat dengan koleksi kosong agar state workspace lama tidak rusak.
 - Aktivitas pembuatan/perubahan rekap DPT, roster, dan metadata SK masuk ke audit workspace.
