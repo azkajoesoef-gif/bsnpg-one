@@ -5,6 +5,7 @@ import Link from "next/link";
 import { organizationBureaus, additionalOrganizationUnits, coreLeadershipPositions } from "@/lib/organization-structure";
 import { demoPersonel, demoTrainingPrograms, demoSeedVersion } from "@/lib/demo-dataset";
 import { useDemoCollection } from "@/lib/use-demo-collection";
+import { demoActivities, demoDocuments, demoReports, type DemoActivity, type DemoDocument, type DemoReport } from "@/lib/prototype-data";
 import { InputField, InputFlowModal, InputReview, InputSelect, type InputFlowStep } from "@/app/input-flow";
 
 type PreviewModule = "personel" | "organisasi" | "academy";
@@ -136,6 +137,15 @@ function makeId(prefix: string) {
   return prefix + "-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
 }
 
+function formatDemoDate(value: string) {
+  if (!value) return "Tanggal belum ditentukan";
+  const parsed = new Date(value.length === 10 ? value + "T00:00:00" : value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString("id-ID", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta",
+  });
+}
+
 function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return <article className="demo-workspace-stat"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>;
 }
@@ -155,9 +165,12 @@ function ReviewRows({ rows }: { rows: Array<[string, string]> }) {
 
 export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
-  const [programs, setPrograms] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
-  const [academyEnrollments, setAcademyEnrollments] = useDemoCollection<DemoAcademyEnrollment>("bsnpg-one-demo-academy-enrollments-v1-" + demoSeedVersion, []);
+  const [programs, setPrograms, programsReady] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
+  const [academyEnrollments, setAcademyEnrollments, academyEnrollmentsReady] = useDemoCollection<DemoAcademyEnrollment>("bsnpg-one-demo-academy-enrollments-v1-" + demoSeedVersion, []);
   const [academyHistory, setAcademyHistory] = useDemoCollection<AcademyHistoryItem>("bsnpg-one-demo-academy-history-v1-" + demoSeedVersion, []);
+  const [activities, , activitiesReady] = useDemoCollection<DemoActivity>("bsnpg-one-demo-activities-" + demoSeedVersion, demoActivities);
+  const [reports, , reportsReady] = useDemoCollection<DemoReport>("bsnpg-one-demo-reports-" + demoSeedVersion, demoReports);
+  const [documents, , documentsReady] = useDemoCollection<DemoDocument>("bsnpg-one-demo-documents-" + demoSeedVersion, demoDocuments);
   const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections], headPersonId: null })));
   const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
   const [placementHistory, setPlacementHistory] = useDemoCollection<PlacementHistoryItem>("bsnpg-one-demo-placement-history-" + demoSeedVersion, []);
@@ -284,6 +297,43 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
   const selectedBureauHistory = selectedBureau
     ? organizationHistory.filter((item) => item.unitName === selectedBureau.name || item.previousName === selectedBureau.name || item.parent === selectedBureau.name).slice(0, 8)
     : [];
+  const selectedBureauAliases = useMemo(() => {
+    const aliases = new Set<string>();
+    if (!selectedBureau) return aliases;
+    aliases.add(selectedBureau.name);
+    let expanded = true;
+    while (expanded) {
+      expanded = false;
+      for (const item of organizationHistory) {
+        if (item.unitKind === "Biro" && aliases.has(item.unitName) && item.previousName && !aliases.has(item.previousName)) {
+          aliases.add(item.previousName);
+          expanded = true;
+        }
+      }
+    }
+    return aliases;
+  }, [selectedBureau, organizationHistory]);
+  const selectedBureauActivities = useMemo(() => selectedBureau
+    ? activities.filter((activity) => activity.ownerUnit && selectedBureauAliases.has(activity.ownerUnit)).sort((a, b) => b.date.localeCompare(a.date))
+    : [], [selectedBureau, activities, selectedBureauAliases]);
+  const selectedBureauActivityIds = useMemo(() => new Set(selectedBureauActivities.map((activity) => activity.id)), [selectedBureauActivities]);
+  const selectedBureauReports = useMemo(() => reports
+    .filter((report) => Boolean(report.relatedActivityId && selectedBureauActivityIds.has(report.relatedActivityId)))
+    .sort((a, b) => b.date.localeCompare(a.date)), [reports, selectedBureauActivityIds]);
+  const selectedBureauReportIds = useMemo(() => new Set(selectedBureauReports.map((report) => report.id)), [selectedBureauReports]);
+  const selectedBureauDocuments = useMemo(() => selectedBureau
+    ? documents.filter((document) => Boolean(
+      (document.ownerUnit && selectedBureauAliases.has(document.ownerUnit)) ||
+      (document.relatedActivityId && selectedBureauActivityIds.has(document.relatedActivityId)) ||
+      (document.relatedReportId && selectedBureauReportIds.has(document.relatedReportId))
+    )).sort((a, b) => b.date.localeCompare(a.date))
+    : [], [selectedBureau, documents, selectedBureauAliases, selectedBureauActivityIds, selectedBureauReportIds]);
+  const selectedBureauAcademyPrograms = useMemo(() => selectedBureau
+    ? programs.map((program) => ({
+      program,
+      enrollments: academyEnrollments.filter((item) => item.programId === program.id && selectedBureauAliases.has(item.personUnit)),
+    })).filter((item) => item.enrollments.length > 0)
+    : [], [selectedBureau, programs, academyEnrollments, selectedBureauAliases]);
   const selectedProgram = programs.find((program) => program.id === selectedProgramId) ?? programsFiltered[0];
   const selectedProgramEnrollments = selectedProgram
     ? academyEnrollments.filter((item) => item.programId === selectedProgram.id).sort((a, b) => a.personName.localeCompare(b.personName, "id"))
@@ -1129,6 +1179,94 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
               </article>)}
               {selectedBureauHistory.length === 0 && <div className="demo-workspace-empty">Belum ada perubahan struktur yang dicatat untuk biro ini.</div>}
             </div>
+            <section className="demo-unit-context mt-6 border-t border-slate-200 pt-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="!mt-0">Konteks kerja unit</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Kegiatan ditampilkan berdasarkan unit pemilik. Laporan dan dokumen ditautkan melalui kegiatan atau unit pemilik. Kepesertaan Academy dihitung dari personel biro.</p>
+                </div>
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-800">Data simulasi lokal</span>
+              </div>
+              <div className="mt-4 grid gap-3 xl:grid-cols-2">
+                <section className="rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-800">Kegiatan dan tugas</h4>
+                    <Link href="/kegiatan" className="text-xs font-semibold text-[#8a6800] hover:underline">Buka kegiatan</Link>
+                  </div>
+                  {!activitiesReady ? <p className="mt-3 text-xs text-slate-500">Memuat data kegiatan…</p> : selectedBureauActivities.length ? (
+                    <div className="mt-3 space-y-2">
+                      {selectedBureauActivities.slice(0, 5).map((activity) => (
+                        <article key={activity.id} className="rounded-md bg-slate-50 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <strong className="text-sm text-slate-800">{activity.title}</strong>
+                            <StatusPill value={activity.status}/>
+                          </div>
+                          <p className="mt-1 text-[11px] text-slate-500">{activity.category} · {formatDemoDate(activity.date)}</p>
+                          <p className="mt-1 text-xs text-slate-600">Penanggung jawab: {activity.responsible || "Belum ditetapkan"}</p>
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-500">Belum ada kegiatan dengan biro ini sebagai unit pemilik. Tetapkan unit pemilik saat membuat kegiatan agar pekerjaan muncul di sini.</p>}
+                </section>
+                <section className="rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-800">Pengembangan kapasitas · Academy</h4>
+                    <Link href="/academy" className="text-xs font-semibold text-[#8a6800] hover:underline">Buka Academy</Link>
+                  </div>
+                  {!programsReady || !academyEnrollmentsReady ? <p className="mt-3 text-xs text-slate-500">Memuat data Academy…</p> : selectedBureauAcademyPrograms.length ? (
+                    <div className="mt-3 space-y-2">
+                      {selectedBureauAcademyPrograms.slice(0, 5).map(({ program, enrollments }) => (
+                        <article key={program.id} className="rounded-md bg-slate-50 p-3">
+                          <strong className="text-sm text-slate-800">{program.title}</strong>
+                          <p className="mt-1 text-[11px] text-slate-500">{formatDemoDate(program.date)} · {program.status}</p>
+                          <p className="mt-1 text-xs text-slate-600">{enrollments.length} personel biro · {enrollments.filter((item) => item.attendance === "Hadir").length} hadir · {enrollments.filter((item) => item.result === "Lulus").length} lulus</p>
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-500">Belum ada personel biro ini yang tercatat mengikuti program Academy.</p>}
+                  <p className="mt-2 text-[10px] leading-4 text-slate-400">Ini menunjukkan partisipasi personel unit, bukan penetapan unit sebagai pemilik program Academy.</p>
+                </section>
+                <section className="rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-800">Laporan terkait</h4>
+                    <Link href="/laporan" className="text-xs font-semibold text-[#8a6800] hover:underline">Buka laporan</Link>
+                  </div>
+                  {!reportsReady || !activitiesReady ? <p className="mt-3 text-xs text-slate-500">Memuat laporan…</p> : selectedBureauReports.length ? (
+                    <div className="mt-3 space-y-2">
+                      {selectedBureauReports.slice(0, 5).map((report) => {
+                        const activity = activities.find((item) => item.id === report.relatedActivityId);
+                        return <article key={report.id} className="rounded-md bg-slate-50 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <strong className="text-sm text-slate-800">{report.title}</strong>
+                            <StatusPill value={report.status}/>
+                          </div>
+                          <p className="mt-1 text-[11px] text-slate-500">{report.category} · Prioritas {report.priority} · {formatDemoDate(report.date)}</p>
+                          <p className="mt-1 text-xs text-slate-600">Kegiatan: {activity?.title ?? "Kegiatan terkait tidak tersedia"}</p>
+                        </article>;
+                      })}
+                    </div>
+                  ) : <p className="mt-3 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-500">Belum ada laporan yang ditautkan ke kegiatan milik biro ini.</p>}
+                </section>
+                <section className="rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-800">Dokumen dan bukti administrasi</h4>
+                    <Link href="/dokumen" className="text-xs font-semibold text-[#8a6800] hover:underline">Buka dokumen</Link>
+                  </div>
+                  {!documentsReady || !activitiesReady || !reportsReady ? <p className="mt-3 text-xs text-slate-500">Memuat metadata dokumen…</p> : selectedBureauDocuments.length ? (
+                    <div className="mt-3 space-y-2">
+                      {selectedBureauDocuments.slice(0, 5).map((document) => (
+                        <article key={document.id} className="rounded-md bg-slate-50 p-3">
+                          <strong className="text-sm text-slate-800">{document.title}</strong>
+                          <p className="mt-1 text-[11px] text-slate-500">{document.category} · Versi {document.version || "1.0"} · {document.classification || "Internal"}</p>
+                          <p className="mt-1 text-xs text-slate-600">{document.fileName || "Metadata tanpa nama file"}</p>
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-500">Belum ada dokumen yang dimiliki biro atau ditautkan ke kegiatan/laporannya.</p>}
+                  <p className="mt-2 text-[10px] leading-4 text-slate-400">Yang ditampilkan hanya metadata dokumen demo; konten berkas belum diunggah.</p>
+                </section>
+              </div>
+            </section>
             <p className="demo-context-disclaimer">Struktur ini merupakan konfigurasi demonstrasi, bukan pengesahan jabatan. Penanggung jawab biro adalah penempatan contoh. Bagian yang masih memiliki personel harus dikosongkan sebelum dihapus.</p>
           </div> : <div className="demo-workspace-empty">Pilih biro pada hierarki untuk membuka detail.</div>}</WorkspacePanel>
         </div>
