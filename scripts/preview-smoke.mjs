@@ -666,6 +666,8 @@ async function main() {
     await crossModulePanel.getByText("Pengamanan Suara", { exact: true }).waitFor();
     await crossModulePanel.getByText("Academy & Dokumen", { exact: true }).waitFor();
     await crossModulePanel.getByText("TPS master", { exact: true }).waitFor();
+    await crossModulePanel.getByText("TPS dengan rekap DPT", { exact: true }).waitFor();
+    await crossModulePanel.getByText("TPS dengan jaringan", { exact: true }).waitFor();
     await crossModulePanel.getByText("Diperiksa internal", { exact: true }).waitFor();
     await crossModulePanel.getByText("Peserta terdaftar", { exact: true }).waitFor();
     await crossModulePanel.getByText("Lulus evaluasi", { exact: true }).waitFor();
