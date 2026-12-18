@@ -499,7 +499,7 @@ async function main() {
     await unitContextPanel.getByRole("heading", { name: "Konteks kerja unit", exact: true }).waitFor();
     await unitContextPanel.getByRole("heading", { name: "Kegiatan dan tugas", exact: true }).waitFor();
     await unitContextPanel.getByText(qaActivityTitle, { exact: true }).waitFor();
-    await unitContextPanel.getByText("QA Koordinator Operasional", { exact: true }).waitFor();
+    await unitContextPanel.getByText(/Penanggung jawab:\s*QA Koordinator Operasional/, { exact: false }).waitFor();
     await unitContextPanel.getByText(qaReportTitle, { exact: true }).waitFor();
     await unitContextPanel.getByText(qaDocumentTitle, { exact: true }).waitFor();
     console.log("PASS: organization unit detail aggregates owned activities, responsible person, linked reports and supporting document metadata.");
