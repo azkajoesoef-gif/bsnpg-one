@@ -614,10 +614,15 @@ async function main() {
     await page.getByRole("button", { name: "Simpan rekap DPT & visitasi" }).click();
     await page.getByText("50 / 50", { exact: true }).waitFor();
     await page.getByText("30 / 40", { exact: true }).waitFor();
-    await page.getByLabel("Jumlah yang diceklis").fill("51");
+    const checkedCountInput = page.getByLabel("Jumlah yang diceklis");
+    await checkedCountInput.fill("51");
+    const rejectedByBrowser = await checkedCountInput.evaluate((input) => input instanceof HTMLInputElement && input.validity.rangeOverflow);
+    if (!rejectedByBrowser) {
+      throw new Error("The browser did not reject a DPT checklist value above the per-TPS 50% limit.");
+    }
     await page.getByRole("button", { name: "Simpan rekap DPT & visitasi" }).click();
-    await page.getByRole("alert").filter({ hasText: "maksimal 50%" }).waitFor();
     await page.getByText("50 / 50", { exact: true }).waitFor();
+    await checkedCountInput.fill("50");
     console.log("PASS: DPT checklist uses aggregate TPS counts, enforces the 50% cap per TPS, and validates visitasi/verification order without voter-level data.");
 
     await page.getByRole("button", { name: "Jaringan TPS & SK", exact: true }).click();
