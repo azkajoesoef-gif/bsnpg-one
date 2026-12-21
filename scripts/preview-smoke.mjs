@@ -833,6 +833,10 @@ async function main() {
     if (await duplicateContactFinding.locator("select").inputValue() !== "Ditinjau") {
       throw new Error("The QC finding did not retain its reviewed status in the workspace.");
     }
+    await page.waitForFunction(() => {
+      const records = JSON.parse(localStorage.getItem("bsnpg-one-quality-reviews-v1-2026-12-03-v3") || "[]");
+      return records.some((record) => record.findingId.startsWith("qc-duplicate-email-") && record.status === "Ditinjau");
+    }, { timeout: 5000 });
     await page.reload({ waitUntil: "domcontentloaded" });
     const persistedDuplicateFinding = page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]');
     if (await persistedDuplicateFinding.locator("select").inputValue() !== "Ditinjau") {
@@ -844,6 +848,10 @@ async function main() {
     if (await persistedDuplicateFinding.locator("select").inputValue() !== "Selesai") {
       throw new Error("The QC finding did not retain its resolved status.");
     }
+    await page.waitForFunction(() => {
+      const records = JSON.parse(localStorage.getItem("bsnpg-one-quality-reviews-v1-2026-12-03-v3") || "[]");
+      return records.some((record) => record.findingId.startsWith("qc-duplicate-email-") && record.status === "Selesai" && record.note.length >= 8);
+    }, { timeout: 5000 });
     const qcDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Ekspor temuan CSV" }).click();
     const qcFile = await qcDownload;
@@ -851,7 +859,14 @@ async function main() {
       throw new Error("Quality Control did not export the filtered findings CSV register.");
     }
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]').getByText("Selesai", { exact: true }).waitFor();
+    const resolvedDuplicateAfterReload = page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]');
+    await resolvedDuplicateAfterReload.waitFor();
+    if (await resolvedDuplicateAfterReload.locator("select").inputValue() !== "Selesai") {
+      throw new Error("The resolved QC finding status did not persist after reload.");
+    }
+    if (!(await resolvedDuplicateAfterReload.locator("textarea").inputValue()).includes("Pemilik data sudah mengonfirmasi")) {
+      throw new Error("The QC review note did not persist after reload.");
+    }
     await page.locator('tr[data-qc-finding-id^="qc-network-orphan-witness-"]').waitFor();
     console.log("PASS: Quality Control flags duplicate contact and orphan network references, supports review/resolution notes, keeps review history locally after reload, and exports the findings register.");
 
