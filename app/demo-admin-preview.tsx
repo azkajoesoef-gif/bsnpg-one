@@ -164,18 +164,18 @@ function ReviewRows({ rows }: { rows: Array<[string, string]> }) {
 }
 
 export function DemoAdminPreview({ module }: { module: PreviewModule }) {
-  const [people, setPeople] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
+  const [people, setPeople, peopleReady] = useDemoCollection<DemoPerson>("bsnpg-one-demo-personnel-v1" + "-" + demoSeedVersion, demoPersonel);
   const [programs, setPrograms, programsReady] = useDemoCollection<DemoProgram>("bsnpg-one-demo-programs-v1" + "-" + demoSeedVersion, demoTrainingPrograms);
   const [academyEnrollments, setAcademyEnrollments, academyEnrollmentsReady] = useDemoCollection<DemoAcademyEnrollment>("bsnpg-one-demo-academy-enrollments-v1-" + demoSeedVersion, []);
-  const [academyHistory, setAcademyHistory] = useDemoCollection<AcademyHistoryItem>("bsnpg-one-demo-academy-history-v1-" + demoSeedVersion, []);
+  const [academyHistory, setAcademyHistory, academyHistoryReady] = useDemoCollection<AcademyHistoryItem>("bsnpg-one-demo-academy-history-v1-" + demoSeedVersion, []);
   const [activities, , activitiesReady] = useDemoCollection<DemoActivity>("bsnpg-one-demo-activities-" + demoSeedVersion, demoActivities);
   const [reports, , reportsReady] = useDemoCollection<DemoReport>("bsnpg-one-demo-reports-" + demoSeedVersion, demoReports);
   const [documents, , documentsReady] = useDemoCollection<DemoDocument>("bsnpg-one-demo-documents-" + demoSeedVersion, demoDocuments);
-  const [bureaus, setBureaus] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections], headPersonId: null })));
-  const [supportUnits, setSupportUnits] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
-  const [placementHistory, setPlacementHistory] = useDemoCollection<PlacementHistoryItem>("bsnpg-one-demo-placement-history-" + demoSeedVersion, []);
-  const [organizationHistory, setOrganizationHistory] = useDemoCollection<OrganizationHistoryItem>("bsnpg-one-demo-organization-history-" + demoSeedVersion, []);
-  const [leadershipAssignments, setLeadershipAssignments] = useDemoCollection<LeadershipAssignment>("bsnpg-one-demo-leadership-assignments-" + demoSeedVersion, []);
+  const [bureaus, setBureaus, bureausReady] = useDemoCollection<DemoBureau>("bsnpg-one-demo-bureaus-v1" + "-" + demoSeedVersion, organizationBureaus.map((item) => ({ name: item.name, sections: [...item.sections], headPersonId: null })));
+  const [supportUnits, setSupportUnits, supportUnitsReady] = useDemoCollection<string>("bsnpg-one-demo-support-units-v1" + "-" + demoSeedVersion, [...additionalOrganizationUnits]);
+  const [placementHistory, setPlacementHistory, placementHistoryReady] = useDemoCollection<PlacementHistoryItem>("bsnpg-one-demo-placement-history-" + demoSeedVersion, []);
+  const [organizationHistory, setOrganizationHistory, organizationHistoryReady] = useDemoCollection<OrganizationHistoryItem>("bsnpg-one-demo-organization-history-" + demoSeedVersion, []);
+  const [leadershipAssignments, setLeadershipAssignments, leadershipAssignmentsReady] = useDemoCollection<LeadershipAssignment>("bsnpg-one-demo-leadership-assignments-" + demoSeedVersion, []);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua status");
   const [unitFilter, setUnitFilter] = useState("Semua biro");
@@ -1035,6 +1035,14 @@ export function DemoAdminPreview({ module }: { module: PreviewModule }) {
       ),
     },
   ];
+
+  const demoCollectionsReady = peopleReady && programsReady && academyEnrollmentsReady &&
+    academyHistoryReady && activitiesReady && reportsReady && documentsReady && bureausReady &&
+    supportUnitsReady && placementHistoryReady && organizationHistoryReady && leadershipAssignmentsReady;
+
+  if (!demoCollectionsReady) {
+    return <div className="cc-loading" role="status"><span className="cc-loading-dot" />Memuat data simulasi dari browser…</div>;
+  }
 
   return (
     <div className="demo-workspace-root">
