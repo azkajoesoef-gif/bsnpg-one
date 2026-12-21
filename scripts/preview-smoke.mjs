@@ -797,6 +797,59 @@ async function main() {
     await persistedFollowup.getByText("Koordinator QA", { exact: true }).waitFor();
     console.log("PASS: TPS follow-up tasks support PIC and deadline assignment, priority, duplicate prevention, status progression, required completion evidence, audit history, CSV export and persistence after reload.");
 
+    // Stage 8: create quality-control candidates, review a duplicate contact and verify persistence/export.
+    await page.evaluate(() => {
+      const version = "2026-12-03-v3";
+      const personnelKey = "bsnpg-one-demo-personnel-v1-" + version;
+      const people = JSON.parse(localStorage.getItem(personnelKey) || "[]");
+      if (people.length < 2) throw new Error("The demo personnel collection is unavailable for QC smoke testing.");
+      people[1].email = String(people[0].email).toUpperCase();
+      localStorage.setItem(personnelKey, JSON.stringify(people));
+
+      const electionKey = "bsnpg-one-election-workspace-" + version;
+      const election = JSON.parse(localStorage.getItem(electionKey) || "null");
+      if (!election || !Array.isArray(election.tps) || election.tps.length === 0) {
+        throw new Error("The election workspace is unavailable for QC smoke testing.");
+      }
+      election.networkMembers = Array.isArray(election.networkMembers) ? election.networkMembers : [];
+      election.networkMembers.push({
+        tpsId: election.tps[0].id,
+        witnessId: "QC-ORPHAN-WITNESS",
+        role: "Pengurus BSNPG TPS",
+      });
+      localStorage.setItem(electionKey, JSON.stringify(election));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Quality Control & Validasi Data", exact: true }).waitFor();
+    const qcTable = page.getByRole("table", { name: "Daftar temuan validasi data" });
+    await qcTable.waitFor();
+    const duplicateContactFinding = page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]');
+    await duplicateContactFinding.waitFor();
+    const orphanNetworkFinding = page.locator('tr[data-qc-finding-id^="qc-network-orphan-witness-"]');
+    await orphanNetworkFinding.waitFor();
+    await duplicateContactFinding.locator("select").selectOption({ label: "Ditinjau" });
+    await duplicateContactFinding.locator("textarea").fill("Kontak ganda terdeteksi dan sedang dikonfirmasi kepada pemilik data.");
+    await duplicateContactFinding.getByRole("button", { name: "Simpan tinjauan" }).click();
+    await duplicateContactFinding.getByText("Ditinjau", { exact: true }).waitFor();
+    await duplicateContactFinding.locator("details").last().locator("summary").click().catch(() => {});
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const persistedDuplicateFinding = page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]');
+    await persistedDuplicateFinding.getByText("Ditinjau", { exact: true }).waitFor();
+    await persistedDuplicateFinding.locator("select").selectOption({ label: "Selesai" });
+    await persistedDuplicateFinding.locator("textarea").fill("Pemilik data sudah mengonfirmasi dan record kontak telah diperiksa.");
+    await persistedDuplicateFinding.getByRole("button", { name: "Simpan tinjauan" }).click();
+    await persistedDuplicateFinding.getByText("Selesai", { exact: true }).waitFor();
+    const qcDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor temuan CSV" }).click();
+    const qcFile = await qcDownload;
+    if (qcFile.suggestedFilename() !== "quality-control-bsnpg-demo.csv") {
+      throw new Error("Quality Control did not export the filtered findings CSV register.");
+    }
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]').getByText("Selesai", { exact: true }).waitFor();
+    await page.locator('tr[data-qc-finding-id^="qc-network-orphan-witness-"]').waitFor();
+    console.log("PASS: Quality Control flags duplicate contact and orphan network references, supports review/resolution notes, keeps review history locally after reload, and exports the findings register.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
