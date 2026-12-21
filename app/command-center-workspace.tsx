@@ -245,7 +245,7 @@ function DemoCommandCenter() {
   const [qualityNotice, setQualityNotice] = useState("");
   const [auditSearch, setAuditSearch] = useState("");
   const [auditModuleFilter, setAuditModuleFilter] = useState("");
-  const [auditPeriodFilter, setAuditPeriodFilter] = useState<"7" | "30" | "90" | "all">("30");
+  const [auditPeriodFilter, setAuditPeriodFilter] = useState<"7" | "30" | "90" | "all">("all");
   const [auditNow, setAuditNow] = useState<number | null>(null);
   const [selectedTpsForFollowup, setSelectedTpsForFollowup] = useState<TpsReadinessRow | null>(null);
   const [followupAssignee, setFollowupAssignee] = useState("");
@@ -260,8 +260,6 @@ function DemoCommandCenter() {
   const [completionTaskId, setCompletionTaskId] = useState<string | null>(null);
   const [completionNote, setCompletionNote] = useState("");
   const [completionEvidence, setCompletionEvidence] = useState("");
-
-  useEffect(() => { setAuditNow(Date.now()); }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1542,7 +1540,11 @@ function DemoCommandCenter() {
           </div>
           <div className="cc-audit-filters">
             <label>Periode
-              <select aria-label="Filter periode audit" value={auditPeriodFilter} onChange={(event) => setAuditPeriodFilter(event.target.value as "7" | "30" | "90" | "all")}>
+              <select aria-label="Filter periode audit" value={auditPeriodFilter} onChange={(event) => {
+                const nextPeriod = event.target.value as "7" | "30" | "90" | "all";
+                setAuditPeriodFilter(nextPeriod);
+                setAuditNow(nextPeriod === "all" ? null : Date.now());
+              }}>
                 <option value="7">7 hari terakhir</option>
                 <option value="30">30 hari terakhir</option>
                 <option value="90">90 hari terakhir</option>
@@ -1558,7 +1560,7 @@ function DemoCommandCenter() {
             <label>Cari peristiwa
               <input aria-label="Cari audit trail" value={auditSearch} onChange={(event) => setAuditSearch(event.target.value)} placeholder="Objek, tindakan, detail, aktor…" />
             </label>
-            <button type="button" className="cc-readiness-reset" onClick={() => { setAuditPeriodFilter("30"); setAuditModuleFilter(""); setAuditSearch(""); }}>Reset</button>
+            <button type="button" className="cc-readiness-reset" onClick={() => { setAuditPeriodFilter("all"); setAuditNow(null); setAuditModuleFilter(""); setAuditSearch(""); }}>Reset</button>
           </div>
           <div className="cc-audit-table-wrap">
             <table className="cc-audit-table" aria-label="Register audit operasional">
