@@ -252,7 +252,7 @@ function DemoCommandCenter() {
       const roster = rosterByTps.get(tps.id) ?? { total: 0, management: 0, members: 0 };
       const decree = decreeByTps.get(tps.id);
       let status: TpsReadinessStatus;
-      if (decree && roster.management < 10) status = "Perlu pemeriksaan";
+      if ((decree && roster.management < 10) || (roster.total > 0 && roster.management === 0)) status = "Perlu pemeriksaan";
       else if (roster.management >= 10 && decree) status = "Administrasi tercatat";
       else if (roster.management >= 10) status = "Struktur dasar lengkap";
       else if (roster.management > 0) status = "Pembentukan";
@@ -273,7 +273,7 @@ function DemoCommandCenter() {
   }, [electionWorkspace]);
   const tpsWithNetwork = tpsReadinessRows.filter((row) => row.rosterCount > 0).length;
   const tpsStructureComplete = tpsReadinessRows.filter((row) => row.managementCount >= 10).length;
-  const tpsWithRecordedMetadata = tpsReadinessRows.filter((row) => row.status === "Administrasi tercatat").length;
+  const tpsWithRecordedMetadata = tpsReadinessRows.filter((row) => Boolean(row.decreeNumber)).length;
   const tpsNeedFollowup = tpsReadinessRows.filter((row) => row.status !== "Administrasi tercatat").length;
   const districtOptions = Array.from(new Set(tpsReadinessRows.filter((row) => !selectedCity || row.city === selectedCity).map((row) => row.district))).sort((a, b) => a.localeCompare(b, "id"));
   const villageOptions = Array.from(new Set(tpsReadinessRows.filter((row) => (!selectedCity || row.city === selectedCity) && (!selectedDistrict || row.district === selectedDistrict)).map((row) => row.village))).sort((a, b) => a.localeCompare(b, "id"));
@@ -289,7 +289,7 @@ function DemoCommandCenter() {
   function exportTpsReadinessCsv() {
     const rows = [
       ["TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Jumlah Personel", "Pengurus BSNPG TPS", "Anggota BSNPG TPS", "Status Kesiapan Operasional", "Nomor Referensi SK", "Metadata SK Tercatat"],
-      ...filteredTpsReadinessRows.map((row) => [row.id, row.city, row.district, row.village, String(row.rosterCount), String(row.managementCount), String(row.memberCount), row.status, row.decreeNumber, row.status === "Administrasi tercatat" ? "Ya" : "Tidak"]),
+      ...filteredTpsReadinessRows.map((row) => [row.id, row.city, row.district, row.village, String(row.rosterCount), String(row.managementCount), String(row.memberCount), row.status, row.decreeNumber, row.decreeNumber ? "Ya" : "Tidak"]),
     ];
     const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
