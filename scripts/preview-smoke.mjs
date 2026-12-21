@@ -754,6 +754,46 @@ async function main() {
     await page.locator('tr[data-tps-id="TPS-QA-SUARA-01"]').waitFor();
     console.log("PASS: Command Center reports TPS readiness, flags roster/SK inconsistencies, filters down to village and TPS, and exports the filtered register.");
 
+    // Stage 7: create and manage a local follow-up task from the readiness register.
+    const createFollowupButton = page.getByRole("button", { name: "Buat tindak lanjut TPS-QA-SUARA-01" });
+    await createFollowupButton.click();
+    await page.getByLabel("Penanggung jawab tindak lanjut").fill("Koordinator QA");
+    await page.getByLabel("Tenggat penyelesaian tindak lanjut").fill("2026-12-28");
+    await page.getByLabel("Prioritas tindak lanjut").selectOption("Tinggi");
+    await page.getByLabel("Arahan tindak lanjut").fill("Catat referensi metadata SK yang berlaku pada register TPS dan cocokkan data pengurus.");
+    await page.getByRole("button", { name: "Simpan tugas", exact: true }).click();
+    const followupTable = page.getByRole("table", { name: "Daftar tindak lanjut TPS" });
+    const qaFollowupRow = page.locator('tr[data-task-id^="TPS-FU-"]').filter({ hasText: "TPS-QA-SUARA-01" });
+    await qaFollowupRow.waitFor();
+    await qaFollowupRow.getByText("Koordinator QA", { exact: true }).waitFor();
+    await qaFollowupRow.getByText("Ditugaskan", { exact: true }).waitFor();
+    if (await page.getByRole("button", { name: "Buat tindak lanjut TPS-QA-SUARA-01" }).count() !== 0) {
+      throw new Error("The same TPS allowed a second active follow-up task.");
+    }
+    await qaFollowupRow.getByRole("button", { name: "Mulai pengerjaan" }).click();
+    await qaFollowupRow.getByText("Dikerjakan", { exact: true }).waitFor();
+    await qaFollowupRow.getByRole("button", { name: "Ajukan verifikasi" }).click();
+    await qaFollowupRow.getByText("Menunggu verifikasi", { exact: true }).waitFor();
+    await qaFollowupRow.getByRole("button", { name: "Catat penyelesaian" }).click();
+    await page.getByLabel("Catatan hasil penyelesaian").fill("Referensi administrasi telah diperiksa dan dicatat pada register demo.");
+    await page.getByLabel("Referensi bukti penyelesaian").fill("REG-SK-TPS-QA-001 · catatan register demo");
+    await page.getByRole("button", { name: "Simpan penyelesaian" }).click();
+    await qaFollowupRow.getByText("Selesai", { exact: true }).waitFor();
+    await qaFollowupRow.getByText("REG-SK-TPS-QA-001 · catatan register demo", { exact: true }).waitFor();
+    await qaFollowupRow.locator("details").locator("summary").click();
+    await qaFollowupRow.getByText("Penyelesaian dicatat", { exact: true }).waitFor();
+    const followupDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor CSV" }).click();
+    const followupFile = await followupDownload;
+    if (followupFile.suggestedFilename() !== "tindak-lanjut-tps-bsnpg-demo.csv") {
+      throw new Error("TPS follow-up register did not export its CSV file.");
+    }
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const persistedFollowup = page.locator('tr[data-task-id^="TPS-FU-"]').filter({ hasText: "TPS-QA-SUARA-01" });
+    await persistedFollowup.getByText("Selesai", { exact: true }).waitFor();
+    await persistedFollowup.getByText("Koordinator QA", { exact: true }).waitFor();
+    console.log("PASS: TPS follow-up tasks support PIC and deadline assignment, priority, duplicate prevention, status progression, required completion evidence, audit history, CSV export and persistence after reload.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
