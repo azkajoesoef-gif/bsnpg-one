@@ -724,9 +724,9 @@ async function main() {
     await crossModulePanel.getByText("Peserta terdaftar", { exact: true }).waitFor();
     await crossModulePanel.getByText("Lulus evaluasi", { exact: true }).waitFor();
     await crossModulePanel.getByText("Metadata dokumen", { exact: true }).waitFor();
-    await page.getByText("Riwayat operasional terkini", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Audit Trail & Monitoring Kinerja Operasional", exact: true }).waitFor();
     await page.locator(".cc-cross-documents-panel").getByText("Dokumen QA Tertaut", { exact: true }).waitFor();
-    await page.locator(".cc-cross-history-panel").getByText("Personel jaringan BSNPG TPS ditambahkan", { exact: false }).first().waitFor();
+    await page.getByRole("table", { name: "Register audit operasional" }).getByText("Personel jaringan BSNPG TPS ditambahkan", { exact: false }).first().waitFor();
     console.log("PASS: Command Center aggregates live local election, Academy, document and cross-module history collections.");
 
     const readinessTable = page.getByRole("table", { name: "Daftar kesiapan TPS" });
