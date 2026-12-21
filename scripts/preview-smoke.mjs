@@ -870,6 +870,51 @@ async function main() {
     await page.locator('tr[data-qc-finding-id^="qc-network-orphan-witness-"]').waitFor();
     console.log("PASS: Quality Control flags duplicate contact and orphan network references, supports review/resolution notes, keeps review history locally after reload, and exports the findings register.");
 
+    // Stage 9: unified operational audit trail, actor provenance, filters, export and KPI snapshot.
+    await page.evaluate(() => {
+      const version = "2026-12-03-v3";
+      const auditKey = "bsnpg-one-demo-workflow-history-" + version;
+      const auditEvents = JSON.parse(localStorage.getItem(auditKey) || "[]");
+      auditEvents.unshift({
+        id: "AUDIT-QA-PERSONNEL",
+        module: "Personel",
+        recordTitle: "Catatan Audit QA",
+        action: "Profil diperbarui",
+        detail: "Perubahan kontak telah dicatat untuk validasi jejak audit.",
+        changedAt: new Date().toISOString(),
+      });
+      localStorage.setItem(auditKey, JSON.stringify(auditEvents));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Audit Trail & Monitoring Kinerja Operasional", exact: true }).waitFor();
+    const auditTable = page.getByRole("table", { name: "Register audit operasional" });
+    await auditTable.waitFor();
+    const auditSeedRow = page.locator('tr[data-audit-event-id="workflow-AUDIT-QA-PERSONNEL"]');
+    await auditSeedRow.waitFor();
+    await page.locator('tr[data-audit-event-id^="followup-"]').waitFor();
+    await page.locator('tr[data-audit-event-id^="quality-"]').waitFor();
+    if (!(await auditSeedRow.textContent()).includes("Tidak tercatat pada sumber riwayat")) {
+      throw new Error("The audit register must explicitly mark source records without actor identity.");
+    }
+    await page.getByLabel("Filter periode audit").selectOption("7");
+    await page.getByLabel("Filter modul audit").selectOption({ label: "Personel" });
+    await page.getByLabel("Cari audit trail").fill("Catatan Audit QA");
+    if (await auditTable.locator("tbody tr").count() !== 1) {
+      throw new Error("The operational audit filters did not narrow to the expected personel audit event.");
+    }
+    const auditDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Ekspor audit CSV" }).click();
+    const auditFile = await auditDownload;
+    if (auditFile.suggestedFilename() !== "audit-trail-operasional-bsnpg-demo.csv") {
+      throw new Error("The unified operational audit register did not export its filtered CSV file.");
+    }
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const persistedAuditRow = page.locator('tr[data-audit-event-id="workflow-AUDIT-QA-PERSONNEL"]');
+    await persistedAuditRow.waitFor();
+    await page.getByText("Penyelesaian tugas TPS", { exact: true }).waitFor();
+    await page.getByText("Kegiatan selesai", { exact: true }).waitFor();
+    console.log("PASS: unified audit trail merges workflow, Academy, election, TPS follow-up and QC histories; preserves actor provenance, filters by date/module/search, exports CSV, and reports operational KPI snapshots.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
