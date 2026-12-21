@@ -1872,3 +1872,60 @@ body { color-scheme: light; }
   .cc-task-kpis { grid-template-columns:minmax(0,1fr); }
   .cc-task-create-panel { padding:11px; }
 }
+
+
+/* Phase 3 — local data quality review */
+.cc-qc-heading { margin-top:26px; }
+.cc-qc-section { display:grid; gap:12px; margin-bottom:24px; }
+.cc-qc-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.cc-qc-kpis > article { display:grid; align-content:start; gap:6px; padding:14px; }
+.cc-qc-kpis > article > span { color:#8390a0; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+.cc-qc-kpis > article > strong { color:#263e59; font-size:25px; line-height:1; }
+.cc-qc-kpis > article > small { color:#8b97a5; font-size:9px; line-height:1.4; }
+.cc-qc-register-panel { min-width:0; overflow:hidden; }
+.cc-qc-filters { display:grid; grid-template-columns:minmax(220px,1.4fr) repeat(2,minmax(150px,.8fr)) auto; align-items:end; gap:9px; padding:13px; border-top:1px solid #edf0f3; border-bottom:1px solid #edf0f3; background:#fafbfc; }
+.cc-qc-filters label { display:grid; gap:5px; color:#788697; font-size:9px; font-weight:800; }
+.cc-qc-filters input,.cc-qc-filters select,.cc-qc-table select { min-width:0; border:1px solid #dfe5eb; border-radius:5px; background:#fff; padding:8px 9px; color:#3f526a; font:inherit; font-size:10px; }
+.cc-qc-filters button { white-space:nowrap; }
+.cc-qc-notice { margin:10px 13px 0; border-left:2px solid #b9c9da; padding:7px 10px; background:#f7f9fb; color:#53657a; font-size:10px; }
+.cc-qc-table-wrap { width:100%; overflow-x:auto; }
+.cc-qc-table { width:100%; min-width:900px; border-collapse:collapse; }
+.cc-qc-table th { padding:10px 12px; background:#fafbfc; color:#8994a1; font-size:9px; font-weight:850; text-align:left; text-transform:uppercase; letter-spacing:.05em; }
+.cc-qc-table td { padding:12px; border-top:1px solid #edf0f3; color:#53657a; font-size:10px; vertical-align:top; }
+.cc-qc-main-cell { width:36%; min-width:280px; }
+.cc-qc-main-cell > strong,.cc-qc-main-cell > small { display:block; }
+.cc-qc-main-cell > strong { color:#2d435d; font-size:11px; line-height:1.4; }
+.cc-qc-main-cell > small { margin-top:4px; color:#8b97a5; font-size:9px; line-height:1.45; overflow-wrap:anywhere; }
+.cc-qc-main-cell > p { margin:8px 0 0; color:#6d7c8e; font-size:10px; line-height:1.55; }
+.cc-qc-main-cell details { margin-top:7px; }
+.cc-qc-main-cell details summary,.cc-qc-history summary { color:#7a8796; font-size:9px; font-weight:800; cursor:pointer; }
+.cc-qc-main-cell details p { margin:6px 0 0; color:#718096; font-size:9px; line-height:1.5; }
+.cc-qc-severity { display:inline-flex; align-items:center; border:1px solid #e5e9ee; border-radius:20px; padding:4px 8px; color:#667689; font-size:9px; font-weight:850; white-space:nowrap; }
+.cc-qc-severity.is-high { border-color:#ead5d2; background:#fff9f8; color:#a55c54; }
+.cc-qc-severity.is-medium { border-color:#eadfc7; background:#fffdf7; color:#92713a; }
+.cc-qc-severity.is-low { border-color:#dfe7e2; background:#f9fcfa; color:#678271; }
+.cc-qc-table td select { width:100%; min-width:135px; }
+.cc-qc-last-review { display:block; margin-top:6px; color:#9aa5b1; font-size:8px; line-height:1.4; }
+.cc-qc-review-cell { min-width:220px; }
+.cc-qc-review-cell textarea { width:100%; min-height:62px; resize:vertical; border:1px solid #dfe5eb; border-radius:5px; padding:8px; color:#465a72; font:inherit; font-size:10px; line-height:1.45; }
+.cc-qc-review-cell > button { display:block; margin-top:6px; }
+.cc-qc-history { margin-top:8px; }
+.cc-qc-history ol { display:grid; gap:7px; margin:8px 0 0; padding-left:16px; }
+.cc-qc-history li { color:#758395; font-size:9px; line-height:1.45; }
+.cc-qc-history li strong,.cc-qc-history li small,.cc-qc-history li span { display:block; }
+.cc-qc-history li small { color:#9aa5b1; }
+.cc-qc-history li span { margin-top:3px; overflow-wrap:anywhere; }
+@media (max-width:1100px) {
+  .cc-qc-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cc-qc-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cc-qc-filters label:first-child { grid-column:1 / -1; }
+}
+@media (max-width:680px) {
+  .cc-qc-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cc-qc-filters { grid-template-columns:minmax(0,1fr); }
+  .cc-qc-filters label:first-child { grid-column:auto; }
+  .cc-qc-register-panel .cc-panel-heading { align-items:flex-start; flex-direction:column; }
+}
+@media (max-width:420px) {
+  .cc-qc-kpis { grid-template-columns:minmax(0,1fr); }
+}
