@@ -891,8 +891,8 @@ async function main() {
     await auditTable.waitFor();
     const auditSeedRow = page.locator('tr[data-audit-event-id="workflow-AUDIT-QA-PERSONNEL"]');
     await auditSeedRow.waitFor();
-    await page.locator('tr[data-audit-event-id^="followup-"]').waitFor();
-    await page.locator('tr[data-audit-event-id^="quality-"]').waitFor();
+    await page.locator('tr[data-audit-event-id^="followup-"]').first().waitFor();
+    await page.locator('tr[data-audit-event-id^="quality-"]').first().waitFor();
     if (!(await auditSeedRow.textContent()).includes("Tidak tercatat pada sumber riwayat")) {
       throw new Error("The audit register must explicitly mark source records without actor identity.");
     }
