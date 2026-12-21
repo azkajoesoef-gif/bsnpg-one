@@ -45,6 +45,10 @@ type DemoAcademyEnrollmentSummary = {
 };
 type DemoAcademyHistorySummary = { id: string; programId: string; participantName: string; action: string; detail: string; changedAt: string };
 type DemoWorkflowHistorySummary = { id: string; module: string; recordTitle: string; action: string; detail: string; changedAt: string };
+type OperationalAuditEvent = {
+  id: string; module: string; recordTitle: string; action: string; detail: string;
+  occurredAt: string; actor: string; source: string;
+};
 type TpsReadinessStatus = "Belum dimulai" | "Pembentukan" | "Struktur dasar lengkap" | "Administrasi tercatat" | "Perlu pemeriksaan";
 type TpsFollowupPriority = "Rendah" | "Sedang" | "Tinggi" | "Mendesak";
 type TpsFollowupStatus = "Ditugaskan" | "Dikerjakan" | "Menunggu verifikasi" | "Selesai" | "Dibatalkan";
@@ -239,6 +243,9 @@ function DemoCommandCenter() {
   const [qualityStatusFilter, setQualityStatusFilter] = useState("");
   const [qualityDrafts, setQualityDrafts] = useState<Record<string, QualityFindingDraft>>({});
   const [qualityNotice, setQualityNotice] = useState("");
+  const [auditSearch, setAuditSearch] = useState("");
+  const [auditModuleFilter, setAuditModuleFilter] = useState("");
+  const [auditPeriodFilter, setAuditPeriodFilter] = useState<"7" | "30" | "90" | "all">("30");
   const [selectedTpsForFollowup, setSelectedTpsForFollowup] = useState<TpsReadinessRow | null>(null);
   const [followupAssignee, setFollowupAssignee] = useState("");
   const [followupDueDate, setFollowupDueDate] = useState("");
@@ -853,11 +860,98 @@ function DemoCommandCenter() {
   }
 
   const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
-  const crossModuleHistory = [
-    ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
-    ...academyHistory.map((item) => ({ id: item.id, module: "Academy", title: item.participantName, action: item.action, detail: item.detail, changedAt: item.changedAt })),
-    ...(electionWorkspace?.audit ?? []).map((item) => ({ id: item.id, module: "Pengamanan Suara", title: electionWorkspace?.period.name ?? "Periode simulasi", action: item.action, detail: item.detail, changedAt: item.createdAt })),
-  ].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).slice(0, 16);
+
+  const operationalAuditEvents = [
+    ...workflowHistory.map((item) => ({
+      id: "workflow-" + item.id,
+      module: item.module || "Workflow",
+      recordTitle: item.recordTitle,
+      action: item.action,
+      detail: item.detail || "Detail perubahan tidak tersedia pada sumber riwayat.",
+      occurredAt: item.changedAt,
+      actor: "Tidak tercatat pada sumber riwayat",
+      source: "Riwayat workflow",
+    })),
+    ...academyHistory.map((item) => ({
+      id: "academy-" + item.id,
+      module: "Academy",
+      recordTitle: item.participantName,
+      action: item.action,
+      detail: item.detail || "Detail aktivitas Academy tidak tersedia.",
+      occurredAt: item.changedAt,
+      actor: "Tidak tercatat pada sumber riwayat",
+      source: "Riwayat Academy",
+    })),
+    ...(electionWorkspace?.audit ?? []).map((item) => ({
+      id: "election-" + item.id,
+      module: "Pengamanan Suara",
+      recordTitle: electionWorkspace?.period.name ?? "Periode simulasi",
+      action: item.action,
+      detail: item.detail || "Detail perubahan tidak tersedia.",
+      occurredAt: item.createdAt,
+      actor: "Tidak tercatat pada sumber riwayat",
+      source: "Audit workspace pemilihan",
+    })),
+    ...followupTasks.flatMap((task) => task.history.map((entry, index) => ({
+      id: "followup-" + task.id + "-" + entry.changedAt + "-" + index,
+      module: "Tindak Lanjut TPS",
+      recordTitle: task.tpsId + " · " + task.title,
+      action: entry.action,
+      detail: entry.note || "Tidak ada catatan tambahan.",
+      occurredAt: entry.changedAt,
+      actor: entry.actor || "Tidak tercatat",
+      source: "Riwayat tugas TPS",
+    }))),
+    ...qualityReviews.flatMap((review) => review.history.map((entry, index) => {
+      const finding = qualityFindings.find((item) => item.id === review.findingId);
+      return {
+        id: "quality-" + review.findingId + "-" + entry.changedAt + "-" + index,
+        module: "Quality Control",
+        recordTitle: finding?.title || review.findingId,
+        action: entry.action,
+        detail: entry.note || "Tidak ada catatan pemeriksaan.",
+        occurredAt: entry.changedAt,
+        actor: entry.actor || "Tidak tercatat",
+        source: "Riwayat tinjauan QC",
+      };
+    })),
+  ].filter((item) => Number.isFinite(Date.parse(item.occurredAt)))
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+
+  const auditModuleOptions = Array.from(new Set(operationalAuditEvents.map((item) => item.module))).sort((a, b) => a.localeCompare(b, "id"));
+  const auditPeriodDays = auditPeriodFilter === "all" ? null : Number(auditPeriodFilter);
+  const auditPeriodStart = auditPeriodDays === null ? null : Date.now() - auditPeriodDays * 24 * 60 * 60 * 1000;
+  const periodAuditEvents = operationalAuditEvents.filter((item) => auditPeriodStart === null || Date.parse(item.occurredAt) >= auditPeriodStart);
+  const filteredAuditEvents = periodAuditEvents.filter((item) => {
+    const query = auditSearch.trim().toLocaleLowerCase("id-ID");
+    const searchable = [item.id, item.module, item.recordTitle, item.action, item.detail, item.actor, item.source].join(" ").toLocaleLowerCase("id-ID");
+    return (!query || searchable.includes(query)) && (!auditModuleFilter || item.module === auditModuleFilter);
+  });
+
+  const nonCancelledFollowupTasks = followupTasks.filter((task) => task.status !== "Dibatalkan");
+  const followupClosureRate = nonCancelledFollowupTasks.length
+    ? Math.round((completedFollowupTasks.length / nonCancelledFollowupTasks.length) * 100)
+    : 0;
+  const completedActivityCount = activities.filter((activity) => activity.status === "Selesai").length;
+  const activityCompletionRate = activities.length ? Math.round((completedActivityCount / activities.length) * 100) : 0;
+
+  function exportOperationalAuditCsv() {
+    const rows = [
+      ["ID Peristiwa", "Waktu", "Modul", "Objek", "Peristiwa", "Detail", "Aktor", "Sumber"],
+      ...filteredAuditEvents.map((item) => [item.id, item.occurredAt, item.module, item.recordTitle, item.action, item.detail, item.actor, item.source]),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "audit-trail-operasional-bsnpg-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+
 
   const citySummary = useMemo(() => cities.map((city) => {
     const cityTps = tpsReadinessRows.filter((row) => row.city === city);
@@ -1409,20 +1503,78 @@ function DemoCommandCenter() {
         </div>
       </section>
 
-      <section className="cc-panel cc-cross-history-panel">
-        <div className="cc-panel-heading">
-          <div><strong>Riwayat operasional terkini</strong><small>Perubahan lintas Kegiatan, Laporan, Dokumen, Academy dan Pengamanan Suara.</small></div>
-          <span className="cc-mini-tag">LOKAL · SIMULASI</span>
+      <section className="cc-section-heading cc-audit-heading">
+        <div><span className="cc-eyebrow">AUDIT TRAIL · OPERATIONAL PERFORMANCE</span><h2>Audit Trail & Monitoring Kinerja Operasional</h2></div>
+        <span className="cc-section-meta">{filteredAuditEvents.length.toLocaleString("id-ID")} dari {periodAuditEvents.length.toLocaleString("id-ID")} peristiwa</span>
+      </section>
+
+      <section className="cc-audit-workspace" aria-label="Audit Trail dan Monitoring Kinerja Operasional">
+        <div className="cc-audit-performance" aria-label="Snapshot kinerja operasional">
+          <article className="cc-panel">
+            <span>Kegiatan selesai</span><strong>{activityCompletionRate}%</strong>
+            <small>{completedActivityCount} dari {activities.length} kegiatan pada koleksi saat ini</small>
+          </article>
+          <article className="cc-panel">
+            <span>Penyelesaian tugas TPS</span><strong>{followupClosureRate}%</strong>
+            <small>{completedFollowupTasks.length} selesai · {activeFollowupTasks.length} masih aktif · pembatalan dikecualikan</small>
+          </article>
+          <article className="cc-panel">
+            <span>Tugas lewat tenggat</span><strong>{overdueFollowupTasks.length}</strong>
+            <small>Dari tugas yang masih aktif</small>
+          </article>
+          <article className="cc-panel">
+            <span>Temuan QC terbuka</span><strong>{qcOpenCount}</strong>
+            <small>Belum selesai atau belum dikecualikan</small>
+          </article>
+          <article className="cc-panel">
+            <span>Laporan lapangan terbuka</span><strong>{fieldReportsOpen.length}</strong>
+            <small>{urgentReports} berprioritas tinggi atau mendesak</small>
+          </article>
         </div>
-        {crossModuleHistory.length ? <div className="cc-cross-history-list">
-          {crossModuleHistory.map((item) => (
-            <article key={item.module + "-" + item.id}>
-              <span className="cc-cross-history-module">{item.module}</span>
-              <div><strong>{item.action} · {item.title}</strong><small>{item.detail}</small></div>
-              <time>{formatDate(item.changedAt)}</time>
-            </article>
-          ))}
-        </div> : <p className="cc-empty-inline">Belum ada aktivitas lintas modul pada browser demo ini.</p>}
+
+        <div className="cc-panel cc-audit-register-panel">
+          <div className="cc-panel-heading">
+            <div><strong>Register audit lintas modul</strong><small>Peristiwa yang memiliki catatan pada sumber riwayat yang tersedia.</small></div>
+            <button type="button" className="cc-readiness-export" onClick={exportOperationalAuditCsv} disabled={filteredAuditEvents.length === 0}>Ekspor audit CSV</button>
+          </div>
+          <div className="cc-audit-filters">
+            <label>Periode
+              <select aria-label="Filter periode audit" value={auditPeriodFilter} onChange={(event) => setAuditPeriodFilter(event.target.value as "7" | "30" | "90" | "all")}>
+                <option value="7">7 hari terakhir</option>
+                <option value="30">30 hari terakhir</option>
+                <option value="90">90 hari terakhir</option>
+                <option value="all">Seluruh riwayat</option>
+              </select>
+            </label>
+            <label>Modul
+              <select aria-label="Filter modul audit" value={auditModuleFilter} onChange={(event) => setAuditModuleFilter(event.target.value)}>
+                <option value="">Semua modul</option>
+                {auditModuleOptions.map((module) => <option value={module} key={module}>{module}</option>)}
+              </select>
+            </label>
+            <label>Cari peristiwa
+              <input aria-label="Cari audit trail" value={auditSearch} onChange={(event) => setAuditSearch(event.target.value)} placeholder="Objek, tindakan, detail, aktor…" />
+            </label>
+            <button type="button" className="cc-readiness-reset" onClick={() => { setAuditPeriodFilter("30"); setAuditModuleFilter(""); setAuditSearch(""); }}>Reset</button>
+          </div>
+          <div className="cc-audit-table-wrap">
+            <table className="cc-audit-table" aria-label="Register audit operasional">
+              <thead><tr><th>Waktu</th><th>Modul dan objek</th><th>Peristiwa dan detail</th><th>Aktor</th></tr></thead>
+              <tbody>
+                {filteredAuditEvents.map((item) => (
+                  <tr key={item.id} data-audit-event-id={item.id}>
+                    <td><strong>{formatDate(item.occurredAt)}</strong><small>{new Date(item.occurredAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB</small></td>
+                    <td><span className="cc-audit-module">{item.module}</span><strong>{item.recordTitle}</strong><small>{item.source}</small></td>
+                    <td><strong>{item.action}</strong><p>{item.detail}</p></td>
+                    <td><span className={item.actor.startsWith("Tidak tercatat") ? "cc-audit-actor is-unattributed" : "cc-audit-actor"}>{item.actor}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {filteredAuditEvents.length === 0 && <p className="cc-readiness-empty">{operationalAuditEvents.length === 0 ? "Belum ada peristiwa audit yang tersimpan pada sumber lokal." : "Tidak ada peristiwa yang cocok dengan filter."}</p>}
+          </div>
+          <p className="cc-audit-note">Snapshot kinerja memakai status koleksi saat ini dan tidak dibatasi filter periode. Register audit hanya memuat perubahan yang memang tersimpan di riwayat modul; sumber yang tidak menyimpan identitas pelaku ditampilkan sebagai “Tidak tercatat”. Data demo tetap lokal di browser, bukan audit log server yang immutable atau multi-user.</p>
+        </div>
       </section>
 
       <section className="cc-panel cc-cross-documents-panel">
