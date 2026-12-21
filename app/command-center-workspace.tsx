@@ -44,14 +44,20 @@ type DemoAcademyEnrollmentSummary = {
 };
 type DemoAcademyHistorySummary = { id: string; programId: string; participantName: string; action: string; detail: string; changedAt: string };
 type DemoWorkflowHistorySummary = { id: string; module: string; recordTitle: string; action: string; detail: string; changedAt: string };
+type TpsReadinessStatus = "Belum dimulai" | "Pembentukan" | "Struktur dasar lengkap" | "Administrasi tercatat" | "Perlu pemeriksaan";
+type TpsReadinessRow = {
+  id: string; city: string; district: string; village: string;
+  rosterCount: number; managementCount: number; memberCount: number;
+  decreeNumber: string; decreeRecordedAt: string; status: TpsReadinessStatus;
+};
 type DemoElectionWorkspaceSummary = {
   period: { name: string; type?: string; status: string };
-  tps: Array<{ id: string }>;
+  tps: Array<{ id: string; city: string; district: string; village: string }>;
   assignments: Array<{ tpsId: string }>;
   results: Array<{ status: string; sourceType?: string }>;
   dptProgress?: Array<{ tpsId: string; dptTotal: number; checkedCount: number; visitTargetCount: number; visitedCount: number; verifiedCount: number }>;
   networkMembers?: Array<{ tpsId: string; witnessId: string; role: string }>;
-  decrees?: Array<{ tpsId: string; number: string; issueDate: string }>;
+  decrees?: Array<{ tpsId: string; number: string; issueDate: string; recordedAt?: string }>;
   audit: Array<{ id: string; action: string; detail: string; createdAt: string }>;
 };
 
@@ -154,6 +160,10 @@ function DemoCommandCenter() {
   });
   const [witnessReady, setWitnessReady] = useState(false);
   const [selectedCity, setSelectedCity] = useState("");
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedVillage, setSelectedVillage] = useState("");
+  const [selectedReadinessStatus, setSelectedReadinessStatus] = useState("");
+  const [tpsSearch, setTpsSearch] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -227,6 +237,70 @@ function DemoCommandCenter() {
   const networkRows = electionWorkspace?.networkMembers ?? [];
   const networkTpsCount = new Set(networkRows.map((item) => item.tpsId)).size;
   const networkDecreeCount = (electionWorkspace?.decrees ?? []).length;
+  const tpsReadinessRows = useMemo<TpsReadinessRow[]>(() => {
+    if (!electionWorkspace) return [];
+    const rosterByTps = new Map<string, { total: number; management: number; members: number }>();
+    for (const member of electionWorkspace.networkMembers ?? []) {
+      const current = rosterByTps.get(member.tpsId) ?? { total: 0, management: 0, members: 0 };
+      current.total += 1;
+      if (member.role === "Pengurus BSNPG TPS") current.management += 1;
+      if (member.role === "Anggota BSNPG TPS") current.members += 1;
+      rosterByTps.set(member.tpsId, current);
+    }
+    const decreeByTps = new Map((electionWorkspace.decrees ?? []).map((decree) => [decree.tpsId, decree]));
+    return electionWorkspace.tps.map((tps) => {
+      const roster = rosterByTps.get(tps.id) ?? { total: 0, management: 0, members: 0 };
+      const decree = decreeByTps.get(tps.id);
+      let status: TpsReadinessStatus;
+      if (decree && roster.management < 10) status = "Perlu pemeriksaan";
+      else if (roster.management >= 10 && decree) status = "Administrasi tercatat";
+      else if (roster.management >= 10) status = "Struktur dasar lengkap";
+      else if (roster.management > 0) status = "Pembentukan";
+      else status = "Belum dimulai";
+      return {
+        id: tps.id,
+        city: tps.city,
+        district: tps.district,
+        village: tps.village,
+        rosterCount: roster.total,
+        managementCount: roster.management,
+        memberCount: roster.members,
+        decreeNumber: decree?.number ?? "",
+        decreeRecordedAt: decree?.recordedAt ?? "",
+        status,
+      };
+    }).sort((a, b) => a.city.localeCompare(b.city, "id") || a.district.localeCompare(b.district, "id") || a.village.localeCompare(b.village, "id") || a.id.localeCompare(b.id, "id"));
+  }, [electionWorkspace]);
+  const tpsWithNetwork = tpsReadinessRows.filter((row) => row.rosterCount > 0).length;
+  const tpsStructureComplete = tpsReadinessRows.filter((row) => row.managementCount >= 10).length;
+  const tpsWithRecordedMetadata = tpsReadinessRows.filter((row) => row.status === "Administrasi tercatat").length;
+  const tpsNeedFollowup = tpsReadinessRows.filter((row) => row.status !== "Administrasi tercatat").length;
+  const districtOptions = Array.from(new Set(tpsReadinessRows.filter((row) => !selectedCity || row.city === selectedCity).map((row) => row.district))).sort((a, b) => a.localeCompare(b, "id"));
+  const villageOptions = Array.from(new Set(tpsReadinessRows.filter((row) => (!selectedCity || row.city === selectedCity) && (!selectedDistrict || row.district === selectedDistrict)).map((row) => row.village))).sort((a, b) => a.localeCompare(b, "id"));
+  const filteredTpsReadinessRows = tpsReadinessRows.filter((row) => {
+    const query = tpsSearch.trim().toLocaleLowerCase("id-ID");
+    const searchable = [row.id, row.city, row.district, row.village, row.decreeNumber].join(" ").toLocaleLowerCase("id-ID");
+    return (!query || searchable.includes(query)) &&
+      (!selectedCity || row.city === selectedCity) &&
+      (!selectedDistrict || row.district === selectedDistrict) &&
+      (!selectedVillage || row.village === selectedVillage) &&
+      (!selectedReadinessStatus || row.status === selectedReadinessStatus);
+  });
+  function exportTpsReadinessCsv() {
+    const rows = [
+      ["TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Jumlah Personel", "Pengurus BSNPG TPS", "Anggota BSNPG TPS", "Status Kesiapan Operasional", "Nomor Referensi SK", "Metadata SK Tercatat"],
+      ...filteredTpsReadinessRows.map((row) => [row.id, row.city, row.district, row.village, String(row.rosterCount), String(row.managementCount), String(row.memberCount), row.status, row.decreeNumber, row.status === "Administrasi tercatat" ? "Ya" : "Tidak"]),
+    ];
+    const csv = "\\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "monitoring-kesiapan-tps-bsnpg-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
   const crossModuleHistory = [
     ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
@@ -235,17 +309,15 @@ function DemoCommandCenter() {
   ].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).slice(0, 16);
 
   const citySummary = useMemo(() => cities.map((city) => {
-    const cityWitnesses = witnesses.filter((witness) => witness.city === city);
-    const witnessIds = new Set(cityWitnesses.map((witness) => witness.id));
+    const cityTps = tpsReadinessRows.filter((row) => row.city === city);
     return {
       city,
-      total: cityWitnesses.length,
-      active: cityWitnesses.filter((witness) => witness.status === "Aktif di TPS").length,
-      openReports: fieldReports.filter(
-        (report) => witnessIds.has(report.witnessId) && report.status !== "Selesai",
-      ).length,
+      total: cityTps.length,
+      active: cityTps.filter((row) => row.managementCount >= 10).length,
+      openReports: cityTps.filter((row) => row.status !== "Administrasi tercatat").length,
+      administrativelyRecorded: cityTps.filter((row) => row.status === "Administrasi tercatat").length,
     };
-  }), [witnesses, fieldReports]);
+  }), [tpsReadinessRows]);
 
   const visibleActivities = [...activities]
     .sort((first, second) => second.date.localeCompare(first.date))
@@ -354,32 +426,31 @@ function DemoCommandCenter() {
       </section>
 
       <section className="cc-section-heading">
-        <div><span className="cc-eyebrow">PETA OPERASIONAL</span><h2>Cakupan wilayah DKI Jakarta</h2></div>
-        <span className="cc-section-meta">Ringkasan saksi · data simulasi</span>
+        <div><span className="cc-eyebrow">MONITORING KESIAPAN TPS</span><h2>Cakupan TPS seluruh DKI Jakarta</h2></div>
+        <span className="cc-section-meta">Master TPS · data lokal simulasi</span>
       </section>
 
       <section className="cc-map-grid">
         <div className="cc-panel cc-map-panel">
           <div className="cc-panel-heading">
-            <div><strong>Peta wilayah operasional</strong><small>Pilih wilayah pada peta atau daftar untuk melihat ringkasannya.</small></div>
+            <div><strong>Peta cakupan TPS</strong><small>Pilih kota/kabupaten pada peta untuk memfilter rincian kesiapan TPS.</small></div>
             <span className="cc-mini-tag">SIMULASI</span>
           </div>
           <div className="cc-map-body">
             <JakartaOperationalMap
               citySummary={citySummary}
               selectedCity={selectedCity}
-              onSelectCity={(city) => setSelectedCity((current) => current === city ? "" : city)}
+              onSelectCity={(city) => { setSelectedCity(selectedCity === city ? "" : city); setSelectedDistrict(""); setSelectedVillage(""); }}
             />
           </div>
           <div className="cc-map-footnote">
-            Batas administrasi berasal dari layer peta pemerintah DKI Jakarta; basemap © OpenStreetMap contributors.
-            Titik TPS/personel tidak ditampilkan karena dataset demo tidak memiliki koordinat tervalidasi.
+            Peta menampilkan batas wilayah administrasi; jumlah TPS dihitung dari master TPS pada workspace lokal. Titik TPS tidak diplot karena koordinat belum tersedia dan tervalidasi. Angka ini bukan data real-time atau penetapan kesiapan resmi.
           </div>
         </div>
 
         <aside className="cc-panel cc-region-panel">
           <div className="cc-panel-heading">
-            <div><strong>Ringkasan wilayah</strong><small>{selectedCitySummary ? selectedCitySummary.city : "Enam wilayah administrasi"}</small></div>
+            <div><strong>Ringkasan kesiapan wilayah</strong><small>{selectedCitySummary ? selectedCitySummary.city : "Enam wilayah administrasi"}</small></div>
             {selectedCitySummary && <button type="button" onClick={() => setSelectedCity("")}>Reset</button>}
           </div>
           {citySummary.map((region, index) => (
@@ -388,20 +459,113 @@ function DemoCommandCenter() {
               type="button"
               className={"cc-region-row" + (selectedCity === region.city ? " is-selected" : "")}
               aria-pressed={selectedCity === region.city}
-              onClick={() => setSelectedCity((current) => current === region.city ? "" : region.city)}
+              onClick={() => { setSelectedCity(selectedCity === region.city ? "" : region.city); setSelectedDistrict(""); setSelectedVillage(""); }}
             >
               <span className="cc-region-index">{String(index + 1).padStart(2, "0")}</span>
-              <span className="cc-region-name"><strong>{region.city}</strong><small>{region.active} check-in demo · {region.openReports} laporan terbuka</small></span>
+              <span className="cc-region-name"><strong>{region.city}</strong><small>{region.active} TPS · 10 pengurus · {region.openReports} perlu tindak lanjut</small></span>
               <strong className="cc-region-count">{region.total}</strong>
             </button>
           ))}
           <div className="cc-region-total">
-            <span>Total saksi demo</span><strong>{selectedCitySummary ? selectedCitySummary.total : witnesses.length}</strong>
+            <span>TPS dalam master</span><strong>{selectedCitySummary ? selectedCitySummary.total : tpsReadinessRows.length}</strong>
           </div>
           <Link className="cc-panel-link" href="/pengelolaan-saksi">
             Buka register saksi <span aria-hidden="true">→</span>
           </Link>
         </aside>
+      </section>
+
+      <section className="cc-section-heading cc-readiness-detail-heading">
+        <div><span className="cc-eyebrow">RINCIAN KESIAPAN OPERASIONAL</span><h2>Status jaringan dan administrasi per TPS</h2></div>
+        <span className="cc-section-meta">{filteredTpsReadinessRows.length.toLocaleString("id-ID")} dari {tpsReadinessRows.length.toLocaleString("id-ID")} TPS</span>
+      </section>
+
+      <section className="cc-readiness-kpis" aria-label="Indikator kesiapan TPS">
+        {[
+          { label: "TPS master", value: tpsReadinessRows.length, note: "Cakupan dalam periode aktif" },
+          { label: "Jaringan mulai terbentuk", value: tpsWithNetwork, note: "Minimal satu personel tercatat" },
+          { label: "Struktur 10 pengurus", value: tpsStructureComplete, note: "Sepuluh pengurus BSNPG TPS" },
+          { label: "Metadata SK tercatat", value: tpsWithRecordedMetadata, note: "Referensi administrasi tersimpan" },
+          { label: "Perlu tindak lanjut", value: tpsNeedFollowup, note: "Belum memenuhi dua pemeriksaan" },
+        ].map((metric) => (
+          <article key={metric.label} className="cc-panel cc-readiness-kpi">
+            <span>{metric.label}</span><strong>{metric.value.toLocaleString("id-ID")}</strong><small>{metric.note}</small>
+          </article>
+        ))}
+      </section>
+
+      <section className="cc-panel cc-readiness-panel">
+        <div className="cc-panel-heading">
+          <div><strong>Filter dan daftar TPS</strong><small>Telusuri kesiapan hingga tingkat kecamatan, kelurahan, dan TPS.</small></div>
+          <div className="cc-readiness-actions">
+            <button type="button" className="cc-readiness-export" onClick={exportTpsReadinessCsv} disabled={filteredTpsReadinessRows.length === 0}>Unduh CSV</button>
+            <button type="button" className="cc-readiness-reset" onClick={() => { setSelectedCity(""); setSelectedDistrict(""); setSelectedVillage(""); setSelectedReadinessStatus(""); setTpsSearch(""); }}>Reset filter</button>
+          </div>
+        </div>
+        <div className="cc-readiness-filters">
+          <label>Kota/kabupaten
+            <select aria-label="Filter kota kesiapan TPS" value={selectedCity} onChange={(event) => { setSelectedCity(event.target.value); setSelectedDistrict(""); setSelectedVillage(""); }}>
+              <option value="">Semua wilayah</option>
+              {cities.map((city) => <option key={city} value={city}>{city}</option>)}
+            </select>
+          </label>
+          <label>Kecamatan
+            <select aria-label="Filter kecamatan kesiapan TPS" value={selectedDistrict} onChange={(event) => { setSelectedDistrict(event.target.value); setSelectedVillage(""); }}>
+              <option value="">Semua kecamatan</option>
+              {districtOptions.map((district) => <option key={district} value={district}>{district}</option>)}
+            </select>
+          </label>
+          <label>Kelurahan
+            <select aria-label="Filter kelurahan kesiapan TPS" value={selectedVillage} onChange={(event) => setSelectedVillage(event.target.value)}>
+              <option value="">Semua kelurahan</option>
+              {villageOptions.map((village) => <option key={village} value={village}>{village}</option>)}
+            </select>
+          </label>
+          <label>Status kesiapan
+            <select aria-label="Filter status kesiapan TPS" value={selectedReadinessStatus} onChange={(event) => setSelectedReadinessStatus(event.target.value)}>
+              <option value="">Semua status</option>
+              {["Belum dimulai", "Pembentukan", "Struktur dasar lengkap", "Administrasi tercatat", "Perlu pemeriksaan"].map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          </label>
+          <label>Cari TPS
+            <input aria-label="Cari TPS kesiapan" value={tpsSearch} onChange={(event) => setTpsSearch(event.target.value)} placeholder="Kode TPS atau wilayah…" />
+          </label>
+        </div>
+        <div className="cc-readiness-legend">
+          <span><i className="is-complete" /> Administrasi tercatat</span>
+          <span><i className="is-structure" /> Struktur dasar lengkap</span>
+          <span><i className="is-progress" /> Pembentukan</span>
+          <span><i className="is-review" /> Perlu pemeriksaan</span>
+          <span><i className="is-empty" /> Belum dimulai</span>
+        </div>
+        <div className="cc-readiness-table-wrap">
+          <table aria-label="Daftar kesiapan TPS" className="cc-readiness-table">
+            <thead><tr>
+              <th>TPS</th><th>Wilayah</th><th>Jaringan personel</th><th>Metadata SK</th><th>Status operasional</th>
+            </tr></thead>
+            <tbody>
+              {filteredTpsReadinessRows.map((row) => {
+                const tone = row.status === "Administrasi tercatat" ? "is-complete" :
+                  row.status === "Struktur dasar lengkap" ? "is-structure" :
+                  row.status === "Pembentukan" ? "is-progress" :
+                  row.status === "Perlu pemeriksaan" ? "is-review" : "is-empty";
+                return (
+                  <tr key={row.id} data-tps-id={row.id}>
+                    <td><strong>{row.id}</strong><small>{row.rosterCount} personel terdaftar</small></td>
+                    <td><strong>{row.city}</strong><small>{row.district} · {row.village}</small></td>
+                    <td><strong>{row.managementCount} / 10 pengurus</strong><small>{row.memberCount} anggota · {row.rosterCount} total personel</small></td>
+                    <td>{row.decreeNumber ? <><strong>{row.decreeNumber}</strong><small>Metadata tersimpan</small></> : <small>Belum dicatat</small>}</td>
+                    <td><span className={"cc-readiness-status " + tone}>{row.status}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {filteredTpsReadinessRows.length === 0 && (
+            <p className="cc-readiness-empty">{tpsReadinessRows.length === 0 ? "Master TPS belum tersedia pada periode simulasi ini." : "Tidak ada TPS yang cocok dengan filter."}</p>
+          )}
+        </div>
+        <p className="cc-readiness-note">Definisi status merupakan indikator kelengkapan operasional pada preview: 10 pengurus BSNPG TPS dan pencatatan metadata SK. Status ini bukan verifikasi hukum, penerbitan SK, atau penetapan kesiapan resmi. Semua data pada layar ini tersimpan lokal di browser demo.</p>
       </section>
 
       <section className="cc-lower-grid">
