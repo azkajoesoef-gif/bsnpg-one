@@ -22,6 +22,7 @@ import {
   type DemoDocument,
 } from "@/lib/prototype-data";
 import { useDemoCollection } from "@/lib/use-demo-collection";
+import { organizationBureaus } from "@/lib/organization-structure";
 
 const witnessStoreKey = "bsnpg-one-witness-demo-" + demoSeedVersion;
 const cities = [
@@ -72,6 +73,18 @@ type TpsReadinessRow = {
   rosterCount: number; managementCount: number; memberCount: number;
   decreeNumber: string; decreeRecordedAt: string; status: TpsReadinessStatus;
 };
+type QualityFindingSeverity = "Tinggi" | "Sedang" | "Rendah";
+type QualityFindingStatus = "Belum diperiksa" | "Ditinjau" | "Perlu koreksi" | "Selesai" | "Dikecualikan";
+type QualityFinding = {
+  id: string; category: string; severity: QualityFindingSeverity; title: string;
+  entityLabel: string; location: string; description: string; suggestion: string;
+};
+type QualityFindingReviewHistory = { changedAt: string; actor: string; action: string; note: string };
+type QualityFindingReview = {
+  findingId: string; status: QualityFindingStatus; note: string;
+  updatedAt: string; actor: string; history: QualityFindingReviewHistory[];
+};
+type QualityFindingDraft = { status: QualityFindingStatus; note: string };
 type DemoElectionWorkspaceSummary = {
   period: { name: string; type?: string; status: string };
   tps: Array<{ id: string; city: string; district: string; village: string }>;
@@ -217,6 +230,15 @@ function DemoCommandCenter() {
     "bsnpg-one-tps-followups-v1-" + demoSeedVersion,
     [],
   );
+  const [qualityReviews, setQualityReviews, qualityReviewsReady] = useDemoCollection<QualityFindingReview>(
+    "bsnpg-one-quality-reviews-v1-" + demoSeedVersion,
+    [],
+  );
+  const [qualitySearch, setQualitySearch] = useState("");
+  const [qualitySeverityFilter, setQualitySeverityFilter] = useState("");
+  const [qualityStatusFilter, setQualityStatusFilter] = useState("");
+  const [qualityDrafts, setQualityDrafts] = useState<Record<string, QualityFindingDraft>>({});
+  const [qualityNotice, setQualityNotice] = useState("");
   const [selectedTpsForFollowup, setSelectedTpsForFollowup] = useState<TpsReadinessRow | null>(null);
   const [followupAssignee, setFollowupAssignee] = useState("");
   const [followupDueDate, setFollowupDueDate] = useState("");
@@ -270,7 +292,7 @@ function DemoCommandCenter() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const ready = peopleReady && activitiesReady && reportsReady && documentsReady && academyProgramsReady && academyEnrollmentsReady && academyHistoryReady && workflowHistoryReady && electionReady && witnessReady && followupTasksReady;
+  const ready = peopleReady && activitiesReady && reportsReady && documentsReady && academyProgramsReady && academyEnrollmentsReady && academyHistoryReady && workflowHistoryReady && electionReady && witnessReady && followupTasksReady && qualityReviewsReady;
   const witnesses = witnessStore.witnesses;
   const fieldReports = witnessStore.reports;
 
@@ -346,6 +368,231 @@ function DemoCommandCenter() {
   const verificationFollowupTasks = followupTasks.filter((task) => task.status === "Menunggu verifikasi");
   const completedFollowupTasks = followupTasks.filter((task) => task.status === "Selesai");
   const activeFollowupByTps = new Map(activeFollowupTasks.map((task) => [task.tpsId, task]));
+  const qualityFindings = useMemo<QualityFinding[]>(() => {
+    const findings: QualityFinding[] = [];
+    const add = (finding: QualityFinding) => findings.push(finding);
+    const byEmail = new Map<string, DemoPerson[]>();
+    const byPhone = new Map<string, DemoPerson[]>();
+
+    for (const person of people) {
+      const email = (person.email || "").trim().toLocaleLowerCase("id-ID");
+      if (email && email.includes("@")) {
+        byEmail.set(email, [...(byEmail.get(email) ?? []), person]);
+      }
+      const rawPhone = (person.phone || "").trim();
+      if (rawPhone && !/[•*xX]/.test(rawPhone)) {
+        const phone = rawPhone.replace(/\D/g, "");
+        if (phone.length >= 8) byPhone.set(phone, [...(byPhone.get(phone) ?? []), person]);
+      }
+    }
+
+    for (const [email, group] of byEmail) {
+      if (group.length < 2) continue;
+      const ids = group.map((person) => person.id).sort();
+      add({
+        id: "qc-duplicate-email-" + ids.join("-"),
+        category: "Duplikasi kontak",
+        severity: "Sedang",
+        title: "Alamat email digunakan lebih dari satu personel",
+        entityLabel: group.map((person) => person.name + " (" + person.id + ")").join(" · "),
+        location: Array.from(new Set(group.map((person) => person.region).filter(Boolean))).join(", ") || "Wilayah belum tercatat",
+        description: "Alamat email yang sama tercatat pada " + group.length + " personel. Ini kandidat duplikasi kontak, bukan bukti bahwa personel tersebut adalah orang yang sama.",
+        suggestion: "Konfirmasi kepada pemilik data, periksa sumber kontak, lalu koreksi hanya record yang terbukti keliru. Nilai kontak tidak ditampilkan pada register QC.",
+      });
+      void email;
+    }
+
+    for (const [phone, group] of byPhone) {
+      if (group.length < 2) continue;
+      const ids = group.map((person) => person.id).sort();
+      add({
+        id: "qc-duplicate-phone-" + ids.join("-"),
+        category: "Duplikasi kontak",
+        severity: "Sedang",
+        title: "Nomor telepon digunakan lebih dari satu personel",
+        entityLabel: group.map((person) => person.name + " (" + person.id + ")").join(" · "),
+        location: Array.from(new Set(group.map((person) => person.region).filter(Boolean))).join(", ") || "Wilayah belum tercatat",
+        description: "Nomor telepon yang sama tercatat pada " + group.length + " personel. Periksa apakah nomor tersebut kontak bersama atau salah input.",
+        suggestion: "Validasi kepada koordinator/pemilik data sebelum memperbarui nomor. Kontak yang disamarkan tidak dibandingkan.",
+      });
+      void phone;
+    }
+
+    for (const person of people) {
+      const bureau = organizationBureaus.find((item) => item.name === person.unit);
+      if (!bureau || !bureau.sections.includes(person.section)) {
+        add({
+          id: "qc-org-placement-" + person.id,
+          category: "Penempatan organisasi",
+          severity: "Sedang",
+          title: "Penempatan unit atau bagian perlu dicocokkan",
+          entityLabel: person.name + " (" + person.id + ")",
+          location: person.region || "Wilayah belum tercatat",
+          description: "Unit/bagian pada profil tidak cocok dengan daftar unit dan bagian yang tersedia pada struktur organisasi aktif.",
+          suggestion: "Cocokkan penempatan dengan struktur organisasi yang berlaku. QC tidak mengubah atau memindahkan personel secara otomatis.",
+        });
+      }
+
+      const missing: string[] = [];
+      if (!person.email?.trim()) missing.push("email");
+      if (!person.phone?.trim()) missing.push("nomor telepon");
+      if (!person.position?.trim()) missing.push("jabatan");
+      if (!person.region?.trim()) missing.push("wilayah");
+      if (missing.length) {
+        add({
+          id: "qc-profile-incomplete-" + person.id,
+          category: "Kelengkapan profil",
+          severity: missing.length >= 2 ? "Sedang" : "Rendah",
+          title: "Profil personel belum lengkap",
+          entityLabel: person.name + " (" + person.id + ")",
+          location: person.region || "Wilayah belum tercatat",
+          description: "Field yang belum terisi: " + missing.join(", ") + ".",
+          suggestion: "Konfirmasi field yang kosong kepada pemilik data dan lengkapi setelah sumbernya jelas. Daftar ini merupakan indikator kelengkapan profil demo, bukan checklist legal/administratif resmi.",
+        });
+      }
+    }
+
+    const masterTps = new Set((electionWorkspace?.tps ?? []).map((item) => item.id));
+    const knownWitnesses = new Set(witnesses.map((item) => item.id));
+    const networkMembers = electionWorkspace?.networkMembers ?? [];
+    const networkPairCounts = new Map<string, number>();
+    const orphanTpsSeen = new Set<string>();
+    const orphanWitnessSeen = new Set<string>();
+
+    for (const member of networkMembers) {
+      const pairKey = member.tpsId + "::" + member.witnessId;
+      networkPairCounts.set(pairKey, (networkPairCounts.get(pairKey) ?? 0) + 1);
+
+      if (!masterTps.has(member.tpsId) && !orphanTpsSeen.has(member.tpsId)) {
+        orphanTpsSeen.add(member.tpsId);
+        add({
+          id: "qc-network-orphan-tps-" + member.tpsId,
+          category: "Referensi jaringan TPS",
+          severity: "Tinggi",
+          title: "Jaringan merujuk TPS yang tidak ada di master",
+          entityLabel: member.tpsId,
+          location: "Lokasi TPS belum dapat dipetakan",
+          description: "Terdapat personel jaringan yang mengacu pada kode TPS di luar daftar master TPS saat ini.",
+          suggestion: "Periksa kode TPS dan periode data sumber. Hubungkan ke master yang benar atau koreksi referensi setelah diverifikasi.",
+        });
+      }
+
+      if ((!member.witnessId || !knownWitnesses.has(member.witnessId)) && !orphanWitnessSeen.has(pairKey)) {
+        orphanWitnessSeen.add(pairKey);
+        add({
+          id: "qc-network-orphan-witness-" + member.tpsId + "-" + (member.witnessId || "kosong"),
+          category: "Referensi jaringan personel",
+          severity: "Tinggi",
+          title: "Referensi personel jaringan tidak ditemukan",
+          entityLabel: member.witnessId || "ID personel kosong",
+          location: member.tpsId,
+          description: "Referensi personel pada jaringan TPS tidak cocok dengan direktori saksi/personel demo yang tersedia.",
+          suggestion: "Periksa ID sumber dan hubungan record. Jangan membuat atau menghapus profil pengganti sebelum identitas sumber dikonfirmasi.",
+        });
+      }
+
+      if (!["Pengurus BSNPG TPS", "Anggota BSNPG TPS"].includes(member.role)) {
+        add({
+          id: "qc-network-role-" + member.tpsId + "-" + member.witnessId,
+          category: "Peran jaringan TPS",
+          severity: "Sedang",
+          title: "Peran jaringan tidak dikenali",
+          entityLabel: (member.witnessId || "ID kosong") + " · " + member.tpsId,
+          location: member.tpsId,
+          description: "Nilai peran pada record jaringan tidak termasuk dua kategori peran yang dipakai pada workflow TPS demo.",
+          suggestion: "Cocokkan nilai peran terhadap istilah yang berlaku pada modul jaringan sebelum melakukan koreksi.",
+        });
+      }
+    }
+
+    for (const [pairKey, count] of networkPairCounts) {
+      if (count < 2) continue;
+      const [tpsId, witnessId] = pairKey.split("::");
+      add({
+        id: "qc-duplicate-network-" + tpsId + "-" + witnessId,
+        category: "Relasi jaringan TPS",
+        severity: "Sedang",
+        title: "Personel tercatat lebih dari sekali pada TPS yang sama",
+        entityLabel: witnessId || "ID personel kosong",
+        location: tpsId,
+        description: "Relasi personel–TPS yang sama muncul " + count + " kali pada daftar jaringan. Pastikan apakah ini duplikasi record.",
+        suggestion: "Bandingkan record sumber dan riwayat penempatan. Pertahankan satu relasi hanya setelah duplikasi terkonfirmasi.",
+      });
+    }
+
+    const decrees = electionWorkspace?.decrees ?? [];
+    const decreeGroups = new Map<string, typeof decrees>();
+    for (const decree of decrees) {
+      if (!masterTps.has(decree.tpsId)) {
+        add({
+          id: "qc-decree-orphan-tps-" + decree.tpsId,
+          category: "Metadata SK",
+          severity: "Tinggi",
+          title: "Metadata SK merujuk TPS yang tidak ada di master",
+          entityLabel: decree.tpsId,
+          location: "Lokasi TPS belum dapat dipetakan",
+          description: "Metadata administrasi SK tercatat untuk kode TPS yang tidak ditemukan pada master TPS aktif.",
+          suggestion: "Periksa cakupan periode dan kode TPS pada sumber administrasi. Jangan menganggap metadata ini sebagai bukti SK terbit.",
+        });
+      }
+      const number = (decree.number || "").trim().toLocaleLowerCase("id-ID");
+      if (number) decreeGroups.set(number, [...(decreeGroups.get(number) ?? []), decree]);
+    }
+    for (const [number, group] of decreeGroups) {
+      const distinctTps = Array.from(new Set(group.map((item) => item.tpsId)));
+      if (distinctTps.length < 2) continue;
+      add({
+        id: "qc-duplicate-decree-" + distinctTps.sort().join("-"),
+        category: "Metadata SK",
+        severity: "Sedang",
+        title: "Nomor referensi SK tercatat pada beberapa TPS",
+        entityLabel: distinctTps.join(" · "),
+        location: "Beberapa wilayah",
+        description: "Nomor referensi metadata yang sama tercatat pada " + distinctTps.length + " TPS. Hal ini perlu dicocokkan dengan dokumen sumber, bukan langsung dianggap salah.",
+        suggestion: "Periksa apakah dokumen memang mencakup beberapa TPS atau terjadi salah pencatatan. Referensi dokumen tidak diverifikasi otomatis.",
+      });
+      void number;
+    }
+
+    for (const row of tpsReadinessRows) {
+      if (row.status !== "Perlu pemeriksaan") continue;
+      const reason = row.decreeNumber && row.managementCount < 10
+        ? "Metadata SK tercatat, tetapi jumlah pengurus kurang dari 10."
+        : "Ada roster jaringan, tetapi belum ada personel berperan sebagai Pengurus BSNPG TPS.";
+      add({
+        id: "qc-tps-readiness-" + row.id,
+        category: "Kesesuaian roster dan administrasi",
+        severity: "Tinggi",
+        title: "Jumlah pengurus dan metadata SK perlu diperiksa",
+        entityLabel: row.id,
+        location: [row.city, row.district, row.village].join(" · "),
+        description: reason + " Status ini hanya indikator konsistensi data operasional.",
+        suggestion: "Cocokkan roster, penetapan organisasi, dan referensi metadata. Sistem tidak menerbitkan SK serta tidak menetapkan kesiapan legal.",
+      });
+    }
+
+    const severityOrder: Record<QualityFindingSeverity, number> = { Tinggi: 0, Sedang: 1, Rendah: 2 };
+    return findings.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.category.localeCompare(b.category, "id") || a.entityLabel.localeCompare(b.entityLabel, "id"));
+  }, [people, witnesses, electionWorkspace, tpsReadinessRows]);
+
+  const qualityReviewById = useMemo(
+    () => new Map(qualityReviews.map((item) => [item.findingId, item])),
+    [qualityReviews],
+  );
+  const filteredQualityFindings = qualityFindings.filter((finding) => {
+    const review = qualityReviewById.get(finding.id);
+    const status = review?.status ?? "Belum diperiksa";
+    const query = qualitySearch.trim().toLocaleLowerCase("id-ID");
+    const searchable = [finding.id, finding.category, finding.title, finding.entityLabel, finding.location, finding.description].join(" ").toLocaleLowerCase("id-ID");
+    return (!query || searchable.includes(query)) &&
+      (!qualitySeverityFilter || finding.severity === qualitySeverityFilter) &&
+      (!qualityStatusFilter || status === qualityStatusFilter);
+  });
+  const qcOpenCount = qualityFindings.filter((finding) => !["Selesai", "Dikecualikan"].includes(qualityReviewById.get(finding.id)?.status ?? "Belum diperiksa")).length;
+  const qcHighCount = qualityFindings.filter((finding) => finding.severity === "Tinggi" && !["Selesai", "Dikecualikan"].includes(qualityReviewById.get(finding.id)?.status ?? "Belum diperiksa")).length;
+  const qcUnreviewedCount = qualityFindings.filter((finding) => (qualityReviewById.get(finding.id)?.status ?? "Belum diperiksa") === "Belum diperiksa").length;
+  const qcResolvedCount = qualityFindings.filter((finding) => ["Selesai", "Dikecualikan"].includes(qualityReviewById.get(finding.id)?.status ?? "Belum diperiksa")).length;
+
   const filteredFollowupTasks = followupTasks.filter((task) => {
     const query = taskSearch.trim().toLocaleLowerCase("id-ID");
     const searchable = [task.id, task.tpsId, task.city, task.district, task.village, task.title, task.assignee].join(" ").toLocaleLowerCase("id-ID");
@@ -383,6 +630,74 @@ function DemoCommandCenter() {
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function updateQualityDraft(findingId: string, changes: Partial<QualityFindingDraft>) {
+    const currentReview = qualityReviewById.get(findingId);
+    setQualityDrafts((current) => ({
+      ...current,
+      [findingId]: {
+        status: current[findingId]?.status ?? currentReview?.status ?? "Belum diperiksa",
+        note: current[findingId]?.note ?? currentReview?.note ?? "",
+        ...changes,
+      },
+    }));
+  }
+
+  function saveQualityReview(findingId: string) {
+    const previous = qualityReviewById.get(findingId);
+    const draft = qualityDrafts[findingId] ?? {
+      status: previous?.status ?? "Belum diperiksa",
+      note: previous?.note ?? "",
+    };
+    const note = draft.note.trim();
+    if (["Selesai", "Dikecualikan"].includes(draft.status) && note.length < 8) {
+      setQualityNotice("Catatan minimal 8 karakter wajib diisi untuk menyelesaikan atau mengecualikan temuan.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const action = previous?.status && previous.status !== draft.status
+      ? "Status diubah: " + previous.status + " → " + draft.status
+      : "Hasil tinjauan diperbarui";
+    const historyEntry: QualityFindingReviewHistory = {
+      changedAt: now,
+      actor: "Administrator demo",
+      action,
+      note: note || "Tidak ada catatan tambahan.",
+    };
+    const nextReview: QualityFindingReview = {
+      findingId,
+      status: draft.status,
+      note,
+      updatedAt: now,
+      actor: "Administrator demo",
+      history: [historyEntry, ...(previous?.history ?? [])],
+    };
+    setQualityReviews((items) => {
+      const existingIndex = items.findIndex((item) => item.findingId === findingId);
+      if (existingIndex < 0) return [...items, nextReview];
+      return items.map((item, index) => index === existingIndex ? nextReview : item);
+    });
+    setQualityNotice("Hasil tinjauan " + findingId + " tersimpan pada data demo lokal.");
+  }
+
+  function exportQualityFindingsCsv() {
+    const rows = [
+      ["ID Temuan", "Kategori", "Tingkat", "Temuan", "Objek", "Wilayah", "Uraian", "Saran pemeriksaan", "Status", "Catatan pemeriksa"],
+      ...filteredQualityFindings.map((finding) => {
+        const review = qualityReviewById.get(finding.id);
+        return [finding.id, finding.category, finding.severity, finding.title, finding.entityLabel, finding.location, finding.description, finding.suggestion, review?.status ?? "Belum diperiksa", review?.note ?? ""];
+      }),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "quality-control-bsnpg-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function openFollowupForm(row: TpsReadinessRow) {
     const plan = getTpsFollowupPlan(row);
     if (!plan) return;
@@ -961,6 +1276,89 @@ function DemoCommandCenter() {
           )}
           <p className="cc-readiness-note">Riwayat tugas dan pembaruan status tersimpan lokal pada browser demo. Tahap verifikasi belum memakai persetujuan multi-level; referensi bukti belum diperiksa otomatis dan tidak menggantikan dokumen resmi.</p>
         </section>
+      </section>
+
+      <section className="cc-section-heading cc-qc-heading">
+        <div><span className="cc-eyebrow">PEMERIKSAAN DATA · QUALITY CONTROL</span><h2>Quality Control & Validasi Data</h2></div>
+        <span className="cc-section-meta">{filteredQualityFindings.length.toLocaleString("id-ID")} dari {qualityFindings.length.toLocaleString("id-ID")} temuan</span>
+      </section>
+
+      <section className="cc-qc-section" aria-label="Quality Control dan Validasi Data">
+        <div className="cc-qc-kpis">
+          <article className="cc-panel"><span>Temuan terbuka</span><strong>{qcOpenCount.toLocaleString("id-ID")}</strong><small>Belum selesai atau belum dikecualikan</small></article>
+          <article className="cc-panel"><span>Prioritas tinggi</span><strong>{qcHighCount.toLocaleString("id-ID")}</strong><small>Perlu diperiksa lebih dahulu</small></article>
+          <article className="cc-panel"><span>Belum diperiksa</span><strong>{qcUnreviewedCount.toLocaleString("id-ID")}</strong><small>Belum ada keputusan pemeriksa</small></article>
+          <article className="cc-panel"><span>Selesai / dikecualikan</span><strong>{qcResolvedCount.toLocaleString("id-ID")}</strong><small>Sudah diberi keputusan dan catatan</small></article>
+        </div>
+
+        <div className="cc-panel cc-qc-register-panel">
+          <div className="cc-panel-heading">
+            <div><strong>Register temuan validasi</strong><small>Setiap indikasi memerlukan pemeriksaan manusia sebelum data sumber diubah.</small></div>
+            <button type="button" className="cc-readiness-export" onClick={exportQualityFindingsCsv} disabled={filteredQualityFindings.length === 0}>Ekspor temuan CSV</button>
+          </div>
+          {qualityNotice && <p className="cc-qc-notice" role="status">{qualityNotice}</p>}
+          <div className="cc-qc-filters">
+            <label>Cari temuan
+              <input aria-label="Cari temuan validasi" value={qualitySearch} onChange={(event) => setQualitySearch(event.target.value)} placeholder="ID, nama, TPS, kategori, wilayah…" />
+            </label>
+            <label>Tingkat
+              <select aria-label="Filter tingkat temuan" value={qualitySeverityFilter} onChange={(event) => setQualitySeverityFilter(event.target.value)}>
+                <option value="">Semua tingkat</option>
+                {["Tinggi", "Sedang", "Rendah"].map((severity) => <option value={severity} key={severity}>{severity}</option>)}
+              </select>
+            </label>
+            <label>Status pemeriksaan
+              <select aria-label="Filter status pemeriksaan" value={qualityStatusFilter} onChange={(event) => setQualityStatusFilter(event.target.value)}>
+                <option value="">Semua status</option>
+                {["Belum diperiksa", "Ditinjau", "Perlu koreksi", "Selesai", "Dikecualikan"].map((status) => <option value={status} key={status}>{status}</option>)}
+              </select>
+            </label>
+            <button type="button" className="cc-readiness-reset" onClick={() => { setQualitySearch(""); setQualitySeverityFilter(""); setQualityStatusFilter(""); }}>Reset filter</button>
+          </div>
+
+          <div className="cc-qc-table-wrap">
+            <table className="cc-qc-table" aria-label="Daftar temuan validasi data">
+              <thead><tr><th>Temuan dan objek</th><th>Tingkat</th><th>Status</th><th>Tindakan pemeriksaan</th></tr></thead>
+              <tbody>
+                {filteredQualityFindings.map((finding) => {
+                  const review = qualityReviewById.get(finding.id);
+                  const draft = qualityDrafts[finding.id] ?? { status: review?.status ?? "Belum diperiksa", note: review?.note ?? "" };
+                  const severityClass = finding.severity === "Tinggi" ? "is-high" : finding.severity === "Sedang" ? "is-medium" : "is-low";
+                  return (
+                    <tr key={finding.id} data-qc-finding-id={finding.id}>
+                      <td className="cc-qc-main-cell">
+                        <strong>{finding.title}</strong>
+                        <small>{finding.category} · {finding.entityLabel}</small>
+                        <small>{finding.location}</small>
+                        <p>{finding.description}</p>
+                        <details><summary>Saran pemeriksaan</summary><p>{finding.suggestion}</p></details>
+                      </td>
+                      <td><span className={"cc-qc-severity " + severityClass}>{finding.severity}</span></td>
+                      <td>
+                        <select aria-label={"Status pemeriksaan " + finding.id} value={draft.status} onChange={(event) => updateQualityDraft(finding.id, { status: event.target.value as QualityFindingStatus })}>
+                          {["Belum diperiksa", "Ditinjau", "Perlu koreksi", "Selesai", "Dikecualikan"].map((status) => <option value={status} key={status}>{status}</option>)}
+                        </select>
+                        {review && <small className="cc-qc-last-review">Pembaruan {formatDate(review.updatedAt)} · {review.actor}</small>}
+                      </td>
+                      <td className="cc-qc-review-cell">
+                        <textarea aria-label={"Catatan pemeriksaan " + finding.id} value={draft.note} onChange={(event) => updateQualityDraft(finding.id, { note: event.target.value })} rows={3} placeholder="Tuliskan hasil konfirmasi atau alasan pengecualian…" />
+                        <button type="button" className="cc-task-primary" onClick={() => saveQualityReview(finding.id)}>Simpan tinjauan</button>
+                        {review?.history?.length ? (
+                          <details className="cc-qc-history">
+                            <summary>Riwayat tinjauan ({review.history.length})</summary>
+                            <ol>{review.history.map((entry, index) => <li key={entry.changedAt + "-" + index}><strong>{entry.action}</strong><small>{formatDate(entry.changedAt)} · {entry.actor}</small><span>{entry.note}</span></li>)}</ol>
+                          </details>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredQualityFindings.length === 0 && <p className="cc-readiness-empty">{qualityFindings.length === 0 ? "Belum ada indikasi berdasarkan field demo yang tersedia." : "Tidak ada temuan yang cocok dengan filter."}</p>}
+          </div>
+          <p className="cc-readiness-note">Pemeriksaan ini hanya membaca field pada data demo lokal. Kesamaan email/telepon, penempatan yang berbeda, atau referensi SK/jaringan yang tidak cocok adalah indikator untuk diverifikasi, bukan kesimpulan bahwa data pasti salah. Daftar ini bukan checklist legal atau bukti penerbitan SK. Tidak ada record yang diubah otomatis; tinjauan dan riwayatnya tersimpan di browser ini dan belum tersinkron ke Supabase.</p>
+        </div>
       </section>
 
       <section className="cc-lower-grid">
