@@ -779,7 +779,10 @@ async function main() {
     await page.getByLabel("Referensi bukti penyelesaian").fill("REG-SK-TPS-QA-001 · catatan register demo");
     await page.getByRole("button", { name: "Simpan penyelesaian" }).click();
     await qaFollowupRow.getByText("Selesai", { exact: true }).waitFor();
-    await qaFollowupRow.getByText("REG-SK-TPS-QA-001 · catatan register demo", { exact: true }).waitFor();
+    const completionProofText = await qaFollowupRow.locator(".cc-task-completion-proof").textContent();
+    if (!completionProofText?.includes("REG-SK-TPS-QA-001 · catatan register demo")) {
+      throw new Error("The follow-up task did not retain its completion evidence reference.");
+    }
     await qaFollowupRow.locator("details").locator("summary").click();
     await qaFollowupRow.getByText("Penyelesaian dicatat", { exact: true }).waitFor();
     const followupDownload = page.waitForEvent("download");
