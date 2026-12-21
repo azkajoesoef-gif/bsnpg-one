@@ -759,7 +759,7 @@ async function main() {
     await createFollowupButton.click();
     await page.getByLabel("Penanggung jawab tindak lanjut").fill("Koordinator QA");
     await page.getByLabel("Tenggat penyelesaian tindak lanjut").fill("2026-12-28");
-    await page.getByLabel("Prioritas tindak lanjut").selectOption("Tinggi");
+    await page.getByLabel("Prioritas tindak lanjut", { exact: true }).selectOption("Tinggi");
     await page.getByLabel("Arahan tindak lanjut").fill("Catat referensi metadata SK yang berlaku pada register TPS dan cocokkan data pengurus.");
     await page.getByRole("button", { name: "Simpan tugas", exact: true }).click();
     const followupTable = page.getByRole("table", { name: "Daftar tindak lanjut TPS" });
