@@ -291,7 +291,7 @@ function DemoCommandCenter() {
       ["TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Jumlah Personel", "Pengurus BSNPG TPS", "Anggota BSNPG TPS", "Status Kesiapan Operasional", "Nomor Referensi SK", "Metadata SK Tercatat"],
       ...filteredTpsReadinessRows.map((row) => [row.id, row.city, row.district, row.village, String(row.rosterCount), String(row.managementCount), String(row.memberCount), row.status, row.decreeNumber, row.status === "Administrasi tercatat" ? "Ya" : "Tidak"]),
     ];
-    const csv = "\\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
