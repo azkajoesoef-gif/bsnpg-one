@@ -729,6 +729,31 @@ async function main() {
     await page.locator(".cc-cross-history-panel").getByText("Personel jaringan BSNPG TPS ditambahkan", { exact: false }).first().waitFor();
     console.log("PASS: Command Center aggregates live local election, Academy, document and cross-module history collections.");
 
+    const readinessTable = page.getByRole("table", { name: "Daftar kesiapan TPS" });
+    await page.getByRole("heading", { name: "Status jaringan dan administrasi per TPS", exact: true }).waitFor();
+    await readinessTable.waitFor();
+    const readinessQaRow = page.locator('tr[data-tps-id="TPS-QA-SUARA-01"]');
+    if (await readinessQaRow.count() !== 1 || !(await readinessQaRow.textContent()).includes("Struktur dasar lengkap")) {
+      throw new Error("Command Center did not classify the 10-person TPS roster with invalidated SK metadata as 'Struktur dasar lengkap'.");
+    }
+    await page.getByLabel("Filter kota kesiapan TPS").selectOption({ label: "Jakarta Pusat" });
+    await page.getByLabel("Filter kecamatan kesiapan TPS").selectOption({ label: "Gambir" });
+    await page.getByLabel("Filter kelurahan kesiapan TPS").selectOption({ label: "Cideng" });
+    await page.getByLabel("Cari TPS kesiapan").fill("TPS-QA-SUARA-01");
+    await page.getByLabel("Filter status kesiapan TPS").selectOption({ label: "Struktur dasar lengkap" });
+    if (await readinessTable.locator("tbody tr").count() !== 1 || await readinessQaRow.count() !== 1) {
+      throw new Error("TPS readiness filters did not narrow by city, district, village, status, and TPS code.");
+    }
+    const readinessDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Unduh CSV" }).click();
+    const readinessFile = await readinessDownload;
+    if (readinessFile.suggestedFilename() !== "monitoring-kesiapan-tps-bsnpg-demo.csv") {
+      throw new Error("TPS readiness dashboard did not export the filtered CSV register.");
+    }
+    await page.getByRole("button", { name: "Reset filter" }).click();
+    await page.locator('tr[data-tps-id="TPS-QA-SUARA-01"]').waitFor();
+    console.log("PASS: Command Center reports TPS readiness, flags roster/SK inconsistencies, filters down to village and TPS, and exports the filtered register.");
+
     // Responsive shell: collapsed desktop navigation becomes a working mobile drawer.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(baseUrl + "/personel", { waitUntil: "domcontentloaded" });
