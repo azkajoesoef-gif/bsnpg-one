@@ -246,6 +246,7 @@ function DemoCommandCenter() {
   const [auditSearch, setAuditSearch] = useState("");
   const [auditModuleFilter, setAuditModuleFilter] = useState("");
   const [auditPeriodFilter, setAuditPeriodFilter] = useState<"7" | "30" | "90" | "all">("30");
+  const [auditNow, setAuditNow] = useState<number | null>(null);
   const [selectedTpsForFollowup, setSelectedTpsForFollowup] = useState<TpsReadinessRow | null>(null);
   const [followupAssignee, setFollowupAssignee] = useState("");
   const [followupDueDate, setFollowupDueDate] = useState("");
@@ -259,6 +260,8 @@ function DemoCommandCenter() {
   const [completionTaskId, setCompletionTaskId] = useState<string | null>(null);
   const [completionNote, setCompletionNote] = useState("");
   const [completionEvidence, setCompletionEvidence] = useState("");
+
+  useEffect(() => { setAuditNow(Date.now()); }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -861,7 +864,7 @@ function DemoCommandCenter() {
 
   const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
 
-  const operationalAuditEvents = [
+  const operationalAuditEvents: OperationalAuditEvent[] = [
     ...workflowHistory.map((item) => ({
       id: "workflow-" + item.id,
       module: item.module || "Workflow",
@@ -920,7 +923,7 @@ function DemoCommandCenter() {
 
   const auditModuleOptions = Array.from(new Set(operationalAuditEvents.map((item) => item.module))).sort((a, b) => a.localeCompare(b, "id"));
   const auditPeriodDays = auditPeriodFilter === "all" ? null : Number(auditPeriodFilter);
-  const auditPeriodStart = auditPeriodDays === null ? null : Date.now() - auditPeriodDays * 24 * 60 * 60 * 1000;
+  const auditPeriodStart = auditPeriodDays === null || auditNow === null ? null : auditNow - auditPeriodDays * 24 * 60 * 60 * 1000;
   const periodAuditEvents = operationalAuditEvents.filter((item) => auditPeriodStart === null || Date.parse(item.occurredAt) >= auditPeriodStart);
   const filteredAuditEvents = periodAuditEvents.filter((item) => {
     const query = auditSearch.trim().toLocaleLowerCase("id-ID");
