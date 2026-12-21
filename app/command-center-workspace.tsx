@@ -45,6 +45,28 @@ type DemoAcademyEnrollmentSummary = {
 type DemoAcademyHistorySummary = { id: string; programId: string; participantName: string; action: string; detail: string; changedAt: string };
 type DemoWorkflowHistorySummary = { id: string; module: string; recordTitle: string; action: string; detail: string; changedAt: string };
 type TpsReadinessStatus = "Belum dimulai" | "Pembentukan" | "Struktur dasar lengkap" | "Administrasi tercatat" | "Perlu pemeriksaan";
+type TpsFollowupPriority = "Rendah" | "Sedang" | "Tinggi" | "Mendesak";
+type TpsFollowupStatus = "Ditugaskan" | "Dikerjakan" | "Menunggu verifikasi" | "Selesai" | "Dibatalkan";
+type TpsFollowupHistoryEntry = { changedAt: string; actor: string; action: string; note: string };
+type TpsFollowupTask = {
+  id: string;
+  tpsId: string;
+  city: string;
+  district: string;
+  village: string;
+  readinessStatus: TpsReadinessStatus;
+  title: string;
+  instructions: string;
+  assignee: string;
+  dueDate: string;
+  priority: TpsFollowupPriority;
+  status: TpsFollowupStatus;
+  createdAt: string;
+  updatedAt: string;
+  completionNote: string;
+  completionEvidence: string;
+  history: TpsFollowupHistoryEntry[];
+};
 type TpsReadinessRow = {
   id: string; city: string; district: string; village: string;
   rosterCount: number; managementCount: number; memberCount: number;
@@ -60,6 +82,33 @@ type DemoElectionWorkspaceSummary = {
   decrees?: Array<{ tpsId: string; number: string; issueDate: string; recordedAt?: string }>;
   audit: Array<{ id: string; action: string; detail: string; createdAt: string }>;
 };
+
+function getTpsFollowupPlan(row: TpsReadinessRow) {
+  switch (row.status) {
+    case "Belum dimulai":
+      return {
+        title: "Bentuk jaringan BSNPG TPS",
+        instructions: "Koordinasikan pembentukan jaringan di TPS ini. Identifikasi calon personel dan pastikan data serta penempatannya tercatat pada modul terkait.",
+      };
+    case "Pembentukan":
+      return {
+        title: "Lengkapi 10 pengurus BSNPG TPS",
+        instructions: "Tindak lanjuti kekurangan jumlah pengurus hingga mencapai struktur dasar 10 orang. Periksa kelengkapan profil dan penempatan personel.",
+      };
+    case "Struktur dasar lengkap":
+      return {
+        title: "Lengkapi administrasi metadata SK",
+        instructions: "Periksa dokumen penetapan organisasi yang berlaku, lalu catat nomor dan referensi metadata SK pada register. Sistem ini tidak menerbitkan SK.",
+      };
+    case "Perlu pemeriksaan":
+      return {
+        title: "Periksa ketidaksesuaian jaringan dan administrasi",
+        instructions: "Cocokkan kembali jumlah pengurus dan referensi administrasi. Perbaiki data sumber terlebih dahulu sebelum mengubah status kesiapan.",
+      };
+    case "Administrasi tercatat":
+      return null;
+  }
+}
 
 function formatDate(value: string) {
   if (!value) return "Tanggal belum ditentukan";
@@ -164,6 +213,23 @@ function DemoCommandCenter() {
   const [selectedVillage, setSelectedVillage] = useState("");
   const [selectedReadinessStatus, setSelectedReadinessStatus] = useState("");
   const [tpsSearch, setTpsSearch] = useState("");
+  const [followupTasks, setFollowupTasks, followupTasksReady] = useDemoCollection<TpsFollowupTask>(
+    "bsnpg-one-tps-followups-v1-" + demoSeedVersion,
+    [],
+  );
+  const [selectedTpsForFollowup, setSelectedTpsForFollowup] = useState<TpsReadinessRow | null>(null);
+  const [followupAssignee, setFollowupAssignee] = useState("");
+  const [followupDueDate, setFollowupDueDate] = useState("");
+  const [followupPriority, setFollowupPriority] = useState<TpsFollowupPriority>("Sedang");
+  const [followupInstructions, setFollowupInstructions] = useState("");
+  const [followupFormError, setFollowupFormError] = useState("");
+  const [followupNotice, setFollowupNotice] = useState("");
+  const [taskSearch, setTaskSearch] = useState("");
+  const [taskStatusFilter, setTaskStatusFilter] = useState("");
+  const [taskPriorityFilter, setTaskPriorityFilter] = useState("");
+  const [completionTaskId, setCompletionTaskId] = useState<string | null>(null);
+  const [completionNote, setCompletionNote] = useState("");
+  const [completionEvidence, setCompletionEvidence] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -204,7 +270,7 @@ function DemoCommandCenter() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const ready = peopleReady && activitiesReady && reportsReady && documentsReady && academyProgramsReady && academyEnrollmentsReady && academyHistoryReady && workflowHistoryReady && electionReady && witnessReady;
+  const ready = peopleReady && activitiesReady && reportsReady && documentsReady && academyProgramsReady && academyEnrollmentsReady && academyHistoryReady && workflowHistoryReady && electionReady && witnessReady && followupTasksReady;
   const witnesses = witnessStore.witnesses;
   const fieldReports = witnessStore.reports;
 
@@ -275,6 +341,22 @@ function DemoCommandCenter() {
   const tpsStructureComplete = tpsReadinessRows.filter((row) => row.managementCount >= 10).length;
   const tpsWithRecordedMetadata = tpsReadinessRows.filter((row) => Boolean(row.decreeNumber)).length;
   const tpsNeedFollowup = tpsReadinessRows.filter((row) => row.status !== "Administrasi tercatat").length;
+  const activeFollowupTasks = followupTasks.filter((task) => task.status !== "Selesai" && task.status !== "Dibatalkan");
+  const overdueFollowupTasks = activeFollowupTasks.filter((task) => task.dueDate < new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }));
+  const verificationFollowupTasks = followupTasks.filter((task) => task.status === "Menunggu verifikasi");
+  const completedFollowupTasks = followupTasks.filter((task) => task.status === "Selesai");
+  const activeFollowupByTps = new Map(activeFollowupTasks.map((task) => [task.tpsId, task]));
+  const filteredFollowupTasks = followupTasks.filter((task) => {
+    const query = taskSearch.trim().toLocaleLowerCase("id-ID");
+    const searchable = [task.id, task.tpsId, task.city, task.district, task.village, task.title, task.assignee].join(" ").toLocaleLowerCase("id-ID");
+    return (!query || searchable.includes(query)) &&
+      (!taskStatusFilter || task.status === taskStatusFilter) &&
+      (!taskPriorityFilter || task.priority === taskPriorityFilter);
+  }).sort((a, b) => {
+    const openA = a.status === "Selesai" || a.status === "Dibatalkan" ? 1 : 0;
+    const openB = b.status === "Selesai" || b.status === "Dibatalkan" ? 1 : 0;
+    return openA - openB || a.dueDate.localeCompare(b.dueDate) || b.updatedAt.localeCompare(a.updatedAt);
+  });
   const districtOptions = Array.from(new Set(tpsReadinessRows.filter((row) => !selectedCity || row.city === selectedCity).map((row) => row.district))).sort((a, b) => a.localeCompare(b, "id"));
   const villageOptions = Array.from(new Set(tpsReadinessRows.filter((row) => (!selectedCity || row.city === selectedCity) && (!selectedDistrict || row.district === selectedDistrict)).map((row) => row.village))).sort((a, b) => a.localeCompare(b, "id"));
   const filteredTpsReadinessRows = tpsReadinessRows.filter((row) => {
@@ -301,6 +383,160 @@ function DemoCommandCenter() {
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function openFollowupForm(row: TpsReadinessRow) {
+    const plan = getTpsFollowupPlan(row);
+    if (!plan) return;
+    const existing = activeFollowupByTps.get(row.id);
+    if (existing) {
+      setFollowupNotice("TPS ini sudah memiliki tugas aktif " + existing.id + ". Perbarui tugas tersebut pada daftar tindak lanjut.");
+      return;
+    }
+    setSelectedTpsForFollowup(row);
+    setFollowupAssignee("");
+    setFollowupDueDate("");
+    setFollowupPriority("Sedang");
+    setFollowupInstructions(plan.instructions);
+    setFollowupFormError("");
+    setFollowupNotice("");
+  }
+
+  function closeFollowupForm() {
+    setSelectedTpsForFollowup(null);
+    setFollowupFormError("");
+  }
+
+  function createFollowupTask() {
+    if (!selectedTpsForFollowup) return;
+    const plan = getTpsFollowupPlan(selectedTpsForFollowup);
+    if (!plan) return;
+    const assignee = followupAssignee.trim();
+    const dueDate = followupDueDate.trim();
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+    if (!assignee) {
+      setFollowupFormError("Penanggung jawab wajib diisi.");
+      return;
+    }
+    if (!dueDate || dueDate < today) {
+      setFollowupFormError("Tenggat wajib diisi dan tidak boleh berada di masa lalu.");
+      return;
+    }
+    if (!followupInstructions.trim()) {
+      setFollowupFormError("Arahan tindak lanjut wajib diisi.");
+      return;
+    }
+    if (activeFollowupByTps.has(selectedTpsForFollowup.id)) {
+      setFollowupFormError("TPS ini sudah mempunyai tugas aktif. Gunakan tugas yang tersedia agar tidak terjadi duplikasi.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const taskId = "TPS-FU-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const task: TpsFollowupTask = {
+      id: taskId,
+      tpsId: selectedTpsForFollowup.id,
+      city: selectedTpsForFollowup.city,
+      district: selectedTpsForFollowup.district,
+      village: selectedTpsForFollowup.village,
+      readinessStatus: selectedTpsForFollowup.status,
+      title: plan.title,
+      instructions: followupInstructions.trim(),
+      assignee,
+      dueDate,
+      priority: followupPriority,
+      status: "Ditugaskan",
+      createdAt: now,
+      updatedAt: now,
+      completionNote: "",
+      completionEvidence: "",
+      history: [{ changedAt: now, actor: "Administrator demo", action: "Tugas dibuat", note: "Tugas ditetapkan kepada " + assignee + " dengan tenggat " + formatDate(dueDate) + "." }],
+    };
+    setFollowupTasks((items) => [task, ...items]);
+    setFollowupNotice("Tugas " + taskId + " berhasil dibuat untuk " + task.tpsId + ".");
+    setSelectedTpsForFollowup(null);
+    setFollowupFormError("");
+    setFollowupAssignee("");
+    setFollowupDueDate("");
+    setFollowupInstructions("");
+  }
+
+  function transitionFollowupTask(taskId: string, nextStatus: TpsFollowupStatus, note: string) {
+    const now = new Date().toISOString();
+    setFollowupTasks((items) => items.map((task) => {
+      if (task.id !== taskId) return task;
+      const currentStatus = task.status;
+      return {
+        ...task,
+        status: nextStatus,
+        updatedAt: now,
+        history: [{
+          changedAt: now,
+          actor: "Administrator demo",
+          action: "Status diubah: " + currentStatus + " → " + nextStatus,
+          note,
+        }, ...task.history],
+      };
+    }));
+    setFollowupNotice("Status tugas " + taskId + " diperbarui.");
+    setCompletionTaskId(null);
+  }
+
+  function openCompletionForm(task: TpsFollowupTask) {
+    setCompletionTaskId(task.id);
+    setCompletionNote(task.completionNote || "");
+    setCompletionEvidence(task.completionEvidence || "");
+    setFollowupNotice("");
+  }
+
+  function saveFollowupCompletion() {
+    if (!completionTaskId) return;
+    const note = completionNote.trim();
+    const evidence = completionEvidence.trim();
+    if (note.length < 8) {
+      setFollowupNotice("Catatan hasil minimal 8 karakter.");
+      return;
+    }
+    if (evidence.length < 4) {
+      setFollowupNotice("Referensi bukti penyelesaian wajib diisi.");
+      return;
+    }
+    const now = new Date().toISOString();
+    setFollowupTasks((items) => items.map((task) => {
+      if (task.id !== completionTaskId) return task;
+      return {
+        ...task,
+        status: "Selesai",
+        updatedAt: now,
+        completionNote: note,
+        completionEvidence: evidence,
+        history: [{
+          changedAt: now,
+          actor: "Administrator demo",
+          action: "Penyelesaian dicatat",
+          note: note + " · Bukti: " + evidence,
+        }, ...task.history],
+      };
+    }));
+    setFollowupNotice("Penyelesaian tugas dicatat beserta referensi bukti pada data simulasi.");
+    setCompletionTaskId(null);
+    setCompletionNote("");
+    setCompletionEvidence("");
+  }
+
+  function exportFollowupCsv() {
+    const rows = [
+      ["ID Tugas", "TPS", "Kota/Kabupaten", "Kecamatan", "Kelurahan", "Masalah Kesiapan", "Tugas", "Penanggung Jawab", "Tenggat", "Prioritas", "Status", "Catatan Penyelesaian", "Referensi Bukti"],
+      ...filteredFollowupTasks.map((task) => [task.id, task.tpsId, task.city, task.district, task.village, task.readinessStatus, task.title, task.assignee, task.dueDate, task.priority, task.status, task.completionNote, task.completionEvidence]),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "tindak-lanjut-tps-bsnpg-demo.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const latestDocuments = [...documents].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 4);
   const crossModuleHistory = [
     ...workflowHistory.map((item) => ({ id: item.id, module: item.module, title: item.recordTitle, action: item.action, detail: item.detail, changedAt: item.changedAt })),
@@ -541,7 +777,7 @@ function DemoCommandCenter() {
         <div className="cc-readiness-table-wrap">
           <table aria-label="Daftar kesiapan TPS" className="cc-readiness-table">
             <thead><tr>
-              <th>TPS</th><th>Wilayah</th><th>Jaringan personel</th><th>Metadata SK</th><th>Status operasional</th>
+              <th>TPS</th><th>Wilayah</th><th>Jaringan personel</th><th>Metadata SK</th><th>Status operasional</th><th>Tindak lanjut</th>
             </tr></thead>
             <tbody>
               {filteredTpsReadinessRows.map((row) => {
@@ -556,6 +792,13 @@ function DemoCommandCenter() {
                     <td><strong>{row.managementCount} / 10 pengurus</strong><small>{row.memberCount} anggota · {row.rosterCount} total personel</small></td>
                     <td>{row.decreeNumber ? <><strong>{row.decreeNumber}</strong><small>Metadata tersimpan</small></> : <small>Belum dicatat</small>}</td>
                     <td><span className={"cc-readiness-status " + tone}>{row.status}</span></td>
+                    <td>
+                      {row.status === "Administrasi tercatat"
+                        ? <small className="cc-task-no-action">Monitoring rutin</small>
+                        : activeFollowupByTps.has(row.id)
+                          ? <span className="cc-task-exists">Tugas aktif</span>
+                          : <button type="button" className="cc-task-create-trigger" aria-label={"Buat tindak lanjut " + row.id} onClick={() => openFollowupForm(row)}>＋ Buat tugas</button>}
+                    </td>
                   </tr>
                 );
               })}
@@ -566,6 +809,158 @@ function DemoCommandCenter() {
           )}
         </div>
         <p className="cc-readiness-note">Definisi status merupakan indikator kelengkapan operasional pada preview: 10 pengurus BSNPG TPS dan pencatatan metadata SK. Status ini bukan verifikasi hukum, penerbitan SK, atau penetapan kesiapan resmi. Semua data pada layar ini tersimpan lokal di browser demo.</p>
+      </section>
+
+      {selectedTpsForFollowup && (
+        <section className="cc-panel cc-task-create-panel" aria-labelledby="cc-task-create-title">
+          <div className="cc-panel-heading">
+            <div>
+              <span className="cc-eyebrow">PENUGASAN OPERASIONAL</span>
+              <strong id="cc-task-create-title">Buat tindak lanjut · {selectedTpsForFollowup.id}</strong>
+              <small>{selectedTpsForFollowup.city} · {selectedTpsForFollowup.district} · {selectedTpsForFollowup.village}</small>
+            </div>
+            <button type="button" className="cc-readiness-reset" onClick={closeFollowupForm}>Tutup</button>
+          </div>
+          <div className="cc-task-create-context">
+            <span>Status kesiapan saat tugas dibuat</span>
+            <strong>{selectedTpsForFollowup.status}</strong>
+            <b>{getTpsFollowupPlan(selectedTpsForFollowup)?.title}</b>
+          </div>
+          <div className="cc-task-create-fields">
+            <label>Penanggung jawab *
+              <input aria-label="Penanggung jawab tindak lanjut" value={followupAssignee} onChange={(event) => setFollowupAssignee(event.target.value)} placeholder="Nama PIC / koordinator" required />
+            </label>
+            <label>Tenggat penyelesaian *
+              <input aria-label="Tenggat penyelesaian tindak lanjut" type="date" min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" })} value={followupDueDate} onChange={(event) => setFollowupDueDate(event.target.value)} required />
+            </label>
+            <label>Prioritas *
+              <select aria-label="Prioritas tindak lanjut" value={followupPriority} onChange={(event) => setFollowupPriority(event.target.value as TpsFollowupPriority)}>
+                {["Rendah", "Sedang", "Tinggi", "Mendesak"].map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+              </select>
+            </label>
+            <label className="cc-task-instructions">Arahan tindak lanjut *
+              <textarea aria-label="Arahan tindak lanjut" value={followupInstructions} onChange={(event) => setFollowupInstructions(event.target.value)} rows={3} required />
+            </label>
+          </div>
+          {followupFormError && <p className="cc-task-form-error" role="alert">{followupFormError}</p>}
+          <div className="cc-task-create-footer">
+            <span>Penugasan tersimpan pada data simulasi lokal browser ini.</span>
+            <div>
+              <button type="button" className="cc-readiness-reset" onClick={closeFollowupForm}>Batal</button>
+              <button type="button" className="cc-task-primary" onClick={createFollowupTask}>Simpan tugas</button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="cc-task-section" aria-labelledby="cc-task-section-title">
+        <div className="cc-section-heading cc-task-section-heading">
+          <div><span className="cc-eyebrow">MANAJEMEN TINDAK LANJUT</span><h2 id="cc-task-section-title">Daftar pekerjaan per TPS</h2></div>
+          <span className="cc-section-meta">{followupTasks.length.toLocaleString("id-ID")} tugas tercatat</span>
+        </div>
+        <div className="cc-task-kpis" aria-label="Ringkasan tindak lanjut TPS">
+          {[
+            { label: "Total tugas", value: followupTasks.length, note: "Seluruh penugasan" },
+            { label: "Perlu tindakan", value: activeFollowupTasks.length, note: "Belum selesai / batal" },
+            { label: "Lewat tenggat", value: overdueFollowupTasks.length, note: "Tugas aktif melewati tenggat" },
+            { label: "Menunggu verifikasi", value: verificationFollowupTasks.length, note: "Menunggu pemeriksaan" },
+            { label: "Selesai", value: completedFollowupTasks.length, note: "Penyelesaian dicatat" },
+          ].map((metric) => (
+            <article key={metric.label} className="cc-panel cc-task-kpi">
+              <span>{metric.label}</span><strong>{metric.value.toLocaleString("id-ID")}</strong><small>{metric.note}</small>
+            </article>
+          ))}
+        </div>
+        <section className="cc-panel cc-task-list-panel">
+          <div className="cc-panel-heading">
+            <div><strong>Register tindak lanjut TPS</strong><small>Kelola penanggung jawab, tenggat, prioritas, status dan bukti penyelesaian.</small></div>
+            <button type="button" className="cc-readiness-export" onClick={exportFollowupCsv} disabled={filteredFollowupTasks.length === 0}>Ekspor CSV</button>
+          </div>
+          {followupNotice && <p className="cc-task-notice" role="status">{followupNotice}</p>}
+          <div className="cc-task-filters">
+            <label>Cari tugas
+              <input aria-label="Cari tindak lanjut TPS" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="ID tugas, TPS, PIC, wilayah…" />
+            </label>
+            <label>Status tugas
+              <select aria-label="Filter status tindak lanjut TPS" value={taskStatusFilter} onChange={(event) => setTaskStatusFilter(event.target.value)}>
+                <option value="">Semua status</option>
+                {["Ditugaskan", "Dikerjakan", "Menunggu verifikasi", "Selesai", "Dibatalkan"].map((status) => <option value={status} key={status}>{status}</option>)}
+              </select>
+            </label>
+            <label>Prioritas
+              <select aria-label="Filter prioritas tindak lanjut TPS" value={taskPriorityFilter} onChange={(event) => setTaskPriorityFilter(event.target.value)}>
+                <option value="">Semua prioritas</option>
+                {["Rendah", "Sedang", "Tinggi", "Mendesak"].map((priority) => <option value={priority} key={priority}>{priority}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="cc-task-table-wrap">
+            <table className="cc-task-table" aria-label="Daftar tindak lanjut TPS">
+              <thead><tr><th>TPS dan pekerjaan</th><th>Penanggung jawab</th><th>Tenggat</th><th>Prioritas</th><th>Status</th><th>Tindakan</th></tr></thead>
+              <tbody>
+                {filteredFollowupTasks.map((task) => {
+                  const isOverdue = task.status !== "Selesai" && task.status !== "Dibatalkan" && task.dueDate < new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+                  const statusTone = task.status === "Selesai" ? "is-done" : task.status === "Dibatalkan" ? "is-cancelled" : task.status === "Menunggu verifikasi" ? "is-review" : task.status === "Dikerjakan" ? "is-progress" : "is-assigned";
+                  const priorityTone = task.priority === "Mendesak" || task.priority === "Tinggi" ? "is-high" : task.priority === "Rendah" ? "is-low" : "is-medium";
+                  return (
+                    <tr key={task.id} data-task-id={task.id}>
+                      <td className="cc-task-main-cell">
+                        <strong>{task.tpsId} · {task.title}</strong>
+                        <small>{task.city} · {task.district} · {task.village}</small>
+                        <small>{task.instructions}</small>
+                        <details className="cc-task-history">
+                          <summary>Riwayat aktivitas ({task.history.length})</summary>
+                          <ol>
+                            {task.history.map((entry, index) => (
+                              <li key={entry.changedAt + "-" + index}>
+                                <strong>{entry.action}</strong><small>{formatDate(entry.changedAt)} · {entry.actor}</small><span>{entry.note}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                        {task.status === "Selesai" && <p className="cc-task-completion-proof"><strong>Hasil:</strong> {task.completionNote}<br/><strong>Bukti:</strong> {task.completionEvidence}</p>}
+                      </td>
+                      <td><strong>{task.assignee}</strong><small>Dibuat {formatDate(task.createdAt)}</small></td>
+                      <td><strong className={isOverdue ? "cc-task-overdue" : ""}>{formatDate(task.dueDate)}</strong>{isOverdue && <small className="cc-task-overdue-label">Lewat tenggat</small>}</td>
+                      <td><span className={"cc-task-priority " + priorityTone}>{task.priority}</span></td>
+                      <td><span className={"cc-task-status " + statusTone}>{task.status}</span></td>
+                      <td>
+                        <div className="cc-task-row-actions">
+                          {task.status === "Ditugaskan" && <button type="button" onClick={() => transitionFollowupTask(task.id, "Dikerjakan", "Penanggung jawab memulai pekerjaan.")}>Mulai pengerjaan</button>}
+                          {task.status === "Dikerjakan" && <button type="button" onClick={() => transitionFollowupTask(task.id, "Menunggu verifikasi", "Pekerjaan diajukan untuk pemeriksaan hasil.")}>Ajukan verifikasi</button>}
+                          {task.status === "Menunggu verifikasi" && <button type="button" onClick={() => openCompletionForm(task)}>Catat penyelesaian</button>}
+                          {(task.status === "Ditugaskan" || task.status === "Dikerjakan" || task.status === "Menunggu verifikasi") && <button type="button" className="is-muted" onClick={() => transitionFollowupTask(task.id, "Dibatalkan", "Tugas dibatalkan pada data simulasi.")}>Batalkan</button>}
+                          {task.status === "Selesai" && <span className="cc-task-static-action">Tuntas</span>}
+                          {task.status === "Dibatalkan" && <span className="cc-task-static-action">Dibatalkan</span>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredFollowupTasks.length === 0 && <p className="cc-readiness-empty">{followupTasks.length === 0 ? "Belum ada tugas. Buat tindak lanjut dari baris TPS pada tabel kesiapan operasional." : "Tidak ada tugas yang cocok dengan filter."}</p>}
+          </div>
+          {completionTaskId && (
+            <div className="cc-task-completion-panel">
+              <div><strong>Catat penyelesaian tugas</strong><small>Status hanya dapat ditutup setelah catatan hasil dan referensi bukti diisi.</small></div>
+              <label>Catatan hasil *
+                <textarea aria-label="Catatan hasil penyelesaian" value={completionNote} onChange={(event) => setCompletionNote(event.target.value)} rows={3} placeholder="Jelaskan tindakan yang sudah dilakukan…" />
+              </label>
+              <label>Referensi bukti *
+                <input aria-label="Referensi bukti penyelesaian" value={completionEvidence} onChange={(event) => setCompletionEvidence(event.target.value)} placeholder="Nomor dokumen, nama file, atau tautan referensi" />
+              </label>
+              <div className="cc-task-create-footer">
+                <span>Referensi bukti dicatat sebagai teks; belum ada unggah berkas pada fase ini.</span>
+                <div>
+                  <button type="button" className="cc-readiness-reset" onClick={() => setCompletionTaskId(null)}>Batal</button>
+                  <button type="button" className="cc-task-primary" onClick={saveFollowupCompletion}>Simpan penyelesaian</button>
+                </div>
+              </div>
+            </div>
+          )}
+          <p className="cc-readiness-note">Riwayat tugas dan pembaruan status tersimpan lokal pada browser demo. Tahap verifikasi belum memakai persetujuan multi-level; referensi bukti belum diperiksa otomatis dan tidak menggantikan dokumen resmi.</p>
+        </section>
       </section>
 
       <section className="cc-lower-grid">
