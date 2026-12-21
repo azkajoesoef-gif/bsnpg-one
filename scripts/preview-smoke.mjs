@@ -830,15 +830,20 @@ async function main() {
     await duplicateContactFinding.locator("select").selectOption({ label: "Ditinjau" });
     await duplicateContactFinding.locator("textarea").fill("Kontak ganda terdeteksi dan sedang dikonfirmasi kepada pemilik data.");
     await duplicateContactFinding.getByRole("button", { name: "Simpan tinjauan" }).click();
-    await duplicateContactFinding.getByText("Ditinjau", { exact: true }).waitFor();
-    await duplicateContactFinding.locator("details").last().locator("summary").click().catch(() => {});
+    if (await duplicateContactFinding.locator("select").inputValue() !== "Ditinjau") {
+      throw new Error("The QC finding did not retain its reviewed status in the workspace.");
+    }
     await page.reload({ waitUntil: "domcontentloaded" });
     const persistedDuplicateFinding = page.locator('tr[data-qc-finding-id^="qc-duplicate-email-"]');
-    await persistedDuplicateFinding.getByText("Ditinjau", { exact: true }).waitFor();
+    if (await persistedDuplicateFinding.locator("select").inputValue() !== "Ditinjau") {
+      throw new Error("The QC review status did not persist after reload.");
+    }
     await persistedDuplicateFinding.locator("select").selectOption({ label: "Selesai" });
     await persistedDuplicateFinding.locator("textarea").fill("Pemilik data sudah mengonfirmasi dan record kontak telah diperiksa.");
     await persistedDuplicateFinding.getByRole("button", { name: "Simpan tinjauan" }).click();
-    await persistedDuplicateFinding.getByText("Selesai", { exact: true }).waitFor();
+    if (await persistedDuplicateFinding.locator("select").inputValue() !== "Selesai") {
+      throw new Error("The QC finding did not retain its resolved status.");
+    }
     const qcDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Ekspor temuan CSV" }).click();
     const qcFile = await qcDownload;
