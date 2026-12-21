@@ -4,14 +4,18 @@ import { demoPersonel, demoTrainingPrograms, demoFieldReports, demoWitnesses } f
 export type DemoActivity = {
   id: string; title: string; category: string; date: string; location: string;
   status: "Direncanakan" | "Berlangsung" | "Selesai"; summary: string;
+  ownerUnit?: string; responsible?: string;
 };
 export type DemoReport = {
   id: string; title: string; category: string; date: string;
   status: "Diterima" | "Ditinjau" | "Perlu informasi" | "Ditindaklanjuti" | "Selesai"; summary: string;
   priority: string; reporter: string; region: string; tps: string;
+  relatedActivityId?: string | null;
 };
 export type DemoDocument = {
   id: string; title: string; category: string; date: string; description: string; fileName: string;
+  version?: string; classification?: "Internal" | "Terbatas" | "Publik"; ownerUnit?: string;
+  relatedActivityId?: string | null; relatedReportId?: string | null;
 };
 export type DemoPersonnelRecord = {
   id: string; full_name: string; email: string | null; phone: string | null;

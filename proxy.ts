@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { DEMO_SESSION_COOKIE, verifyDemoSession } from "@/lib/demo-auth";
+import { DEMO_SESSION_COOKIE, isDemoLoginEnabled, verifyDemoSession } from "@/lib/demo-auth";
 
 function redirectWithCookies(
   request: NextRequest,
@@ -27,6 +27,17 @@ export async function proxy(request: NextRequest) {
     if (isLoginPage) return NextResponse.redirect(new URL("/", request.url));
     return NextResponse.next({ request });
   }
+
+  // On an isolated preview service, never attempt a Supabase session lookup.
+  // Only a signed demo cookie may enter the application.
+  if (isDemoLoginEnabled()) {
+    if (isLoginPage) return NextResponse.next({ request });
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
