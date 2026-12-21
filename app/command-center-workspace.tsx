@@ -420,7 +420,7 @@ function DemoCommandCenter() {
 
     for (const person of people) {
       const bureau = organizationBureaus.find((item) => item.name === person.unit);
-      if (!bureau || !bureau.sections.includes(person.section)) {
+      if (!bureau || !bureau.sections.some((section) => section === person.section)) {
         add({
           id: "qc-org-placement-" + person.id,
           category: "Penempatan organisasi",
