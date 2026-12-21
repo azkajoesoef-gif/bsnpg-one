@@ -750,7 +750,7 @@ async function main() {
     if (readinessFile.suggestedFilename() !== "monitoring-kesiapan-tps-bsnpg-demo.csv") {
       throw new Error("TPS readiness dashboard did not export the filtered CSV register.");
     }
-    await page.getByRole("button", { name: "Reset filter" }).click();
+    await page.locator(".cc-readiness-panel").getByRole("button", { name: "Reset filter" }).click();
     await page.locator('tr[data-tps-id="TPS-QA-SUARA-01"]').waitFor();
     console.log("PASS: Command Center reports TPS readiness, flags roster/SK inconsistencies, filters down to village and TPS, and exports the filtered register.");
 
