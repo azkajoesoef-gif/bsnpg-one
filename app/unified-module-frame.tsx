@@ -30,7 +30,6 @@ const navGroups: NavigationGroup[] = [
     items: [
       { id: "command-center", label: "Command Center", href: "/", icon: "⌖" },
       { id: "witness-management", label: "Pengelolaan Saksi", href: "/pengelolaan-saksi", icon: "◉" },
-      { id: "portal-saksi", label: "Portal Saksi", href: "/portal-saksi", icon: "◎" },
     ],
   },
   {
