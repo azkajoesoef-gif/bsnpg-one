@@ -53,3 +53,16 @@ export async function signOut() {
   }
   redirect("/login");
 }
+
+
+export async function signOutSaksi() {
+  const store = await cookies();
+  const wasDemoSession = verifyDemoSession(store.get(DEMO_SESSION_COOKIE)?.value) !== null;
+  store.delete(DEMO_SESSION_COOKIE);
+  if (!wasDemoSession) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error("Tidak dapat keluar. Silakan coba lagi.");
+  }
+  redirect("/saksi/login");
+}
