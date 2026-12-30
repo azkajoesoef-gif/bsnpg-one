@@ -65,3 +65,17 @@ Activation checklist:
 6. Only after these checks pass should the change be considered ready for production rollout.
 
 The migration is not run by GitHub Actions and this repository connection does not apply it to Supabase automatically.
+
+
+## BSNPG ONE Saksi — four-phase field workflow preview
+
+The separate mobile-first witness experience is available at `/saksi` with a dedicated sign-in page at `/saksi/login`. Its current preview organizes witness work into four phases:
+
+1. Before voting: mandate, arrival, KPPS registration, witness identification, voter-list copy and TPS preparation.
+2. During voting: observe the voting process and record factual incidents.
+3. During counting: record the witness's own notes, compare them with C.HASIL, and record any objection workflow.
+4. After counting: record receipt of the C.HASIL copy, documentation status and final reporting to the operator.
+
+The witness UI is intentionally separate from the staff Portal. The staff Portal remains the shared workspace for operators, administrators and leadership, with Command Center as a module inside it.
+
+**Preview-only limitations:** checklist state and report/number notes are stored in the browser's local storage on that device. Photo upload, submission to operators, live assignment data, database persistence, role-based authorization for witness accounts and operator verification are not implemented by this preview. Do not use it for operational or real election data until those integrations and access controls have been completed and tested.
