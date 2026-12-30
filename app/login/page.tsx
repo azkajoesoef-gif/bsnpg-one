@@ -1,4 +1,5 @@
 import { BSNPGLogo } from "@/components/bsnpg-logo";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getVerifiedClaims } from "@/lib/auth";
@@ -71,6 +72,9 @@ export default async function LoginPage() {
             <div className="mt-7">
               <LoginForm demoEnabled={isDemoLoginEnabled()} />
             </div>
+            <p className="mt-5 text-center text-xs text-[#8298B1]">
+              Bertugas sebagai saksi TPS? <Link href="/saksi/login" className="font-bold text-[#E8CA78] hover:underline">Masuk ke Aplikasi Saksi</Link>
+            </p>
           </div>
           <p className="mt-6 text-center text-[11px] leading-5 text-[#8995A6]">
             Akses terbatas untuk akun yang telah terdaftar. Penggunaan data mengikuti hak akses akun.
