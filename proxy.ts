@@ -22,20 +22,27 @@ function redirectWithCookies(
 }
 
 export async function proxy(request: NextRequest) {
-  const isLoginPage = request.nextUrl.pathname === "/login";
+  const pathname = request.nextUrl.pathname;
+  const isStaffLoginPage = pathname === "/login";
+  const isSaksiLoginPage = pathname === "/saksi/login";
+  const isPublicLoginPage = isStaffLoginPage || isSaksiLoginPage;
+  const isSaksiRoute = pathname === "/saksi" || pathname.startsWith("/saksi/");
+  const loginPath = isSaksiRoute ? "/saksi/login" : "/login";
+
   if (verifyDemoSession(request.cookies.get(DEMO_SESSION_COOKIE)?.value)) {
-    if (isLoginPage) return NextResponse.redirect(new URL("/", request.url));
+    if (isStaffLoginPage) return NextResponse.redirect(new URL("/", request.url));
+    if (isSaksiLoginPage) return NextResponse.redirect(new URL("/saksi", request.url));
     return NextResponse.next({ request });
   }
 
   // On an isolated preview service, never attempt a Supabase session lookup.
-  // Only a signed demo cookie may enter the application.
+  // Only a signed demo cookie may enter protected application pages.
   if (isDemoLoginEnabled()) {
-    if (isLoginPage) return NextResponse.next({ request });
-    if (request.nextUrl.pathname.startsWith("/api/")) {
+    if (isPublicLoginPage) return NextResponse.next({ request });
+    if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL(loginPath, request.url));
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -75,19 +82,19 @@ export async function proxy(request: NextRequest) {
     claims = null;
   }
 
-
-  const isApiRequest = request.nextUrl.pathname.startsWith("/api/");
-
-  if (!claims?.sub && !isLoginPage) {
-    if (isApiRequest) {
+  if (!claims?.sub && !isPublicLoginPage) {
+    if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    return redirectWithCookies(request, response, "/login");
+    return redirectWithCookies(request, response, loginPath);
   }
 
-  if (claims?.sub && isLoginPage) {
+  if (claims?.sub && isStaffLoginPage) {
     return redirectWithCookies(request, response, "/");
+  }
+
+  if (claims?.sub && isSaksiLoginPage) {
+    return redirectWithCookies(request, response, "/saksi");
   }
 
   return response;

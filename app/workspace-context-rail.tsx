@@ -33,7 +33,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     title: "Pengelolaan saksi",
     description: "Ruang kerja admin untuk pendaftaran, verifikasi, penempatan, dan pemantauan saksi.",
     steps: ["Tinjau pendaftar", "Verifikasi data", "Atur TPS dan koordinator", "Pantau laporan"],
-    links: [{ label: "Portal Saksi", href: "/portal-saksi", description: "Workspace lapangan" }, { label: "Dokumen", href: "/dokumen", description: "Panduan dan mandat" }],
+    links: [{ label: "Aplikasi Saksi", href: "/saksi/login", description: "Workspace lapangan" }, { label: "Dokumen", href: "/dokumen", description: "Panduan dan mandat" }],
     dataNote: "Data contoh hanya tersedia pada akun uji dan tersimpan lokal di browser.",
   },
   "command-center": {
@@ -59,7 +59,7 @@ const guides: Record<WorkspaceModule, WorkspaceGuide> = {
     steps: ["Tetapkan konteks periode", "Periksa master TPS dan penugasan", "Catat data beserta referensi sumber", "Lakukan pemeriksaan internal"],
     links: [
       { label: "Pengelolaan Saksi", href: "/pengelolaan-saksi", description: "Profil dan verifikasi saksi" },
-      { label: "Portal Saksi", href: "/portal-saksi", description: "Pelaporan lapangan" },
+      { label: "Aplikasi Saksi", href: "/saksi/login", description: "Pelaporan lapangan" },
       { label: "Dokumen", href: "/dokumen", description: "Arsip referensi" },
     ],
     dataNote: "Mode demo menyimpan data lokal. Pemeriksaan internal bukan penetapan hasil resmi.",
