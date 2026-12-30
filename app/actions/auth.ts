@@ -7,6 +7,8 @@ import { createDemoSessionToken, DEMO_SESSION_COOKIE, isDemoLoginEnabled, verify
 type SignInState = { error: string } | undefined;
 
 export async function signIn(_previousState: SignInState, formData: FormData): Promise<SignInState> {
+  const requestedRedirect = formData.get("redirectTo");
+  const redirectPath = requestedRedirect === "/saksi" ? "/saksi" : "/";
   const username = formData.get("email");
   const password = formData.get("password");
   if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password) {
@@ -25,7 +27,7 @@ export async function signIn(_previousState: SignInState, formData: FormData): P
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
       path: "/", maxAge: 60 * 60 * 8,
     });
-    redirect("/");
+    redirect(redirectPath);
   }
 
   if (loginName.toLowerCase() === demoUsername.toLowerCase()) {
@@ -37,7 +39,7 @@ export async function signIn(_previousState: SignInState, formData: FormData): P
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: loginName, password });
   if (error) return { error: "Email atau kata sandi tidak dapat digunakan untuk masuk." };
-  redirect("/");
+  redirect(redirectPath);
 }
 
 export async function signOut() {
